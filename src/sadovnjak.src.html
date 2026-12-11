@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="sl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gozdni sadovnjak Korita</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141618);--ink:light-dark(#17191c,#eceae6);--mut:light-dark(#555b61,#a9aeb3);--soft:light-dark(#f3f1ed,#1c1f22);--line:light-dark(#e0ddd7,#2d3135);--brick:#c4512b;--char:#1d2124;--sky:#7cc4ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14.5px/1.45 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{background:var(--char);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
+h1{font:800 20px/1.1 Archivo,sans-serif;margin:0}
+header p{margin:0;color:#c9cdd1;font-size:13.5px}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0}
+#stage{position:relative;min-height:0}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#err{position:absolute;inset:0;display:none;place-items:center;padding:24px;text-align:center}
+#card{position:absolute;left:12px;top:12px;width:min(300px,calc(100% - 24px));background:light-dark(rgba(255,255,255,.95),rgba(20,22,24,.95));border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:none}
+#card b{font:700 16px Archivo,sans-serif;display:block}
+#card span{color:var(--mut);font-size:13.5px}
+#card p{margin:6px 0 0}
+#card button{position:absolute;right:6px;top:6px;border:0;background:none;color:var(--mut);font-size:20px;width:36px;height:36px;cursor:pointer}
+#legend{position:absolute;left:12px;bottom:12px;right:12px;max-width:560px;background:light-dark(rgba(255,255,255,.9),rgba(20,22,24,.9));border-radius:10px;padding:8px 12px;font-size:13px;color:var(--mut);pointer-events:none}
+aside{border-left:1px solid var(--line);overflow:auto;padding:12px 14px;background:var(--bg)}
+aside h2{font:800 16px Archivo,sans-serif;margin:0 0 6px}
+aside .all{display:flex;gap:8px;margin-bottom:8px}
+.grp{border-top:1px solid var(--line);padding:8px 0}
+.grp header{background:none;color:var(--ink);padding:0;display:flex;justify-content:space-between;align-items:center}
+.grp h3{font:700 14.5px Archivo,sans-serif;margin:0}
+.lk{background:none;border:0;color:var(--brick);font:500 13px Inter,sans-serif;cursor:pointer;padding:4px}
+.sp{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer;font-size:14px}
+.sp input{width:18px;height:18px;accent-color:var(--brick);margin:0}
+.sp i{width:14px;height:14px;border-radius:50%;flex:none}
+.sp em{margin-left:auto;font-style:normal;color:var(--mut);font-variant-numeric:tabular-nums;font-size:13px;text-align:right;max-width:48%}
+#bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--soft)}
+.g{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.g>span{font-size:13px;color:var(--mut);margin-right:2px}
+button.t{min-height:36px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 13.5px Inter,sans-serif;cursor:pointer}
+button.t[aria-pressed=true]{background:var(--brick);border-color:var(--brick);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+label.r{display:flex;align-items:center;gap:8px;font-size:13.5px}
+input[type=range]{width:120px;accent-color:var(--brick)}
+output{font-variant-numeric:tabular-nums;min-width:3.6em;display:inline-block}
+@media(max-width:640px){body{overflow:auto}main{grid-template-columns:minmax(0,1fr);grid-template-rows:62vh auto}aside{border-left:0;border-top:1px solid var(--line);overflow:visible}#legend{display:none}}
+</style></head>
+<body>
+<header><h1>Gozdni sadovnjak na pobočju</h1><p id="hs">Nalagam 3D …</p></header>
+<main>
+<div id="stage"><canvas id="c" aria-label="3D model zasaditve na terenu parcele"></canvas><div id="err"></div>
+<div id="card" role="status"><button type="button" id="cx" aria-label="Zapri">×</button><b id="cn"></b><span id="cs"></span><p id="cw"></p></div>
+<div id="legend">Zeleno: parcela. Rjav obris: zidanica. Modre črte: jarki z nasipi po plastnicah. Kliknite rastlino za razlog, zakaj stoji tam. LiDAR DMR 1 m (ARSO) · meja parcele: GURS · zasaditev je idejni načrt.</div>
+</div>
+<aside><h2>Kaj je kje · izberi, kaj vidiš</h2><div class="all"><button class="t" type="button" id="aOn">Pokaži vse</button><button class="t" type="button" id="aOff">Skrij vse</button></div><div id="list"></div></aside>
+</main>
+<div id="bar">
+ <div class="g" id="gL"><span>Sloji</span></div>
+ <div class="g" id="gV"><span>Pogled</span></div>
+ <div class="g"><button class="t" type="button" id="bLab" aria-pressed="true">Napisi</button><button class="t" type="button" id="bTer" aria-pressed="false">Samo teren</button></div>
+ <label class="r">Leto <input type="range" id="rY" min="1" max="20" value="10"><output id="oY">10</output></label>
+ <label class="r">Sonce, maj <input type="range" id="rS" min="5" max="20" step="0.25" value="15"><output id="oS">15:00</output></label>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const D=/*DATA*/null;
+const SPC={'Jablana bobovec':'#d94a3a','Jablana kanadka':'#c9a23a','Jablana carjevič':'#e8784a','Jablana krivopecelj':'#b8402e','Jablana jonatan':'#e0503f','Jablana boskop':'#b48a3c','Hruška tepka':'#a8a13a','Hruška viljamovka':'#d3c24a','Vinogradniška breskev':'#f08a6a','Renkloda':'#8fbf4a','Češnja':'#9e1b32','Češplja':'#5b3f8f','Kutina':'#e6c229','Mušmula':'#8a6a3a','Kovačnik':'#4a6fb0','Sibirska akacija':'#f2d64b','Goumi':'#c96a6a','Črni ribez':'#2e2a40','Rdeči ribez':'#c8283c','Josta':'#5a3050','Kosmulja':'#8db84a','Aronija':'#3a2f5a','Malina':'#d8456b','Leska':'#8a6a3d','Dren':'#c0392b','Šipek':'#e0604a','Črni bezeg':'#3d3550','Rakitovec':'#f39c12','Drobnjak':'#9b7bd4','Melisa':'#9fd36a','Peteršilj':'#3fa34d','Luštrek':'#6b8f3a','Koper':'#c7d65a','Meta (v koritu)':'#4fc79a','Sivka':'#8e7cc3','Žajbelj':'#9aa88a','Timijan':'#b07aa1','Origano':'#a0b05a','Šetraj':'#7f9a6a','Rožmarin':'#5f8a7a','Gabez':'#7d5ba6','Narcise':'#f5d94a','Česen':'#e8e2d0','Bela detelja':'#f0f0f0','Rman':'#e7dcc0','Boraga':'#4a7fd4'};
+const KIND={canopy:{n:'Visoka drevesa',H:6.5,R:3.8,yr:14,tr:true},low:{n:'Nizka drevesa in dušikovci',H:4,R:2.3,yr:9,tr:true},shrub:{n:'Grmovnice',H:1.6,R:0.8,yr:4},hedge:{n:'Živa meja',H:2.6,R:1.1,yr:6},herb:{n:'Začimbnice',H:0.45,R:0.5,yr:2},guild:{n:'Gilde pod drevesi',H:0.3,R:0.28,yr:2}};
+const BANDS=['spodaj','sredina','zgoraj'];
+const st=D.plan.stats, F=D.floor;
+document.getElementById('hs').textContent=`parcela ${st.area.toLocaleString('sl')} m² · ${st.hmin.toFixed(0)}–${st.hmax.toFixed(0)} m n. m. · naklon ≈ ${st.slope} % (${st.deg}°) proti JV · ${st.count.canopy} visokih, ${st.count.low} nizkih dreves, ${st.count.shrub} grmovnic, ${st.count.hedge} v živi meji, ${st.count.herb} gredic začimb`;
+const P=D.plan.plants.map((p,i)=>({...p,i}));
+const GU=D.plan.guild.map(g=>({k:'guild',sp:g[0],p:[g[1],g[2],g[3]]}));
+const canopy=P.filter(p=>p.k=='canopy');
+GU.forEach(g=>{let b=null,bd=9;for(const c of canopy){const d=Math.hypot(c.p[0]-g.p[0],c.p[2]-g.p[2]);if(d<bd){bd=d;b=c;}}g.host=b;});
+const hidden=new Set(); let layerOn={canopy:true,low:true,shrub:true,hedge:true,herb:true,guild:true,swale:true}; let terrainOnly=false, labelsOn=true, year=10;
+const stage=document.getElementById('stage'), cv=document.getElementById('c');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});}catch(e){const er=document.getElementById('err');er.style.display='grid';er.textContent='3D prikaz v tem brskalniku ni na voljo (WebGL).';throw e;}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.toneMapping=THREE.ACESFilmicToneMapping;
+const scene=new THREE.Scene(); scene.background=new THREE.Color('#cfe3f0'); scene.fog=new THREE.Fog('#cfe3f0',180,420);
+const camera=new THREE.PerspectiveCamera(42,1,0.3,1500);
+const controls=new OrbitControls(camera,cv); controls.enableDamping=true; controls.maxPolarAngle=Math.PI*0.47; controls.minDistance=4; controls.maxDistance=400;
+scene.add(new THREE.HemisphereLight('#eaf4ff','#6b5a40',0.9));
+const sun=new THREE.DirectionalLight('#fff3dd',2.4); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:1,far:400}); scene.add(sun,sun.target);
+// terrain
+const G=D.grid; const hn=(i,j)=>G.h[j*G.nx+i]/100;
+function hAt(x,z){const fx=x-G.x0,fy=G.z0-z;let i=Math.max(0,Math.min(G.nx-2,Math.floor(fx))),j=Math.max(0,Math.min(G.ny-2,Math.floor(fy)));const tx=fx-i,ty=fy-j;return hn(i,j)*(1-tx)*(1-ty)+hn(i+1,j)*tx*(1-ty)+hn(i,j+1)*(1-tx)*ty+hn(i+1,j+1)*tx*ty;}
+const PR=D.parcel;
+function inP(x,z,poly=PR){let c=false;for(let k=0,n=poly.length;k<n;k++){const [xa,za]=poly[k],[xb,zb]=poly[(k+1)%n];if((za>z)!=(zb>z)&&x<(xb-xa)*(z-za)/(zb-za)+xa)c=!c;}return c;}
+{const pos=[],col=[],idx=[];const cin=new THREE.Color('#7fa65a'),cout=new THREE.Color('#d9d4c4'),cc=new THREE.Color();
+ for(let j=0;j<G.ny;j++)for(let i=0;i<G.nx;i++){const x=G.x0+i,z=G.z0-j;pos.push(x,hn(i,j),z);const s=0.92+0.08*Math.sin(i*1.7+j*2.3);cc.copy(inP(x,z)?cin:cout).multiplyScalar(s);col.push(cc.r,cc.g,cc.b);}
+ for(let j=0;j<G.ny-1;j++)for(let i=0;i<G.nx-1;i++){const a=j*G.nx+i,b=a+1,c=a+G.nx,d=c+1;idx.push(a,b,c,b,d,c);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));m.receiveShadow=true;scene.add(m);}
+function polyLine(poly,lift,color,closed=true){const pts=[];const n=poly.length;for(let k=0;k<(closed?n:n-1);k++){const [x0,z0]=poly[k],[x1,z1]=poly[(k+1)%n];const s=Math.max(1,Math.ceil(Math.hypot(x1-x0,z1-z0)/0.5));for(let q=0;q<s;q++){const x=x0+(x1-x0)*q/s,z=z0+(z1-z0)*q/s;pts.push(new THREE.Vector3(x,hAt(x,z)+lift,z));}}if(closed)pts.push(pts[0].clone());return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color}));}
+scene.add(polyLine(PR,0.15,'#c4512b'));
+// zidanica (zasnova): obris in preprost volumen
+const az=D.az*Math.PI/180; const bld=new THREE.Group(); bld.rotation.y=Math.atan2(Math.sin(az),-Math.cos(az));
+{const m=new THREE.MeshStandardMaterial({color:'#e9e2d4',roughness:.9}),r=new THREE.MeshStandardMaterial({color:'#9a4a32',roughness:.8});
+ const b=new THREE.Mesh(new THREE.BoxGeometry(6,5.2,8),m);b.position.y=2.6;b.castShadow=b.receiveShadow=true;bld.add(b);
+ const sh=new THREE.Shape();sh.moveTo(-3.4,0);sh.lineTo(3.4,0);sh.lineTo(0,2.7);sh.lineTo(-3.4,0);
+ const rf=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:8.8,bevelEnabled:false}),r);rf.position.set(0,5.2,-4.4);rf.castShadow=true;bld.add(rf);}
+scene.add(bld);
+const zoneL=polyLine(D.zone,0.12,'#8a5a2b');scene.add(zoneL);
+// person for scale
+{const p=new THREE.Mesh(new THREE.CapsuleGeometry(0.25,1.3,4,8),new THREE.MeshStandardMaterial({color:'#2f6db5'}));const x=4,z=8;p.position.set(x,hAt(x,z)+0.9,z);p.castShadow=true;scene.add(p);var person=p;}
+// swales
+const swG=new THREE.Group();{const mat=new THREE.LineBasicMaterial({color:'#2a7fd4'});for(const s of D.plan.swales){const a=[];for(const [A,B] of s.s)a.push(...A,...B);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));swG.add(new THREE.LineSegments(g,mat));}}scene.add(swG);
+// contours (samo teren)
+const ctG=new THREE.Group();ctG.visible=false;{const a1=[],a5=[];const lo=Math.ceil(D.hmin),hi=Math.floor(D.hmax);
+ for(let L=lo;L<=hi;L++){const arr=L%5?a1:a5;const Lr=L-F;for(let j=0;j<G.ny-1;j++)for(let i=0;i<G.nx-1;i++){const v=[hn(i,j),hn(i+1,j),hn(i+1,j+1),hn(i,j+1)];const Q=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]];const pts=[];for(let e=0;e<4;e++){const p=v[e],q=v[(e+1)%4];if((p<Lr)!=(q<Lr)){const t=(Lr-p)/(q-p);const gi=Q[e][0]+(Q[(e+1)%4][0]-Q[e][0])*t,gj=Q[e][1]+(Q[(e+1)%4][1]-Q[e][1])*t;pts.push(G.x0+gi,Lr+0.04,G.z0-gj);}}if(pts.length>=6)arr.push(...pts.slice(0,6));}}
+ for(const [a,c] of [[a1,'#5d5a50'],[a5,'#1d2124']]){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));ctG.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:c,transparent:true,opacity:c=='#1d2124'?0.9:0.45})));}}
+scene.add(ctG);
+// plants as InstancedMesh
+const crownGeo={canopy:new THREE.IcosahedronGeometry(1,1),low:new THREE.IcosahedronGeometry(1,1),shrub:new THREE.IcosahedronGeometry(1,0),hedge:new THREE.IcosahedronGeometry(1,0),herb:new THREE.SphereGeometry(1,8,5),guild:new THREE.SphereGeometry(1,6,4)};
+const trunkGeo=new THREE.CylinderGeometry(0.5,0.7,1,6); trunkGeo.translate(0,0.5,0);
+const groups={};const all=[...P,...GU];
+for(const k of Object.keys(KIND)){const items=all.filter(p=>p.k==k);if(!items.length)continue;
+ const cm=new THREE.InstancedMesh(crownGeo[k],new THREE.MeshStandardMaterial({roughness:.85,flatShading:k!='herb'&&k!='guild'}),items.length);cm.castShadow=k!='guild';cm.receiveShadow=true;
+ items.forEach((p,n)=>cm.setColorAt(n,new THREE.Color(SPC[p.sp]||'#6a9a4a')));
+ let tm=null;if(KIND[k].tr){tm=new THREE.InstancedMesh(trunkGeo,new THREE.MeshStandardMaterial({color:'#6b4f36',roughness:1}),items.length);tm.castShadow=true;scene.add(tm);}
+ scene.add(cm);cm.userData.items=items;groups[k]={items,cm,tm};}
+const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S=new THREE.Vector3();
+function growth(k){return Math.min(1,0.18+0.82*(year-1)/KIND[k].yr);}
+function hostHidden(p){return p.host&&hidden.has(p.host.sp);}
+function shown(p){return !terrainOnly&&layerOn[p.k]&&!hidden.has(p.sp)&&!hostHidden(p);}
+function hOf(p){const K=KIND[p.k];return K.H*growth(p.k)*(p.sp=='Češnja'?1.25:1)*(p.sp=='Leska'||p.sp=='Črni bezeg'?1.4:1);}
+function applyVis(){for(const k in groups){const {items,cm,tm}=groups[k];const K=KIND[k],g=growth(k);
+ items.forEach((p,n)=>{const on=shown(p);const H=hOf(p),R=K.R*g*(p.sp=='Češnja'?1.15:1);const [x,y,z]=p.p;
+  if(K.tr){const th=H*0.42;M.compose(V.set(x,y,z),Q,S.set(on?0.16*g+0.05:0,on?th:0.0001,on?0.16*g+0.05:0));tm.setMatrixAt(n,M);M.compose(V.set(x,y+th+R*0.75,z),Q,S.set(on?R:0,on?R*0.85:0,on?R:0));}
+  else if(k=='herb'||k=='guild'){M.compose(V.set(x,y+H*0.4,z),Q,S.set(on?R:0,on?H:0,on?R:0));}
+  else{M.compose(V.set(x,y+H*0.55,z),Q,S.set(on?R:0,on?H*0.6:0,on?R:0));}
+  cm.setMatrixAt(n,M);});
+ cm.instanceMatrix.needsUpdate=true;if(tm)tm.instanceMatrix.needsUpdate=true;cm.computeBoundingSphere();}
+ swG.visible=layerOn.swale&&!terrainOnly; ctG.visible=terrainOnly; bld.visible=person.visible=!terrainOnly;
+ for(const l of labels){const on=labelsOn&&shown(l.p);l.s.visible=on;if(on)l.s.position.set(l.p.p[0],l.p.p[1]+hOf(l.p)+KIND[l.p.k].R*growth(l.p.k)*0.9+0.9,l.p.p[2]);}
+ renderList();}
+// labels
+function makeLabel(t){const c=document.createElement('canvas'),x=c.getContext('2d');x.font='600 30px Inter, sans-serif';const w=Math.ceil(x.measureText(t).width)+28;c.width=w;c.height=46;x.font='600 30px Inter, sans-serif';x.fillStyle='rgba(29,33,36,.85)';x.beginPath();x.roundRect(0,0,w,46,23);x.fill();x.fillStyle='#fff';x.textBaseline='middle';x.fillText(t,14,24);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true}));s.scale.set(w/46*0.9,0.9,1);s.renderOrder=10;scene.add(s);return s;}
+const labels=P.filter(p=>p.k=='canopy'||p.k=='low').map(p=>({p,s:makeLabel(p.sp)}));
+// side list
+const listEl=document.getElementById('list');
+const byKind={};for(const p of [...P,...GU]){(byKind[p.k]??={});const o=(byKind[p.k][p.sp]??={n:0,b:new Set()});o.n++;if(p.b!=null)o.b.add(BANDS[p.b]);}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderList(){listEl.innerHTML=['canopy','low','shrub','herb','hedge','guild'].map(k=>`<div class="grp"><header><h3>${KIND[k].n}</h3><span><button class="lk" data-a="on" data-k="${k}">vse</button><button class="lk" data-a="off" data-k="${k}">nič</button></span></header>${Object.entries(byKind[k]||{}).sort((a,b)=>b[1].n-a[1].n).map(([sp,o])=>`<label class="sp"><input type="checkbox" data-sp="${esc(sp)}" ${hidden.has(sp)?'':'checked'}><i style="background:${SPC[sp]||'#6a9a4a'}"></i>${esc(sp)}<em>${o.n}${o.b.size?' · '+[...o.b].join(', '):''}</em></label>`).join('')}</div>`).join('');}
+listEl.addEventListener('change',e=>{const sp=e.target.dataset.sp;if(sp==null)return;e.target.checked?hidden.delete(sp):hidden.add(sp);applyVis();});
+listEl.addEventListener('click',e=>{const b=e.target.closest('.lk');if(!b)return;for(const sp of Object.keys(byKind[b.dataset.k]||{}))b.dataset.a=='on'?hidden.delete(sp):hidden.add(sp);applyVis();});
+document.getElementById('aOn').onclick=()=>{hidden.clear();applyVis();};
+document.getElementById('aOff').onclick=()=>{for(const k in byKind)for(const sp in byKind[k])hidden.add(sp);applyVis();};
+// layer buttons
+const LB=[['canopy','Visoka'],['low','Nizka'],['shrub','Grmovnice'],['hedge','Živa meja'],['herb','Začimbnice'],['guild','Gilde'],['swale','Jarki']];
+const gL=document.getElementById('gL');gL.insertAdjacentHTML('beforeend',LB.map(([k,n])=>`<button class="t" type="button" data-l="${k}" aria-pressed="true">${n}</button>`).join(''));
+gL.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;const k=b.dataset.l;layerOn[k]=!layerOn[k];b.setAttribute('aria-pressed',layerOn[k]);applyVis();});
+// views
+let cx=0,cz=0;{let a=[1e9,-1e9,1e9,-1e9];for(const [x,z] of PR){a=[Math.min(a[0],x),Math.max(a[1],x),Math.min(a[2],z),Math.max(a[3],z)];}cx=(a[0]+a[1])/2;cz=(a[2]+a[3])/2;}
+const vaz=D.vaz*Math.PI/180, dv=[Math.sin(vaz),-Math.cos(vaz)];
+const cy=hAt(cx,cz);
+const VIEWS={bird:["Ptičji",[cx-52,cy+58,cz+52],[cx,cy-4,cz]],below:['Od spodaj',[cx+dv[0]*95,cy+18,cz+dv[1]*95],[cx,cy+2,cz]],top:['Od zgoraj',[cx,cy+170,cz+0.01],[cx,cy,cz]]};
+const gV=document.getElementById('gV');gV.insertAdjacentHTML('beforeend',Object.entries(VIEWS).map(([k,v])=>`<button class="t" type="button" data-v="${k}" aria-pressed="${k=='bird'}">${v[0]}</button>`).join(''));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let anim=null;
+function fly(k){const v=VIEWS[k];const p=new THREE.Vector3(...v[1]),t=new THREE.Vector3(...v[2]);gV.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==k));if(reduce){camera.position.copy(p);controls.target.copy(t);return;}anim={p0:camera.position.clone(),t0:controls.target.clone(),p,t,s:performance.now()};}
+gV.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)fly(b.dataset.v);});
+controls.addEventListener('start',()=>{anim=null;});
+camera.position.set(...VIEWS.bird[1]);controls.target.set(...VIEWS.bird[2]);
+// toggles
+const bLab=document.getElementById('bLab'),bTer=document.getElementById('bTer');
+bLab.onclick=()=>{labelsOn=!labelsOn;bLab.setAttribute('aria-pressed',labelsOn);applyVis();};
+bTer.onclick=()=>{terrainOnly=!terrainOnly;bTer.setAttribute('aria-pressed',terrainOnly);document.getElementById('legend').textContent=terrainOnly?`Samo teren: izohipse na 1 m, vsakih 5 m poudarjene. Višine ${st.hmin.toFixed(0)}–${st.hmax.toFixed(0)} m n. m. na parceli · LiDAR DMR 1 m (ARSO).`:'Zeleno: parcela. Rjav obris: zidanica. Modre črte: jarki z nasipi po plastnicah. Kliknite rastlino za razlog, zakaj stoji tam. LiDAR DMR 1 m (ARSO) · meja parcele: GURS · zasaditev je idejni načrt.';if(terrainOnly)fly('bird');applyVis();};
+const rY=document.getElementById('rY'),oY=document.getElementById('oY');rY.oninput=()=>{year=+rY.value;oY.textContent=year;applyVis();};
+// sun ≈ 46° s. š., sredi maja
+const rS=document.getElementById('rS'),oS=document.getElementById('oS');
+function setSun(t){const lat=46*Math.PI/180,dec=19*Math.PI/180,H=(t-12)*15*Math.PI/180;const el=Math.asin(Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(H));
+ const azs=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(lat)-Math.tan(dec)*Math.cos(lat))+Math.PI;
+ const e=Math.max(el,0.03);sun.position.set(cx+Math.sin(azs)*Math.cos(e)*150,cy+Math.sin(e)*150,cz-Math.cos(azs)*Math.cos(e)*150);sun.target.position.set(cx,cy,cz);sun.intensity=el>0?2.4*Math.min(1,el*3+0.2):0.15;
+ oS.textContent=`${Math.floor(t)}:${String(Math.round((t%1)*60)).padStart(2,'0')}`;}
+rS.oninput=()=>setSun(+rS.value);setSun(15);
+// picking
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2();let down=null;
+cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
+cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const r=cv.getBoundingClientRect();mp.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mp,camera);
+ const hits=ray.intersectObjects(Object.values(groups).map(g=>g.cm),false).filter(h=>shown(h.object.userData.items[h.instanceId]));if(!hits.length)return;const p=hits[0].object.userData.items[hits[0].instanceId];
+ document.getElementById('cn').textContent=p.sp;document.getElementById('cs').textContent=`${KIND[p.k].n}${p.b!=null?' · pas '+BANDS[p.b]:''} · ${(p.p[1]+F).toFixed(1)} m n. m. · v ${year}. letu ≈ ${hOf(p).toFixed(1)} m`;
+ document.getElementById('cw').textContent=p.w||'Gilda pod drevesom: gabez kopiči hranila, čebulnice odganjajo voluharje, detelja veže dušik.';document.getElementById('card').style.display='block';});
+document.getElementById('cx').onclick=()=>{document.getElementById('card').style.display='none';};
+// resize + loop
+const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();});ro.observe(stage);
+applyVis();
+renderer.setAnimationLoop(()=>{if(anim){const k=Math.min(1,(performance.now()-anim.s)/1200),e=k<.5?2*k*k:1-(-2*k+2)**2/2;camera.position.lerpVectors(anim.p0,anim.p,e);controls.target.lerpVectors(anim.t0,anim.t,e);if(k>=1)anim=null;}controls.update();renderer.render(scene,camera);});
+</script>
+</body></html>

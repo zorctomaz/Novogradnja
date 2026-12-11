@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Od parcele do ključa</title>
+<meta name="claude:search" content="Predstavitvena stran za novogradnjo: kako od parcele pridete do preverjene zasnove hiše ali zidanice. Vsebuje interaktivni 3D model zidanice na pravem terenu, 3D načrt gozdnega sadovnjaka na parceli, korake postopka, preverjanje skladnosti z OPN in pogosta vprašanja. Svetla stran z opečnato rdečimi pasovi, podobna pristajalni strani gradbenega podjetja.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141618);--ink:light-dark(#17191c,#eceae6);--mut:light-dark(#555b61,#a9aeb3);--brick:#c4512b;--brickd:light-dark(#a94322,#e0714b);--char:#1d2124;--sky:#7cc4ff;--soft:light-dark(#f3f1ed,#1c1f22);--line:light-dark(#e0ddd7,#2d3135)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0;letter-spacing:-.015em}
+h1{font-size:clamp(34px,4.6vw,54px);font-weight:800}
+h2{font-size:clamp(28px,3.4vw,42px);font-weight:800}
+h3{font-size:20px;font-weight:700;line-height:1.2}
+p{margin:0}
+a{color:inherit}
+.band{padding-block:clamp(36px,5vw,80px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin-inline:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;font:600 16px Inter,sans-serif;text-decoration:none;border:2px solid transparent;cursor:pointer}
+.btn.p{background:var(--brick);color:#fff}
+.btn.p:hover{background:#a94322}
+.btn.g{border-color:currentColor;background:none;color:inherit}
+:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:var(--char);color:#fff}
+nav .in{display:flex;align-items:center;gap:12px 24px;min-height:64px;flex-wrap:wrap;padding-block:8px}
+.logo{display:flex;align-items:center;gap:10px;font:800 18px Archivo,sans-serif;text-decoration:none;margin-right:auto}
+.logo svg{flex:none}
+nav ul{display:flex;gap:4px 20px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+nav ul a{text-decoration:none;color:#d9dcdf;font-size:15px}
+nav ul a:hover{color:#fff}
+nav .btn{min-height:40px;padding:0 18px;font-size:15px}
+@media(max-width:760px){nav ul{display:none}}
+
+/* hero */
+.hero{background:var(--char);color:#fff;padding-top:clamp(24px,3vw,48px)}
+.hero .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero p.lead{font-size:18px;color:#d3d6d9;margin:18px 0 26px;max-width:34em}
+.hero .acts{display:flex;flex-wrap:wrap;gap:12px}
+.kf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:32px;border-top:1px solid #3a3f44;padding-top:20px}
+.kf b{display:block;font:800 clamp(24px,2.6vw,32px)/1 Archivo,sans-serif;color:#fff}
+.kf span{font-size:13.5px;color:#aeb3b8}
+.frame{position:relative;border-radius:18px;overflow:hidden;background:#0d0f11;aspect-ratio:4/3.1;min-height:360px;box-shadow:0 24px 60px rgba(0,0,0,.45);outline:6px solid var(--brick);outline-offset:-1px}
+.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tag{position:absolute;right:14px;top:14px;background:rgba(29,33,36,.86);color:#fff;font-size:13px;padding:6px 12px;border-radius:999px;pointer-events:none}
+.fs{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
+.fs button{background:none;color:#d3d6d9;border:1px solid #4a5056;border-radius:999px;min-height:44px;padding:0 16px;font:500 14.5px Inter,sans-serif;cursor:pointer}
+@media(max-width:900px){.hero .in{grid-template-columns:minmax(0,1fr)}.frame{aspect-ratio:auto;height:72vh;max-height:620px}}
+
+/* reality check */
+.rc{background:var(--brick);color:#fff}
+.rc .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
+.rc p{color:#ffe6dc;margin-top:14px;max-width:34em}
+.bars{display:grid;gap:18px}
+.bar label{display:flex;justify-content:space-between;gap:12px;font-weight:600;margin-bottom:6px}
+.bar label span{font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{height:40px;background:rgba(255,255,255,.16);border-radius:8px;overflow:hidden}
+.track i{display:block;height:100%;background:#fff;border-radius:8px}
+.bar.k .track i{background:var(--char)}
+.rc small{display:block;font-size:13.5px;color:#ffd5c6;margin-top:14px}
+@media(max-width:900px){.rc .in{grid-template-columns:minmax(0,1fr)}}
+
+/* steps */
+.hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 32px;margin-bottom:clamp(24px,3vw,40px)}
+.hd p{color:var(--mut);max-width:36em}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;counter-reset:s}
+.step{background:var(--soft);border-radius:18px;padding:26px;display:flex;flex-direction:column;gap:14px}
+.step .ic{width:56px;height:56px;border-radius:14px;background:var(--brick);display:grid;place-items:center}
+.step ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.step .get{margin-top:auto;border-top:1px solid var(--line);padding-top:14px;font-size:15px;color:var(--mut)}
+.step .get b{color:var(--ink)}
+.flow{display:flex;align-items:center;gap:10px;margin-top:22px;color:var(--mut);font-size:14px;flex-wrap:wrap}
+.flow i{flex:1;height:2px;background:var(--line);min-width:20px}
+@media(max-width:900px){.steps{grid-template-columns:minmax(0,1fr)}}
+
+/* example */
+.ex{background:var(--soft)}
+.ex .in{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:clamp(24px,4vw,56px)}
+.card{background:var(--bg);border-radius:18px;padding:clamp(20px,3vw,32px)}
+.st{display:inline-block;background:#ffe3d8;color:#8a3218;font-weight:600;font-size:13.5px;padding:4px 12px;border-radius:999px;margin-bottom:12px}
+dl.f{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 18px;margin:20px 0 0}
+dl.f dt{color:var(--mut)}
+dl.f dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+th,td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mut);font-weight:600}
+td.ok{color:var(--brickd);font-weight:700;white-space:nowrap}
+.note{font-size:13.5px;color:var(--mut);margin-top:14px}
+@media(max-width:900px){.ex .in{grid-template-columns:minmax(0,1fr)}}
+
+/* who */
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.who div{border-top:4px solid var(--brick);padding-top:18px}
+.who p{color:var(--mut);margin-top:8px}
+@media(max-width:800px){.who{grid-template-columns:minmax(0,1fr)}}
+
+/* faq */
+.faq{display:grid;gap:10px;max-width:860px}
+details{background:var(--soft);border-radius:14px;padding:0 20px}
+summary{cursor:pointer;font-weight:600;min-height:56px;display:flex;align-items:center;list-style:none;gap:12px}
+summary::after{content:"+";margin-left:auto;font:700 22px Archivo,sans-serif;color:var(--brickd)}
+details[open] summary::after{content:"–"}
+summary::-webkit-details-marker{display:none}
+details p{padding-bottom:18px;color:var(--mut)}
+
+/* cta */
+.cta{background:var(--char);color:#fff}
+.cta .in{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:clamp(24px,4vw,56px);align-items:center}
+.cta p{color:#c9cdd1;margin-top:14px}
+.chk{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.chk li{display:flex;gap:14px;align-items:flex-start;background:#272c30;border-radius:14px;padding:16px 18px}
+.chk li svg{flex:none;margin-top:2px}
+.chk small{display:block;color:#aeb3b8;font-size:14px}
+@media(max-width:900px){.cta .in{grid-template-columns:minmax(0,1fr)}}
+
+
+.fo-grid{display:grid;gap:clamp(20px,3vw,40px)}
+.fo-side{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:12px clamp(20px,3vw,40px);align-items:start}
+.fo-side h3{grid-column:2;grid-row:1;margin:0!important}.fo-side .bands{grid-column:2;margin:0}.fo-side .nums{grid-row:1/span 2}.fo-side .fs{grid-column:1}
+@media(max-width:900px){.fo-side{grid-template-columns:minmax(0,1fr)}.fo-side>*{grid-column:auto!important;grid-row:auto!important}}
+.fo-frame{aspect-ratio:auto;height:min(78vh,680px);outline-color:#5e8a3a}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.nums b{display:block;font:800 34px/1 Archivo,sans-serif;color:var(--brickd)}
+.nums span{font-size:14px;color:var(--mut)}
+.bands{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.bands li{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px}
+.bands li b{display:block}
+.bands li span{color:var(--mut);font-size:14px}
+button.dk{color:var(--ink);border-color:var(--line)}
+@media(max-width:640px){.fo-frame{height:auto;min-height:0}.fo-frame iframe{position:static;height:1100px;display:block}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+footer{background:#121416;color:#aeb3b8;font-size:14px}
+footer .in{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}
+footer b{color:#fff;font-family:Archivo,sans-serif}
+</style>
+</head>
+<body>
+
+<nav aria-label="Glavni meni"><div class="in band" style="padding-block:8px">
+  <a class="logo" href="#top"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 14 15 4l12 10v12H3z" fill="#c4512b"/><path d="M11 26v-8h8v8" fill="#1d2124"/></svg>Od parcele do ključa</a>
+  <ul>
+    <li><a href="#postopek">Postopek</a></li>
+    <li><a href="#primer">Primer</a></li>
+    <li><a href="#sadovnjak">Sadovnjak</a></li>
+    <li><a href="#za-koga">Za koga</a></li>
+    <li><a href="#vprasanja">Vprašanja</a></li>
+  </ul>
+  <a class="btn p" href="#zacetek">Začnite tukaj</a>
+</div></nav>
+
+<header class="hero band" id="top"><div class="in">
+  <div>
+    <h1>Gradnja, preverjena še pred prvim izkopom</h1>
+    <p class="lead">Iz številke parcele pripravimo dejanski teren, pregled prostorskih omejitev in idejno zasnovo hiše ali zidanice, ki si jo ogledate v 3D, prostor za prostorom.</p>
+    <div class="acts">
+      <a class="btn p" href="#zacetek">Kaj potrebujem za začetek</a>
+      <a class="btn g" href="#postopek">Kako poteka</a>
+    </div>
+    <div class="kf">
+      <div><b>1 m</b><span>mreža višin iz LiDAR</span></div>
+      <div><b>3 koraki</b><span>od parcele do izvedbe</span></div>
+      <div><b>3D</b><span>z notranjostjo in etažami</span></div>
+    </div>
+  </div>
+  <div>
+    <div class="frame" id="frame">
+      <iframe id="m3d" src="model.html" title="Interaktivni 3D model zidanice na parceli" loading="eager" allow="fullscreen"></iframe>
+      <span class="tag">Primer: zidanica na pobočju · povlecite za vrtenje</span>
+    </div>
+    <div class="fs"><button type="button" id="bFull">Čez cel zaslon</button></div>
+  </div>
+</div></header>
+
+<section class="rc band" aria-labelledby="h-rc"><div class="in">
+  <div>
+    <h2 id="h-rc">Velika parcela še ne pomeni velike hiše</h2>
+    <p>Občinski prostorski načrt pogosto dovoli gradnjo le na majhnem delu zemljišča, strm teren pa določi, koliko etaž in kakšne oporne zidove boste potrebovali. Zato vse to preverimo najprej, preden plačate projekt.</p>
+  </div>
+  <div class="bars">
+    <div class="bar"><label>Celotna parcela <span>2.179 m²</span></label><div class="track"><i style="width:100%"></i></div></div>
+    <div class="bar"><label>Stavbno zemljišče po OPN <span>≈ 115 m² · 5 %</span></label><div class="track"><i style="width:5.3%"></i></div></div>
+    <div class="bar k"><label>Tloris zidanice <span>48 m²</span></label><div class="track"><i style="width:2.2%"></i></div></div>
+    <small>Podatki iz primera spodaj: parcela na pobočju z naklonom ≈ 45 %.</small>
+  </div>
+</div></section>
+
+<section class="band" id="postopek" aria-labelledby="h-p"><div class="in">
+  <div class="hd">
+    <h2 id="h-p">Trije koraki do ključa</h2>
+    <p>Vsak korak se konča z gradivom, ki ga lahko pokažete občini, projektantu ali izvajalcu. Odločitev za naslednji korak je vedno vaša.</p>
+  </div>
+  <div class="steps" id="steps"></div>
+  <div class="flow"><span>Parcela</span><i></i><span>Zasnova</span><i></i><span>Gradbeno dovoljenje</span><i></i><span>Izvedba</span><i></i><span>Ključ</span></div>
+</div></section>
+
+<section class="ex band" id="primer" aria-labelledby="h-ex"><div class="in">
+  <div class="card">
+    <span class="st">Idejna zasnova</span>
+    <h2 id="h-ex">Zidanica na strmem vinogradu</h2>
+    <p style="color:var(--mut);margin-top:12px">Majhna zidanica s kletjo, vkopano v pobočje, in leseno etažo nad njo. Tloris je obrnjen s krajšim čelom proti dolini, da v celoti leži na stavbnem delu parcele in ostane dovolj daleč od sosedove meje.</p>
+    <dl class="f">
+      <dt>Lokacija</dt><dd>k.o. Korita, občina Trebnje</dd>
+      <dt>Parcela</dt><dd>2.179 m², naklon ≈ 45 %</dd>
+      <dt>Teren</dt><dd>355–405 m n. m.</dd>
+      <dt>Tloris</dt><dd>6 × 8 m</dd>
+      <dt>Etažnost</dt><dd>klet + lesena etaža</dd>
+      <dt>Padec čez tloris</dt><dd>≈ 4,15 m</dd>
+      <dt>Kota slemena</dt><dd>373,68 m n. m.</dd>
+    </dl>
+    <div class="acts" style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap"><a class="btn p" href="#top">Poglejte 3D model</a></div>
+  </div>
+  <div class="card">
+    <h3>Skladnost z občinskim prostorskim načrtom</h3>
+    <div style="overflow-x:auto;margin-top:12px">
+    <table>
+      <thead><tr><th>Pogoj</th><th>Dovoljeno</th><th>Zasnova</th></tr></thead>
+      <tbody id="opn"></tbody>
+    </table>
+    </div>
+    <p class="note">Pogoji po OPN Občine Trebnje za zidanice. Pred oddajo vloge priporočamo lokacijsko informacijo občine.</p>
+  </div>
+</div></section>
+
+<section class="band fo" id="sadovnjak" aria-labelledby="h-fo"><div class="in">
+  <div class="hd">
+    <h2 id="h-fo">Okolica, ki rodi: gozdni sadovnjak</h2>
+    <p>Preostanek parcele zasnujemo kot gozdni vrt v sedmih slojih, prilagojen pobočju: pozno cvetoče sorte spodaj, kamor se steka hladen zrak, češnje zgoraj, kjer je najtopleje, jarki po plastnicah za vodo in živa meja na vetrovni strani.</p>
+  </div>
+  <div class="fo-grid">
+    <div class="frame fo-frame" id="frame2">
+      <iframe src="sadovnjak.html" title="Interaktivni 3D načrt gozdnega sadovnjaka" loading="lazy" allow="fullscreen"></iframe>
+    </div>
+    <div class="fo-side">
+      <div class="nums" id="nums"></div>
+      <h3 style="margin-top:22px">Pasovi po višini</h3>
+      <ul class="bands" id="bands"></ul>
+      <div class="fs" style="justify-content:flex-start"><button type="button" id="bFull2" class="dk">Sadovnjak čez cel zaslon</button></div>
+    </div>
+  </div>
+  <p class="note">V modelu izberite leto rasti, vklopite ali skrijte posamezne vrste in kliknite rastlino, da vidite, zakaj stoji prav tam. Na naklonu ≈ 45 % so jarki ozki, bližje teraskam kot klasičnim jarkom. Sorte in odmike od meje preverite z mejašem in drevesnico.</p>
+</div></section>
+
+<section class="band" id="za-koga" aria-labelledby="h-w"><div class="in">
+  <div class="hd"><h2 id="h-w">Za koga je to</h2></div>
+  <div class="who" id="who"></div>
+</div></section>
+
+<section class="band" id="vprasanja" aria-labelledby="h-q" style="padding-top:0"><div class="in">
+  <div class="hd"><h2 id="h-q">Pogosta vprašanja</h2></div>
+  <div class="faq" id="faq"></div>
+</div></section>
+
+<section class="cta band" id="zacetek" aria-labelledby="h-c"><div class="in">
+  <div>
+    <h2 id="h-c">Začnite s številko parcele</h2>
+    <p>Za prvi pregled ne potrebujete načrtov. Dovolj so podatki spodaj, iz njih pripravimo teren, omejitve in prvo skico.</p>
+  </div>
+  <ul class="chk" id="chk"></ul>
+</div></section>
+
+<footer class="band" style="padding-block:28px"><div class="in">
+  <div><b>Od parcele do ključa</b><br>Predstavitvena stran s primerom idejne zasnove.</div>
+  <div>Viri: LiDAR DMR 1 m (ARSO), meja parcele (GURS, PIS), OPN Občine Trebnje.<br>Idejna zasnova ni projekt za gradbeno dovoljenje.</div>
+</div></footer>
+
+<script>
+{
+const tick='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="#c4512b"/><path d="m6 11.5 3.2 3L16 7.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const icons=[
+ '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><path d="M3 22 11 10l6 8 4-5 6 9z"/><circle cx="21" cy="7" r="2.5"/></svg>',
+ '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><path d="M4 13 15 4l11 9v13H4z"/><path d="M4 18h22M15 13v13"/></svg>',
+ '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M5 25h20M8 25V12h14v13M8 12l7-7 7 7M12 18h6"/></svg>'];
+const steps=[
+ {t:'Preveritev parcele',l:['Meja parcele iz zemljiškega katastra','Dejanski teren iz LiDAR posnetka, naklon in profil','Namenska raba in pogoji iz OPN','Kje lahko stavba stoji in kako visoka je lahko'],g:'Poročilo o izvedljivosti s tabelo skladnosti'},
+ {t:'Zasnova in risbe',l:['Tloris po etažah s prostori in površinami','3D model na pravem terenu, z notranjostjo','Prerez, sonce ob različnih urah, izbira kritine','Izvoz za AutoCAD (DXF) in SketchUp','Zasaditev okolice: gozdni sadovnjak po pasovih'],g:'Idejna zasnova za pogovor s projektantom'},
+ {t:'Pot do izvedbe',l:['Izbira projektanta za gradbeno dovoljenje','Popis del in primerjava ponudb','Časovnica in proračun po fazah','Spremljanje gradnje proti načrtu'],g:'Jasen pregled stroškov in rokov'}];
+document.getElementById('steps').innerHTML=steps.map((s,i)=>`<article class="step"><div class="ic">${icons[i]}</div><h3>${s.t}</h3><ul>${s.l.map(x=>`<li>${x}</li>`).join('')}</ul><p class="get">Dobite: <b>${s.g}</b></p></article>`).join('');
+
+const opn=[['Zazidana površina','do 60 m²','48 m²'],['Razmerje stranic','vsaj 1 : 1,25','1 : 1,33'],['Naklon strehe','30–45°, dvokapnica','40°'],['Odmik od meje','vsaj 2,5 m','≈ 3,05 m'],['Etažnost','K+P+M ali K+M','klet + etaža'],['Lega','na stavbnem zemljišču','v celoti']];
+document.getElementById('opn').innerHTML=opn.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="ok">${r[2]} ✓</td></tr>`).join('');
+
+const who=[['Samograditelji','Gradite prvič in želite vedeti, kaj je na parceli sploh mogoče, preden najamete projektanta.'],['Lastniki vinogradov','Zidanica ima posebne pogoje glede velikosti, odmikov in strehe. Preverimo jih na vaši parceli.'],['Parcele na pobočju','Strm teren spremeni vse: klet, dostop, oporne zidove. Z LiDAR podatki ga vidite takšnega, kot je.']];
+document.getElementById('who').innerHTML=who.map(w=>`<div><h3>${w[0]}</h3><p>${w[1]}</p></div>`).join('');
+
+const faq=[['Kaj potrebujem za prvi pregled?','Katastrsko občino in številko parcele ter kratek opis, kaj želite graditi. Meje, teren in pogoje OPN poiščemo sami iz javnih virov.'],['Ali je zasnova že projekt za gradbeno dovoljenje?','Ne. Idejna zasnova pokaže, kaj je izvedljivo in kako bo objekt videti. Dokumentacijo za gradbeno dovoljenje pripravi pooblaščeni projektant, ki mu zasnova prihrani veliko usklajevanja.'],['Kako natančen je teren v 3D modelu?','Višine so iz državnega LiDAR posnetka z mrežo 1 m. Dostopne poti in podatki, ki niso izmerjeni, so v modelu označeni kot približni.'],['Ali si lahko ogledam notranjost?','Da. V modelu izberete etažo, skočite v posamezen prostor na višini oči, naredite prerez ali se sprehodite po objektu.'],['Lahko model odprem v svojem programu?','Zasnovo lahko izvozimo za SketchUp in tloris v DXF za AutoCAD.']];
+document.getElementById('faq').innerHTML=faq.map(f=>`<details><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join('');
+
+const chk=[['Katastrska občina in številka parcele','na primer k.o. Korita, parcela 861'],['Kaj želite graditi','hišo, zidanico, prizidek, okvirna velikost'],['Kako boste objekt uporabljali','število oseb, klet, delavnica, terasa'],['Okvirni proračun in rok','da zasnova ostane v mejah, ki jih lahko izpeljete']];
+document.getElementById('chk').innerHTML=chk.map(c=>`<li>${tick}<div>${c[0]}<small>${c[1]}</small></div></li>`).join('');
+
+document.getElementById('bFull').addEventListener('click',()=>{const f=document.getElementById('frame');try{const r=f.requestFullscreen?f.requestFullscreen():f.webkitRequestFullscreen&&f.webkitRequestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}});
+
+const nums=[['14','visokih dreves v treh pasovih'],['16','nizkih dreves in dušikovcev'],['75','grmovnic jagodičja'],['53','sadik v živi meji'],['75','gredic začimbnic'],['10','jarkov po plastnicah']];
+document.getElementById('nums').innerHTML=nums.map(n=>`<div><b>${n[0]}</b><span>${n[1]}</span></div>`).join('');
+const bands=[['Spodaj, 355–372 m','Pozno cvetoče jablane (bobovec, kanadka, carjevič), češplja, kutina. Hladen zrak se steka navzdol.'],['Sredina, 372–388 m','Hruške, jablane, vinogradniška breskev, renkloda, mušmula, kovačnik.'],['Zgoraj, 388–405 m','Češnje, češplja, kutina. Najtopleje in odcedno, ob robu živa meja.']];
+document.getElementById('bands').innerHTML=bands.map(b=>`<li><b>${b[0]}</b><span>${b[1]}</span></li>`).join('');
+document.getElementById('bFull2').addEventListener('click',()=>{const f=document.getElementById('frame2');try{const r=f.requestFullscreen?f.requestFullscreen():f.webkitRequestFullscreen&&f.webkitRequestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}});
+}
+</script>
+</body>
+</html>
