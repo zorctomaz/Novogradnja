@@ -64,7 +64,7 @@ html.inpage:not(.fs) #c{touch-action:pan-y!important}
  <button class="t" type="button" id="bList" aria-pressed="false" aria-controls="side">Rastline</button>
  <div class="g" id="gL"><span>Sloji</span></div>
  <div class="g" id="gV"><span>Pogled</span></div>
- <div class="g"><button class="t" type="button" id="bLab" aria-pressed="true">Napisi</button><button class="t" type="button" id="bTer" aria-pressed="false">Samo teren</button></div>
+ <div class="g"><button class="t" type="button" id="bLab" aria-pressed="true">Napisi</button><button class="t" type="button" id="bIso" aria-pressed="true">Izohipse</button><button class="t" type="button" id="bTer" aria-pressed="false">Samo teren</button></div>
  <label class="r">Leto <input type="range" id="rY" min="1" max="20" value="10"><output id="oY">10</output></label>
  <label class="r">Sonce, maj <input type="range" id="rS" min="5" max="20" step="0.25" value="15"><output id="oS">15:00</output></label>
 </div>
@@ -122,6 +122,13 @@ const ctG=new THREE.Group();ctG.visible=false;{const a1=[],a5=[];const lo=Math.c
  for(let L=lo;L<=hi;L++){const arr=L%5?a1:a5;const Lr=L-F;for(let j=0;j<G.ny-1;j++)for(let i=0;i<G.nx-1;i++){const v=[hn(i,j),hn(i+1,j),hn(i+1,j+1),hn(i,j+1)];const Q=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]];const pts=[];for(let e=0;e<4;e++){const p=v[e],q=v[(e+1)%4];if((p<Lr)!=(q<Lr)){const t=(Lr-p)/(q-p);const gi=Q[e][0]+(Q[(e+1)%4][0]-Q[e][0])*t,gj=Q[e][1]+(Q[(e+1)%4][1]-Q[e][1])*t;pts.push(G.x0+gi,Lr+0.04,G.z0-gj);}}if(pts.length>=6)arr.push(...pts.slice(0,6));}}
  for(const [a,c] of [[a1,'#5d5a50'],[a5,'#1d2124']]){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));ctG.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:c,transparent:true,opacity:c=='#1d2124'?0.9:0.45})));}}
 scene.add(ctG);
+// višinske oznake na poudarjenih izohipsah (vsakih 5 m), na parceli
+const ctL=new THREE.Group();{const pc=PR.reduce((q,v)=>[q[0]+v[0]/PR.length,q[1]+v[1]/PR.length],[0,0]);
+ const mk=t=>{const c=document.createElement('canvas');c.width=128;c.height=56;const x=c.getContext('2d');x.fillStyle='rgba(29,33,36,.82)';x.beginPath();x.roundRect?x.roundRect(4,8,120,40,20):x.rect(4,8,120,40);x.fill();x.fillStyle='#fff';x.font='600 26px Inter,system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,29);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true}));sp.scale.set(4.2,1.84,1);sp.renderOrder=5;return sp;};
+ for(let L=Math.ceil(D.hmin/5)*5;L<=D.hmax;L+=5){const Lr=L-F;let best=null;
+  for(let j=0;j<G.ny-1;j++)for(let i=0;i<G.nx-1;i++){const p=hn(i,j),q=hn(i+1,j);if((p<Lr)!=(q<Lr)){const x=G.x0+i+(Lr-p)/(q-p),z=G.z0-j;if(inP(x,z)){const d=Math.hypot(x-pc[0],z-pc[1]);if(!best||d<best.d)best={x,z,d};}}}
+  if(best){const sp=mk(L+' m');sp.position.set(best.x,Lr+1.4,best.z);ctL.add(sp);}}}
+scene.add(ctL);let isoOn=true;
 // plants as InstancedMesh
 const crownGeo={canopy:new THREE.IcosahedronGeometry(1,1),low:new THREE.IcosahedronGeometry(1,1),shrub:new THREE.IcosahedronGeometry(1,0),hedge:new THREE.IcosahedronGeometry(1,0),herb:new THREE.SphereGeometry(1,8,5),guild:new THREE.SphereGeometry(1,6,4)};
 const trunkGeo=new THREE.CylinderGeometry(0.5,0.7,1,6); trunkGeo.translate(0,0.5,0);
@@ -143,7 +150,7 @@ function applyVis(){for(const k in groups){const {items,cm,tm}=groups[k];const K
   else{M.compose(V.set(x,y+H*0.55,z),Q,S.set(on?R:0,on?H*0.6:0,on?R:0));}
   cm.setMatrixAt(n,M);});
  cm.instanceMatrix.needsUpdate=true;if(tm)tm.instanceMatrix.needsUpdate=true;cm.computeBoundingSphere();}
- swG.visible=layerOn.swale&&!terrainOnly; ctG.visible=terrainOnly; bld.visible=person.visible=!terrainOnly;
+ swG.visible=layerOn.swale&&!terrainOnly; ctG.visible=ctL.visible=terrainOnly||isoOn; bld.visible=person.visible=!terrainOnly;
  for(const l of labels){const on=labelsOn&&shown(l.p);l.s.visible=on;if(on)l.s.position.set(l.p.p[0],l.p.p[1]+hOf(l.p)+KIND[l.p.k].R*growth(l.p.k)*0.9+0.9,l.p.p[2]);}
  renderList();}
 // labels
@@ -177,6 +184,7 @@ camera.position.set(...VIEWS.bird[1]);controls.target.set(...VIEWS.bird[2]);
 const bLab=document.getElementById('bLab'),bTer=document.getElementById('bTer');
 bLab.onclick=()=>{labelsOn=!labelsOn;bLab.setAttribute('aria-pressed',labelsOn);applyVis();};
 bTer.onclick=()=>{terrainOnly=!terrainOnly;bTer.setAttribute('aria-pressed',terrainOnly);document.getElementById('legend').textContent=terrainOnly?`Samo teren: izohipse na 1 m, vsakih 5 m poudarjene. Višine ${st.hmin.toFixed(0)}–${st.hmax.toFixed(0)} m n. m. na parceli · LiDAR DMR 1 m (ARSO).`:'Zeleno: parcela. Rjav obris: zidanica. Modre črte: jarki z nasipi po plastnicah. Kliknite rastlino za razlog, zakaj stoji tam. LiDAR DMR 1 m (ARSO) · meja parcele: GURS · zasaditev je idejni načrt.';if(terrainOnly)fly('bird');applyVis();};
+const bIso=document.getElementById('bIso');bIso.onclick=()=>{isoOn=!isoOn;bIso.setAttribute('aria-pressed',isoOn);applyVis();};
 const rY=document.getElementById('rY'),oY=document.getElementById('oY');rY.oninput=()=>{year=+rY.value;oY.textContent=year;applyVis();};
 // sun ≈ 46° s. š., sredi maja
 const rS=document.getElementById('rS'),oS=document.getElementById('oS');

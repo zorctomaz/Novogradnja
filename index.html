@@ -163,6 +163,57 @@ button.dk{color:var(--ink);border-color:var(--line)}
 .pk-list em{font-style:normal;font-size:12.5px;background:#fff;color:#8a3218;border-radius:999px;padding:1px 8px;margin-left:6px;font-weight:600}
 @media(max-width:900px){.pk .in{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.pk-list{grid-template-columns:minmax(0,1fr)}}
+
+/* iskalnik */
+.is{background:var(--soft)}
+.demo{display:inline-block;background:var(--char);color:#fff;font-weight:600;font-size:13.5px;padding:4px 12px;border-radius:999px;margin-bottom:12px}
+.is-g{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:20px;align-items:start}
+.is-f{background:var(--bg);border-radius:18px;padding:20px;display:grid;gap:14px}
+.is-f label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.is-f label b{color:var(--ink);font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.is-f label b span{font-variant-numeric:tabular-nums;color:var(--brickd)}
+.is-f select,.is-f input[type=range]{width:100%;font:500 15.5px Inter,sans-serif;color:var(--ink)}
+.is-f select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px}
+.is-f input[type=range]{accent-color:var(--brick);min-height:32px}
+.is-f .ck{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:32px}
+.is-f .ck input{width:20px;height:20px;accent-color:var(--brick)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--brick);border-color:var(--brick);color:#fff}
+.is-map{position:relative;background:light-dark(#f7f5f1,#101214);border-radius:18px;overflow:hidden;outline:6px solid var(--char);outline-offset:-1px;aspect-ratio:4856/3797}
+.is-map svg{display:block;width:100%;height:100%;touch-action:pan-y}
+.is-map .bl{fill:light-dark(#f4d9cd,#3a2621)}.is-map .oth{fill:light-dark(#e3e1dc,#23272b)}.is-map .pc{fill:light-dark(#b9bcbf,#4b5157)}.is-map .bu{fill:light-dark(#5b6168,#8b9298)}
+.is-map .cd{fill:var(--brick);stroke:#fff;stroke-width:.6;vector-effect:non-scaling-stroke;cursor:pointer}
+.is-map .cd.off{display:none}.is-map .cd.sel{fill:var(--sky);stroke:#0b3a5e;stroke-width:1.5}
+.is-map .dot{fill:var(--brick);stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:pointer;fill-opacity:.85}.is-map .dot.sel{fill:var(--sky);stroke:var(--char);stroke-width:2.5}.is-map .dot.off{display:none}
+.is-map text{font:600 54px Inter,sans-serif;fill:light-dark(#555b61,#a9aeb3);paint-order:stroke;stroke:light-dark(#f7f5f1,#101214);stroke-width:10px;pointer-events:none}
+.zb{position:absolute;right:12px;top:12px;display:grid;gap:6px}
+.zb button{width:44px;height:44px;border-radius:12px;border:0;background:rgba(29,33,36,.88);color:#fff;font:700 20px Archivo,sans-serif;cursor:pointer}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:var(--mut);margin-top:10px}
+.lg i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.is-res{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:22px 0 12px}
+.is-res b{font:800 28px Archivo,sans-serif;color:var(--brickd)}
+.is-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;list-style:none;margin:0;padding:0}
+.is-l li button{width:100%;text-align:left;background:var(--bg);border:2px solid transparent;border-radius:14px;padding:14px 16px;cursor:pointer;color:var(--ink);font:inherit;display:grid;gap:6px}
+.is-l li button[aria-pressed=true]{border-color:var(--sky)}
+.is-l .t{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.is-l .t span{font-variant-numeric:tabular-nums;white-space:nowrap}
+.is-l small{color:var(--mut);font-size:13.5px;line-height:1.45}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-size:12.5px;background:var(--soft);border-radius:999px;padding:2px 9px;font-variant-numeric:tabular-nums}
+.chips span.w{background:#ffe3d8;color:#8a3218}
+.is-more{margin-top:14px}
+.is-lock{margin-top:24px;background:var(--char);color:#fff;border-radius:18px;padding:20px 22px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
+.is-lock p{color:#c9cdd1;max-width:46em}
+@media(max-width:900px){.is-g{grid-template-columns:minmax(0,1fr)}.is-map{order:-1}}
+@media(max-width:600px){.is-map{border-radius:14px;outline-width:4px}.is-map text{font-size:80px}}
+.pk-sep{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.28);padding-top:clamp(20px,3vw,32px)}
+.pk-sep h3{margin-bottom:14px}
+.pk-x{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pk-x li{background:var(--char);border-radius:14px;padding:18px;display:grid;gap:6px;align-content:start}
+.pk-x li small{color:#c9cdd1;font-size:14.5px}
+.pk-x li span{margin-top:6px;font-size:13.5px;color:#ffb79c;font-weight:600}
+@media(max-width:900px){.pk-x{grid-template-columns:minmax(0,1fr)}}
 footer{background:#121416;color:#aeb3b8;font-size:14px}
 footer .in{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}
 footer b{color:#fff;font-family:Archivo,sans-serif}
@@ -176,6 +227,7 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
     <li><a href="#postopek">Postopek</a></li>
     <li><a href="#primer">Primer</a></li>
     <li><a href="#sadovnjak">Sadovnjak</a></li>
+    <li><a href="#iskalnik">Iskalnik parcel</a></li>
     <li><a href="#paket">Paket</a></li>
     <li><a href="#za-koga">Za koga</a></li>
     <li><a href="#vprasanja">Vprašanja</a></li>
@@ -274,17 +326,53 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
       <div class="fs" style="justify-content:flex-start;flex-wrap:wrap;gap:8px 12px"><button type="button" id="bFull2" class="dk">Sadovnjak čez cel zaslon</button><span class="hint" style="margin-right:0">Vodoravno povlecite za vrtenje, tapnite rastlino za opis.</span></div>
     </div>
   </div>
-  <p class="note">V modelu izberite leto rasti, vklopite ali skrijte posamezne vrste in kliknite rastlino, da vidite, zakaj stoji prav tam. Na naklonu ≈ 45 % so jarki ozki, bližje teraskam kot klasičnim jarkom. Sorte in odmike od meje preverite z mejašem in drevesnico.</p>
+  <p class="note">V modelu izberite leto rasti, vklopite ali skrijte posamezne vrste in kliknite rastlino, da vidite, zakaj stoji prav tam. Na naklonu ≈ 45 % so jarki ozki, bližje teraskam kot klasičnim jarkom. Sorte in odmike od meje preverite z mejašem in drevesnico. Zasaditev lahko na željo tudi izvedemo.</p>
+</div></section>
+
+<section class="band is" id="iskalnik" aria-labelledby="h-is"><div class="in">
+  <div class="hd">
+    <div><span class="demo">Predogled · vzorčni podatki</span><h2 id="h-is">Še nimate parcele? Poiščimo jo.</h2></div>
+    <p>Izberete občino, iskalnik pa iz javnih podatkov poišče nezazidane parcele na stavbnih zemljiščih in za vsako pokaže velikost, naklon, lego proti soncu in oddaljenost od ceste ter sosednjih hiš.</p>
+  </div>
+  <div class="is-g">
+    <form class="is-f" id="isf" onsubmit="return false">
+      <label><b>Občina</b><select id="is-ob"><option>Trebnje (vzorec: mesto z okolico)</option><option disabled>Druge občine: v paketu</option></select></label>
+      <label><b>Najmanjša velikost <span id="o-a"></span></b><input type="range" id="f-a" min="400" max="2000" step="50" value="500"></label>
+      <label><b>Največji naklon <span id="o-sl"></span></b><input type="range" id="f-sl" min="5" max="30" step="1" value="20"></label>
+      <label><b>Največ do ceste <span id="o-r"></span></b><input type="range" id="f-r" min="0" max="150" step="5" value="50"></label>
+      <div><b style="font-size:14px">Lega</b><div class="seg" id="f-asp" style="margin-top:6px"><button type="button" data-v="all" aria-pressed="true">Vse</button><button type="button" data-v="sun" aria-pressed="false">Sončna (J, JV, JZ)</button><button type="button" data-v="flat" aria-pressed="false">Ravna</button></div></div>
+      <label class="ck"><input type="checkbox" id="f-op" checked>Brez obveznega OPPN</label>
+      <label><b>Razvrsti po</b><select id="f-so"><option value="s">primernosti</option><option value="a">velikosti</option><option value="sl">naklonu</option><option value="r">oddaljenosti od ceste</option><option value="c">oddaljenosti od središča</option></select></label>
+    </form>
+    <div>
+      <div class="is-map" id="ism"><svg id="iss" viewBox="0 0 4856 3797" role="img" aria-label="Zemljevid Trebnja z okolico z označenimi nezazidanimi parcelami na stavbnih zemljiščih"></svg>
+        <div class="zb"><button type="button" id="z-in" aria-label="Približaj">+</button><button type="button" id="z-out" aria-label="Oddalji">−</button><button type="button" id="z-all" aria-label="Pokaži vse" style="font-size:13px">vse</button></div></div>
+      <div class="lg"><span><i style="background:var(--brick)"></i>ustrezna parcela</span><span><i style="background:light-dark(#f4d9cd,#3a2621)"></i>stanovanjske površine po OPN</span><span><i style="background:light-dark(#5b6168,#8b9298)"></i>stavbe</span><span><i style="background:light-dark(#b9bcbf,#4b5157)"></i>ceste</span></div>
+    </div>
+  </div>
+  <div class="is-res"><span><b id="is-n">–</b> <span id="is-nt">parcel ustreza</span></span><span class="note" style="margin:0">Tapnite parcelo na seznamu ali zemljevidu.</span></div>
+  <ul class="is-l" id="isl"></ul>
+  <button type="button" class="btn g is-more" id="is-more" hidden>Pokaži več</button>
+  <p class="note">Podatki: zemljiški kataster in stavbe (GURS), namenska raba po OPN Občine Trebnje (Prostorski informacijski sistem), plastnice DTM 5 m (GURS), stanje december 2026. »Nezazidana« pomeni, da na parceli ni stavbe v katastru. Ali je parcela naprodaj, iz javnih evidenc ni razvidno: preverite pri lastniku, na nepremičninskih portalih ali v občini. Naklon je ocena iz plastnic, oddaljenost od stavbe je le približek za bližino priključkov.</p>
+  <div class="is-lock"><div><h3>V paketu: katerakoli občina v Sloveniji</h3><p>Predogled pokaže vzorec okoli Trebnjega. Z naročnino vpišete katerokoli občino in želeno lego, iskalnik pa vrne vse stavbne parcele, ki so trenutno nepozidane. Za izbrano parcelo nato pripravimo teren, pregled OPN in prvo zasnovo.</p></div><a class="btn p" href="#paket">Poglejte paket</a></div>
 </div></section>
 
 <section class="band pk" id="paket" aria-labelledby="h-pk"><div class="in">
   <div class="pk-l">
     <h2 id="h-pk">Vse v enem paketu</h2>
-    <p>Ena cena za celoten pregled parcele, 3D zasnovo in okolico. Objekt lahko spreminjate, kolikorkrat želite, dokler ni tak, kot ga hočete.</p>
-    <div class="price"><b>29,99 €</b><span>enkratno plačilo, brez naročnine</span></div>
-    <a class="btn p" href="#zacetek">Naročite paket</a>
+    <p>Z naročnino se odklenejo vsa orodja: pregled parcele, iskalnik parcel, 3D zasnova in okolica. Objekt lahko spreminjate, kolikorkrat želite, dokler ni tak, kot ga hočete.</p>
+    <div class="price"><b>29,99 €</b><span>na mesec · naročnina, prekličete kadarkoli</span></div>
+    <a class="btn p" href="#zacetek">Naročite se</a>
   </div>
   <ul class="pk-list" id="pk"></ul>
+  <div class="pk-sep">
+    <h3>Tudi kot ločen projekt</h3>
+    <ul class="pk-x">
+      <li><b>Iskalnik parcel</b><small>Za tiste, ki parcelo šele iščejo: pregled nepozidanih stavbnih parcel v izbrani občini, z lego, naklonom in dostopom.</small><span>po ponudbi</span></li>
+      <li><b>Gozdni sadovnjak</b><small>Zasnova zasaditve za vašo parcelo, na željo pa zasaditev tudi izvedemo.</small><span>po ponudbi</span></li>
+      <li><b>Izvajalci blizu parcele</b><small>Povežemo vas z ustreznimi izvajalci v bližini vaše parcele, od zemeljskih del do zasaditve.</small><span>po dogovoru</span></li>
+    </ul>
+  </div>
 </div></section>
 
 <section class="band" id="za-koga" aria-labelledby="h-w"><div class="in">
@@ -307,7 +395,7 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
 
 <footer class="band" style="padding-block:28px"><div class="in">
   <div><b>Od parcele do ključa</b><br>Predstavitvena stran s primerom idejne zasnove.</div>
-  <div>Viri: LiDAR DMR 1 m (ARSO), meja parcele (GURS, PIS), OPN Občine Trebnje.<br>Idejna zasnova ni projekt za gradbeno dovoljenje.</div>
+  <div>Viri: LiDAR DMR 1 m (ARSO), zemljiški kataster in DTM (GURS), OPN Občine Trebnje (PIS).<br>Idejna zasnova ni projekt za gradbeno dovoljenje.</div>
 </div></footer>
 
 <script>
@@ -320,7 +408,7 @@ const icons=[
 const steps=[
  {t:'Preveritev parcele',l:['Meja parcele iz zemljiškega katastra','Dejanski teren iz LiDAR posnetka, naklon in profil','Namenska raba in pogoji iz OPN','Kje lahko stavba stoji in kako visoka je lahko'],g:'Poročilo o izvedljivosti s tabelo skladnosti'},
  {t:'Zasnova in risbe',l:['Tloris po etažah s prostori in površinami','3D model na pravem terenu, z notranjostjo','Prerez, sonce ob različnih urah, izbira kritine','Izvoz za AutoCAD (DXF) in SketchUp','Zasaditev okolice: gozdni sadovnjak po pasovih'],g:'Idejna zasnova za pogovor s projektantom'},
- {t:'Pot do izvedbe',l:['Izbira projektanta za gradbeno dovoljenje','Popis del in primerjava ponudb','Časovnica in proračun po fazah','Spremljanje gradnje proti načrtu'],g:'Jasen pregled stroškov in rokov'}];
+ {t:'Pot do izvedbe',l:['Izbira projektanta za gradbeno dovoljenje','Povezava z izvajalci blizu vaše parcele','Popis del in primerjava ponudb','Časovnica in proračun po fazah','Spremljanje gradnje proti načrtu'],g:'Jasen pregled stroškov in rokov'}];
 document.getElementById('steps').innerHTML=steps.map((s,i)=>`<article class="step"><div class="ic">${icons[i]}</div><h3>${s.t}</h3><ul>${s.l.map(x=>`<li>${x}</li>`).join('')}</ul><p class="get">Dobite: <b>${s.g}</b></p></article>`).join('');
 
 const opn=[['Zazidana površina','do 60 m²','48 m²'],['Razmerje stranic','vsaj 1 : 1,25','1 : 1,33'],['Naklon strehe','30–45°, dvokapnica','40°'],['Odmik od meje','vsaj 2,5 m','≈ 3,05 m'],['Etažnost','K+P+M ali K+M','klet + etaža'],['Lega','na stavbnem zemljišču','v celoti']];
@@ -348,8 +436,51 @@ document.getElementById('bands').innerHTML=bands.map(b=>`<li><b>${b[0]}</b><span
 document.getElementById('bFull2').addEventListener('click',()=>goFull('frame2','sadovnjak.html'));
 
 const wt='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="#fff"/><path d="m6 11.5 3.2 3L16 7.5" stroke="#c4512b" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const pk=[['Neomejene spremembe objekta','postavitev, velikost, etaže, streha in razpored prostorov'],['Preveritev parcele','meja, LiDAR teren, naklon in lega'],['Skladnost z OPN','namenska raba, odmiki, višine, tabela pogojev'],['3D model z notranjostjo','etaže, prerez, sprehod, sonce skozi leto'],['Gozdni sadovnjak','zasaditev okolice po pasovih, z jarki in živo mejo'],['Izvoz za projektanta','tloris v DXF in model za SketchUp'],['Iskalnik parcel','če parcele še nimate: zazidljive parcele v izbrani občini',1],['Dostop do modela na spletu','povezava, ki jo delite z družino, projektantom ali izvajalcem']];
-document.getElementById('pk').innerHTML=pk.map(x=>`<li>${wt}<div><b>${x[0]}${x[2]?'<em>kmalu</em>':''}</b><small>${x[1]}</small></div></li>`).join('');
+const pk=[['Neomejene spremembe objekta','postavitev, velikost, etaže, streha in razpored prostorov'],['Preveritev parcele','meja, LiDAR teren, naklon in lega'],['Skladnost z OPN','namenska raba, odmiki, višine, tabela pogojev'],['3D model z notranjostjo','etaže, prerez, sprehod, sonce skozi leto'],['Gozdni sadovnjak','zasaditev okolice po pasovih, z jarki in živo mejo'],['Izvoz za projektanta','tloris v DXF in model za SketchUp'],['Iskalnik parcel','vpišete občino in lego, sistem vrne vse stavbne parcele, ki so trenutno nepozidane, z naklonom in razdaljo do ceste'],['Dostop do modela na spletu','povezava, ki jo delite z družino, projektantom ali izvajalcem']];
+document.getElementById('pk').innerHTML=pk.map(x=>`<li>${wt}<div><b>${x[0]}</b><small>${x[1]}</small></div></li>`).join('');
+}
+
+/* iskalnik parcel: predogled na vzorčnih podatkih */
+{
+const KO={1419:'Ponikve',1420:'Češnjevek',1421:'Medvedje selo',1422:'Trebnje',1423:'Vrhtrebnje',1424:'Štefan'};
+const RABA={SS:'stanovanjske površine',SK:'stanovanjske s kmetijo'};
+const $=i=>document.getElementById(i),svg=$('iss'),NS='http://www.w3.org/2000/svg';
+const F={a:$('f-a'),sl:$('f-sl'),r:$('f-r'),op:$('f-op'),so:$('f-so')};const L0=matchMedia('(max-width:600px)').matches?6:12;let asp='all',D=null,sel=null,lim=L0,vb=[0,0,4856,3797];
+const fmt=n=>n.toLocaleString('sl-SI');
+function setVB(v){const W=4856,H=3797;v[2]=Math.min(W,Math.max(250,v[2]));v[3]=v[2]*H/W;v[0]=Math.max(0,Math.min(W-v[2],v[0]));v[1]=Math.max(0,Math.min(H-v[3],v[1]));vb=v;svg.setAttribute('viewBox',v.map(Math.round).join(' '));svg.querySelectorAll('text').forEach(t=>t.style.fontSize=Math.max(14,54*v[2]/4856)+'px');svg.querySelectorAll('.dot').forEach(c=>c.setAttribute('r',Math.max(4,22*v[2]/4856)));}
+function zoom(f,cx,cy){cx??=vb[0]+vb[2]/2;cy??=vb[1]+vb[3]/2;const w=vb[2]*f;setVB([cx-w/2,cy-w*3797/4856/2,w,0]);}
+$('z-in').onclick=()=>zoom(.5);$('z-out').onclick=()=>zoom(2);$('z-all').onclick=()=>setVB([0,0,4856,0]);
+function score(c){let s=c.sl*2+Math.min(c.dR,150)*.25+(c.dB??200)*.05+c.dC*2;if(['J','JV','JZ'].includes(c.asp))s-=8;if(c.asp==null)s-=4;if(c.op)s+=15;return s;}
+function ok(c){if(c.a<+F.a.value||c.sl>+F.sl.value||c.dR>+F.r.value)return false;if(F.op.checked&&c.op)return false;if(asp=='sun'&&!['J','JV','JZ'].includes(c.asp))return false;if(asp=='flat'&&c.asp!=null)return false;return true;}
+const pl=n=>n==1?'parcela ustreza':n==2?'parceli ustrezata':n<5?'parcele ustrezajo':'parcel ustreza';
+function pick(id,fly){sel=id;const c=D.cand.find(x=>x.id==id);svg.querySelectorAll('.cd,.dot').forEach(e=>e.classList.toggle('sel',e.dataset.id==id));document.querySelectorAll('#isl button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id==id));if(fly&&c)setVB([c.c[0]-300,c.c[1]-234,600,0]);}
+function render(){
+  $('o-a').textContent=fmt(+F.a.value)+' m²';$('o-sl').textContent=F.sl.value+' %';$('o-r').textContent=F.r.value+' m';
+  if(!D)return;
+  const L=D.cand.filter(ok),k=F.so.value;
+  L.sort((x,y)=>k=='a'?y.a-x.a:k=='sl'?x.sl-y.sl:k=='r'?x.dR-y.dR:k=='c'?x.dC-y.dC:score(x)-score(y));
+  const on=new Set(L.map(c=>c.id));svg.querySelectorAll('.cd,.dot').forEach(e=>e.classList.toggle('off',!on.has(e.dataset.id)));
+  $('is-n').textContent=L.length;$('is-nt').textContent=pl(L.length);
+  $('isl').innerHTML=L.slice(0,lim).map(c=>`<li><button type="button" data-id="${c.id}" aria-pressed="${c.id==sel}"><span class="t">${KO[c.ko]||c.ko}, parc. ${c.st}<span>${fmt(c.a)} m²</span></span><span class="chips"><span>naklon ${c.asp?String(c.sl).replace('.',',')+' %':'&lt; 5 %'}</span><span>${c.asp?'lega '+c.asp:'ravno'}</span><span>${c.dR?c.dR+' m do ceste':'ob cesti'}</span>${c.op?'<span class="w">potreben OPPN</span>':''}</span><small>${c.r} · ${RABA[c.r]||''} (EUP ${c.e})${c.dB!=null?(c.dB<3?' · tik ob obstoječi stavbi':' · '+c.dB+' m do najbližje stavbe'):''} · ${String(c.dC).replace('.',',')} km do središča Trebnja${c.z?' · '+c.z+' m n. m.':''}</small></button></li>`).join('');
+  $('is-more').hidden=L.length<=lim;
+}
+$('isl').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(b.dataset.id,true);});
+svg.addEventListener('click',e=>{const t=e.target.closest('.cd,.dot');if(!t)return;pick(t.dataset.id,false);const L=[...document.querySelectorAll('#isl button')];if(!L.some(b=>b.dataset.id==t.dataset.id)){lim=999;render();pick(t.dataset.id,false);}document.querySelector(`#isl button[data-id="${t.dataset.id}"]`)?.scrollIntoView({block:'nearest',behavior:'smooth'});});
+$('is-more').onclick=()=>{lim+=L0*2;render();};
+Object.values(F).forEach(i=>i.addEventListener('input',()=>{lim=L0;render();}));
+$('f-asp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;asp=b.dataset.v;$('f-asp').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x==b));lim=L0;render();});
+/* vlečenje z miško */
+{let d=null;svg.addEventListener('pointerdown',e=>{if(e.pointerType!='mouse')return;d={x:e.clientX,y:e.clientY,v:vb.slice()};});addEventListener('pointerup',()=>d=null);addEventListener('pointermove',e=>{if(!d)return;const k=d.v[2]/svg.clientWidth;setVB([d.v[0]-(e.clientX-d.x)*k,d.v[1]-(e.clientY-d.y)*k,d.v[2],0]);});
+svg.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const r=svg.getBoundingClientRect();zoom(e.deltaY>0?1.25:.8,vb[0]+(e.clientX-r.left)/r.width*vb[2],vb[1]+(e.clientY-r.top)/r.height*vb[3]);},{passive:false});}
+render();
+const load=()=>fetch('iskalnik-trebnje.json').then(r=>r.json()).then(d=>{D=d;
+  const el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;};
+  [['oth',d.oth],['bl',d.bl],['pc',d.pc],['bu',d.bu]].forEach(([c,p])=>svg.append(el('path',{class:c,d:p,'fill-rule':'evenodd'})));
+  d.cand.forEach(c=>{svg.append(el('path',{class:'cd','data-id':c.id,d:c.p}));});
+  d.cand.forEach(c=>{svg.append(el('circle',{class:'dot','data-id':c.id,cx:c.c[0],cy:c.c[1],r:22}));});
+  d.lab.forEach(l=>{const t=el('text',{x:l[1],y:l[2],'text-anchor':'middle'});t.textContent=l[0];svg.append(t);});
+  setVB(vb);render();}).catch(()=>{$('is-n').textContent='–';$('is-nt').textContent='vzorčnih podatkov ni bilo mogoče naložiti';});
+if('IntersectionObserver' in window){const o=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){o.disconnect();load();}},{rootMargin:'600px'});o.observe($('ism'));}else load();
 }
 </script>
 </body>

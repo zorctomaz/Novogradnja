@@ -116,6 +116,7 @@ html.inpage:not(.fs) #stage:not(.walking) #c{touch-action:pan-y!important}
     <button id="bGhost" aria-pressed="false">Teren prosojen</button>
     <button id="bCut" aria-pressed="false">Prerez</button>
     <input id="rCut" type="range" min="-4.4" max="4.4" step="0.1" value="0" aria-label="Lega prereza" disabled>
+    <button id="bIso" aria-pressed="true">Izohipse</button>
     <button id="bTerr" aria-pressed="false">Samo teren</button>
     <button id="bLights" aria-pressed="false">Luči</button>
     <button id="bExp" aria-pressed="false">Izvoz SketchUp</button>
@@ -254,6 +255,25 @@ function buildContours(){const a=[],b=[]; const lo=Math.ceil(D.hmin), hi=Math.fl
  for(const [arr,col,op] of [[a,'#3b2a14',0.95],[b,'#5a4a2c',0.55]]){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3)); grp.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:col,transparent:true,opacity:op})));}
  return grp;}
 
+// izohipse na terenu (1 m, vsakih 5 m poudarjene, z višinskimi oznakami)
+function isoLabel(t){const c=document.createElement('canvas'); c.width=128; c.height=56; const x=c.getContext('2d');
+ x.fillStyle='rgba(29,33,36,.82)'; x.beginPath(); x.roundRect?x.roundRect(4,8,120,40,20):x.rect(4,8,120,40); x.fill(); x.fillStyle='#fff'; x.font='600 26px Inter,system-ui,sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(t,64,29);
+ const tx=new THREE.CanvasTexture(c); tx.colorSpace=THREE.SRGBColorSpace; const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true})); sp.scale.set(2.6,1.14,1); sp.renderOrder=5; return sp;}
+function buildIso(){const a=[],b=[],lab={}; const nx=G.nx, ny=G.ny, H=new Float32Array(nx*ny);
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++) H[j*nx+i]=hMod(G.x0+i,G.z0-j)+F;
+ const pc=parcelPath.reduce((s,q)=>[s[0]+q[0]/parcelPath.length,s[1]+q[1]/parcelPath.length],[0,0]);
+ for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
+  const v=[H[j*nx+i],H[j*nx+i+1],H[(j+1)*nx+i+1],H[(j+1)*nx+i]], P=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]];
+  const mn=Math.min(...v), mx=Math.max(...v);
+  for(let L=Math.ceil(mn);L<=mx;L++){const pts=[];
+   for(let e=0;e<4;e++){const p=v[e],q=v[(e+1)%4]; if((p<L)!=(q<L)){const t=(L-p)/(q-p); const A=P[e],Bq=P[(e+1)%4]; const x=G.x0+A[0]+(Bq[0]-A[0])*t, z=G.z0-(A[1]+(Bq[1]-A[1])*t); pts.push(x,L-F+0.05,z);}}
+   if(pts.length<6) continue; const tgt=(L%5==0)?a:b; tgt.push(...pts.slice(0,6)); if(pts.length==12) tgt.push(...pts.slice(6,12));
+   if(L%5==0){const x=pts[0], z=pts[2]; if(inPoly(x,z,parcelPath)){const d=Math.hypot(x-pc[0],z-pc[1]); if(!lab[L]||d<lab[L].d) lab[L]={x,z,d};}}}}
+ const grp=new THREE.Group();
+ for(const [arr,col,op] of [[a,'#2b1d0c',0.9],[b,'#3b2a14',0.42]]){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3)); grp.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:col,transparent:true,opacity:op,clippingPlanes:clip})));}
+ for(const L in lab){const sp=isoLabel(L+' m'); sp.position.set(lab[L].x,L-F+0.9,lab[L].z); grp.add(sp);}
+ return grp;}
+let iso=null, isoOn=true;
 // meja parcele
 {const pts=[]; const P=parcelPath; for(let i=0;i<P.length-1;i++){const [x0,z0]=P[i],[x1,z1]=P[i+1]; const n=Math.max(1,Math.ceil(Math.hypot(x1-x0,z1-z0)/0.5)); for(let k=0;k<=n;k++){const x=x0+(x1-x0)*k/n, z=z0+(z1-z0)*k/n; pts.push(new THREE.Vector3(x,Math.max(hMod(x,z),hNat(x,z))+0.08,z));}}
  const g=new THREE.BufferGeometry().setFromPoints(pts); scene.add(new THREE.Line(g,new THREE.LineBasicMaterial({color:'#e0362c'})));
@@ -546,6 +566,7 @@ const bTerr=document.getElementById('bTerr');
 function toggleTerr(){terrOnly=!terrOnly; bTerr.setAttribute('aria-pressed',terrOnly); if(terrOnly){if(walking) exitWalk(); leaveInterior(); floor='all'; press(gFloor,gFloor.querySelector('[data-f=all]')); if(!contours){contours=buildContours(); scene.add(contours);} }
  if(contours) contours.visible=terrOnly; natural.visible=terrOnly; terrain.visible=!terrOnly; props.forEach(p=>p.visible=!terrOnly); applyFloor(); if(terrOnly){const [p,t]=VIEWS.bird; fly(p,t);} }
 bTerr.onclick=toggleTerr;
+const bIso=document.getElementById('bIso'); function syncIso(){if(isoOn&&!iso){iso=buildIso(); scene.add(iso);} if(iso) iso.visible=isoOn&&!terrOnly; bIso.setAttribute('aria-pressed',isoOn);} bIso.onclick=()=>{isoOn=!isoOn; syncIso();}; bTerr.addEventListener('click',syncIso); syncIso();
 const gRoof=document.getElementById('gRoof'); gRoof.addEventListener('click',e=>{const b=e.target.closest('button[data-r]'); if(!b) return; press(gRoof,b); setRoof(b.dataset.r);});
 // --- luči v notranjosti
 let userLights=false; const bLights=document.getElementById('bLights');
