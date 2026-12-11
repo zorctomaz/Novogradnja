@@ -30,6 +30,9 @@ header p{margin:0;color:var(--lime);font-size:14px}
 #info dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0 6px}
 #info dt{color:var(--muted)}
 #info dd{margin:0;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+#digBox{position:absolute;right:12px;top:12px;z-index:3;display:none;background:rgba(255,255,255,.95);color:#17191c;border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:270px}
+#digBox.on{display:block}#digBox b{font-size:14.5px}#digBox dl{display:grid;grid-template-columns:auto auto;gap:2px 14px;margin:8px 0}#digBox dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}#digBox i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}#digBox small{color:#555b61;display:block}
+@media(max-width:600px){#digBox{left:8px;right:8px;top:8px;max-width:none;font-size:12.5px;padding:9px 11px}#digBox dl{margin:4px 0}#digBox small{display:none}}
 #legend{margin:6px 0 0;color:var(--muted);font-size:13px}
 #info .src{font-size:13px;color:var(--muted);margin:6px 0 0}
 #rooms{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:12px;display:none;flex-direction:column;gap:6px;max-width:46%}
@@ -119,6 +122,7 @@ html.inpage:not(.fs) #stage:not(.walking) #c{touch-action:pan-y!important}
     <button id="bIso" aria-pressed="true">Izohipse</button>
     <button id="bTerr" aria-pressed="false">Samo teren</button>
     <button id="bLights" aria-pressed="false">Luči</button>
+    <button id="bDig" aria-pressed="false">Izkop</button>
     <button id="bExp" aria-pressed="false">Izvoz SketchUp</button>
   </div>
   <div class="grp" id="gRoof"><span>Kritina</span>
@@ -744,6 +748,26 @@ applyFloor();
 
 // --- velikost in zanka
 const stage=document.getElementById('stage');
+// --- izkop in nasip: razlika med urejenim (hMod) in naravnim terenom (hNat)
+const DIG=(()=>{let cut=0,fill=0,maxC=0,maxF=0; const st=0.25, A=st*st;
+ for(let x=G.x0;x<G.x0+G.nx-1;x+=st)for(let z=G.z0;z>G.z0-G.ny+1;z-=st){const d=hMod(x,z)-hNat(x,z); if(d<0){cut-=d*A; maxC=Math.max(maxC,-d);} else {fill+=d*A; maxF=Math.max(maxF,d);}}
+ return {cut,fill,maxC,maxF};})();
+const digBox=document.createElement('div'); digBox.id='digBox'; digBox.setAttribute('role','status');
+const f0=v=>Math.round(v).toLocaleString('sl-SI'), f1=v=>v.toLocaleString('sl-SI',{maximumFractionDigits:1,minimumFractionDigits:1});
+digBox.innerHTML=`<b>Potreben izkop</b><dl><dt><i style="background:#d2452f"></i>Izkop</dt><dd>≈ ${f0(DIG.cut)} m³</dd><dt><i style="background:#2f7fd2"></i>Nasip</dt><dd>≈ ${f0(DIG.fill)} m³</dd><dt>Odvoz (razrahljano ×1,25)</dt><dd>≈ ${f0(Math.max(0,DIG.cut-DIG.fill)*1.25)} m³</dd><dt>Največja globina</dt><dd>${f1(DIG.maxC)} m</dd><dt>Tla kleti</dt><dd>${f1(F)} m n. m.</dd></dl><small>Ocena iz terena 1 m, brez temeljev in drenaže. Izkop izvedemo ali vas povežemo z izvajalcem blizu parcele.</small>`;
+document.getElementById('stage').appendChild(digBox);
+let digOn=false, digCols=null; 
+function digColors(){const pos=terrGeo.attributes.position, col=terrGeo.attributes.color; if(!digCols) digCols=col.array.slice(); const c=new THREE.Color();
+ for(let k=0;k<pos.count;k++){const x=pos.getX(k), z=pos.getZ(k), d=hMod(x,z)-hNat(x,z);
+  if(d<-0.1){const t=Math.min(1,-d/3); c.setRGB(digCols[k*3],digCols[k*3+1],digCols[k*3+2]).lerp(new THREE.Color('#d2452f'),0.35+0.65*t);}
+  else if(d>0.1){const t=Math.min(1,d/2); c.setRGB(digCols[k*3],digCols[k*3+1],digCols[k*3+2]).lerp(new THREE.Color('#2f7fd2'),0.35+0.65*t);}
+  else c.setRGB(digCols[k*3],digCols[k*3+1],digCols[k*3+2]);
+  col.setXYZ(k,c.r,c.g,c.b);} col.needsUpdate=true;}
+const bDig=document.getElementById('bDig');
+bDig.onclick=()=>{digOn=!digOn; bDig.setAttribute('aria-pressed',digOn); if(terrOnly&&digOn) toggleTerr();
+ if(digOn) digColors(); else if(digCols){terrGeo.attributes.color.array.set(digCols); terrGeo.attributes.color.needsUpdate=true;}
+ digBox.classList.toggle('on',digOn); gK.visible=gE.visible=gR.visible=!digOn&&!terrOnly; if(!digOn) applyFloor(); if(digOn) fly(L2W(-18,17,21),L2W(0,0,-1)); };
+
 const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/Math.max(h,1); camera.updateProjectionMatrix(); wake();}); ro.observe(stage);
 // --- varčno risanje: le ob spremembi in ko je pogled viden (telefoni)
 let vis=true,idle=0; const wake=()=>{idle=0;};
