@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="sl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="sl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 30 30%27%3E%3Cpath d=%27M3 14 15 4l12 10v12H3z%27 fill=%27%23c4512b%27/%3E%3Cpath d=%27M11 26v-8h8v8%27 fill=%27%231d2124%27/%3E%3C/svg%3E">
+<script>if(/[?&]in=1/.test(location.search))document.documentElement.classList.add("inpage");</script>
 <title>Zidanica Korita 861</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -58,6 +60,12 @@ select{font:14px Inter,sans-serif;padding:6px;border-radius:7px;border:1px solid
 #expMsg{min-height:1.2em}
 @media(max-width:600px){#info{font-size:13px;padding:8px 12px}#info:not([open]){width:auto}input[type=range]{width:96px}button{padding:6px 9px;font-size:13px}#rooms{top:auto;bottom:12px}.walking #rooms{left:12px;right:12px;bottom:8px;max-width:none;flex-direction:row;overflow-x:auto}.walking #rooms button{flex:none}#walkHelp{bottom:auto;top:10px;font-size:12px}#joy{bottom:60px}}
 .walking #info{display:none}
+
+/* telefon: kontrole v eni vrstici, ki se pomika vodoravno; večji cilji za prst */
+@media(max-width:700px) and (pointer:coarse),(max-width:480px){#bar{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;gap:0 16px;padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}#bar::-webkit-scrollbar{display:none}#bar .grp{flex-wrap:nowrap;flex:none}#bar .grp:last-child{padding-right:36px}#bar button{white-space:nowrap}header{padding-top:8px;padding-bottom:8px}header p{font-size:13px}}
+@media(pointer:coarse){button{min-height:44px}select{min-height:44px}input[type=range]{height:32px}#info summary{min-height:32px;display:flex;align-items:center}}
+/* vgrajeno v stran: en prst navpično pomika stran, vodoravno vrti, dva prsta približata */
+html.inpage:not(.fs) #stage:not(.walking) #c{touch-action:pan-y!important}
 </style>
 <style id="emb">:root{--band:#1d2124;--btnon:#c4512b;--lime:#ffd9c9}html.emb header{display:none}</style>
 <script>if(window.top!==window.self){document.documentElement.classList.add("emb");addEventListener("DOMContentLoaded",()=>{const d=document.getElementById("info");if(d)d.open=false;});}</script>
@@ -177,7 +185,7 @@ legend.textContent=LEG.def;
 let renderer;
 const cv=document.getElementById('c');
 try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});}catch(e){document.getElementById('err').style.display='flex';throw e;}
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const lowP=matchMedia("(pointer:coarse)").matches; renderer.setPixelRatio(Math.min(devicePixelRatio,lowP?1.5:2));
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.0;
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.localClippingEnabled=true;
@@ -192,7 +200,7 @@ controls.enableDamping=true; controls.maxPolarAngle=Math.PI*0.48; controls.maxDi
 const hemi=new THREE.HemisphereLight('#dfeefa','#5d6b3a',0.85); scene.add(hemi);
 const amb=new THREE.AmbientLight('#ffffff',0.12); scene.add(amb);
 const sun=new THREE.DirectionalLight('#fff4e0',2.4); sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:200}); sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.03;
+sun.shadow.mapSize.set(lowP?1024:2048,lowP?1024:2048); Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:200}); sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.03;
 scene.add(sun); scene.add(sun.target);
 
 // --- teren
@@ -715,10 +723,16 @@ applyFloor();
 
 // --- velikost in zanka
 const stage=document.getElementById('stage');
-const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/Math.max(h,1); camera.updateProjectionMatrix();}); ro.observe(stage);
+const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/Math.max(h,1); camera.updateProjectionMatrix(); wake();}); ro.observe(stage);
+// --- varčno risanje: le ob spremembi in ko je pogled viden (telefoni)
+let vis=true,idle=0; const wake=()=>{idle=0;};
+['pointerdown','pointermove','wheel','keydown','input','change','click'].forEach(t=>addEventListener(t,wake,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',wake);
+if('IntersectionObserver' in window) new IntersectionObserver(es=>{vis=es[es.length-1].isIntersecting; if(vis) wake();}).observe(stage);
+addEventListener('message',e=>{if(e.data&&e.data.np=='fs'){document.documentElement.classList.toggle('fs',!!e.data.on); wake();}});
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const clock=new THREE.Clock();
-renderer.setAnimationLoop(()=>{const dt=clock.getDelta(); if(walking){stepWalk(dt); renderer.render(scene,camera); return;} if(anim){const k=Math.min(1,(performance.now()-anim.s)/anim.d), e=ease(k); camera.position.lerpVectors(anim.p0,anim.p,e); controls.target.lerpVectors(anim.t0,anim.t,e); if(k>=1) anim=null;}
- controls.update(); renderer.render(scene,camera);});
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.1); if(!vis||document.hidden) return; if(walking){stepWalk(dt); renderer.render(scene,camera); return;} if(anim){const k=Math.min(1,(performance.now()-anim.s)/anim.d), e=ease(k); camera.position.lerpVectors(anim.p0,anim.p,e); controls.target.lerpVectors(anim.t0,anim.t,e); if(k>=1){anim=null; wake();}}
+ const moving=controls.update(); if(anim||moving||idle<90){idle++; renderer.render(scene,camera);}});
 }
 </script>

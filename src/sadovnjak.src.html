@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="sl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="sl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 30 30%27%3E%3Cpath d=%27M3 14 15 4l12 10v12H3z%27 fill=%27%23c4512b%27/%3E%3Cpath d=%27M11 26v-8h8v8%27 fill=%27%231d2124%27/%3E%3C/svg%3E">
+<script>if(/[?&]in=1/.test(location.search))document.documentElement.classList.add("inpage");</script>
 <title>Gozdni sadovnjak Korita</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -42,7 +44,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-of
 label.r{display:flex;align-items:center;gap:8px;font-size:13.5px}
 input[type=range]{width:120px;accent-color:var(--brick)}
 output{font-variant-numeric:tabular-nums;min-width:3.6em;display:inline-block}
-@media(max-width:640px){body{overflow:auto}main{grid-template-columns:minmax(0,1fr);grid-template-rows:62vh auto}aside{border-left:0;border-top:1px solid var(--line);overflow:visible}#legend{display:none}}
+#bList{display:none}
+@media(max-width:700px) and (pointer:coarse),(max-width:480px){#bar{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;gap:0 16px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}#bar::-webkit-scrollbar{display:none}#bar>*{flex:none}#bar .g{flex-wrap:nowrap}#bar>:last-child{padding-right:36px}#bar button{white-space:nowrap}}
+/* telefon: seznam rastlin kot plošča čez model, odpre jo gumb »Rastline« */
+@media(max-width:640px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);position:relative}#stage{grid-area:1/1}aside{grid-area:1/1;align-self:end;max-height:72%;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.18);z-index:2;display:none;overscroll-behavior:contain}body.list aside{display:block}#bList{display:inline-flex;align-items:center}#legend{display:none}body>header{padding:8px 14px}body>header p{font-size:12.5px}html.inpage body>header{display:none}}
+@media(pointer:coarse){button.t{min-height:44px}.sp{min-height:44px}.lk{min-height:40px;padding:4px 8px}#card button{width:44px;height:44px}input[type=range]{height:32px}}
+html.inpage:not(.fs) #c{touch-action:pan-y!important}
 </style></head>
 <body>
 <header><h1>Gozdni sadovnjak na pobočju</h1><p id="hs">Nalagam 3D …</p></header>
@@ -51,9 +58,10 @@ output{font-variant-numeric:tabular-nums;min-width:3.6em;display:inline-block}
 <div id="card" role="status"><button type="button" id="cx" aria-label="Zapri">×</button><b id="cn"></b><span id="cs"></span><p id="cw"></p></div>
 <div id="legend">Zeleno: parcela. Rjav obris: zidanica. Modre črte: jarki z nasipi po plastnicah. Kliknite rastlino za razlog, zakaj stoji tam. LiDAR DMR 1 m (ARSO) · meja parcele: GURS · zasaditev je idejni načrt.</div>
 </div>
-<aside><h2>Kaj je kje · izberi, kaj vidiš</h2><div class="all"><button class="t" type="button" id="aOn">Pokaži vse</button><button class="t" type="button" id="aOff">Skrij vse</button></div><div id="list"></div></aside>
+<aside id="side" aria-label="Seznam rastlin"><h2>Kaj je kje · izberi, kaj vidiš</h2><div class="all"><button class="t" type="button" id="aOn">Pokaži vse</button><button class="t" type="button" id="aOff">Skrij vse</button></div><div id="list"></div></aside>
 </main>
 <div id="bar">
+ <button class="t" type="button" id="bList" aria-pressed="false" aria-controls="side">Rastline</button>
  <div class="g" id="gL"><span>Sloji</span></div>
  <div class="g" id="gV"><span>Pogled</span></div>
  <div class="g"><button class="t" type="button" id="bLab" aria-pressed="true">Napisi</button><button class="t" type="button" id="bTer" aria-pressed="false">Samo teren</button></div>
@@ -78,12 +86,12 @@ const hidden=new Set(); let layerOn={canopy:true,low:true,shrub:true,hedge:true,
 const stage=document.getElementById('stage'), cv=document.getElementById('c');
 let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});}catch(e){const er=document.getElementById('err');er.style.display='grid';er.textContent='3D prikaz v tem brskalniku ni na voljo (WebGL).';throw e;}
-renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.toneMapping=THREE.ACESFilmicToneMapping;
+const lowP=matchMedia("(pointer:coarse)").matches; renderer.setPixelRatio(Math.min(devicePixelRatio,lowP?1.5:2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.toneMapping=THREE.ACESFilmicToneMapping;
 const scene=new THREE.Scene(); scene.background=new THREE.Color('#cfe3f0'); scene.fog=new THREE.Fog('#cfe3f0',180,420);
 const camera=new THREE.PerspectiveCamera(42,1,0.3,1500);
 const controls=new OrbitControls(camera,cv); controls.enableDamping=true; controls.maxPolarAngle=Math.PI*0.47; controls.minDistance=4; controls.maxDistance=400;
 scene.add(new THREE.HemisphereLight('#eaf4ff','#6b5a40',0.9));
-const sun=new THREE.DirectionalLight('#fff3dd',2.4); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+const sun=new THREE.DirectionalLight('#fff3dd',2.4); sun.castShadow=true; sun.shadow.mapSize.set(lowP?1024:2048,lowP?1024:2048);
 Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:1,far:400}); scene.add(sun,sun.target);
 // terrain
 const G=D.grid; const hn=(i,j)=>G.h[j*G.nx+i]/100;
@@ -184,10 +192,17 @@ cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.cli
  const hits=ray.intersectObjects(Object.values(groups).map(g=>g.cm),false).filter(h=>shown(h.object.userData.items[h.instanceId]));if(!hits.length)return;const p=hits[0].object.userData.items[hits[0].instanceId];
  document.getElementById('cn').textContent=p.sp;document.getElementById('cs').textContent=`${KIND[p.k].n}${p.b!=null?' · pas '+BANDS[p.b]:''} · ${(p.p[1]+F).toFixed(1)} m n. m. · v ${year}. letu ≈ ${hOf(p).toFixed(1)} m`;
  document.getElementById('cw').textContent=p.w||'Gilda pod drevesom: gabez kopiči hranila, čebulnice odganjajo voluharje, detelja veže dušik.';document.getElementById('card').style.display='block';});
+{const bL=document.getElementById('bList');bL.onclick=()=>{const on=!document.body.classList.contains('list');document.body.classList.toggle('list',on);bL.setAttribute('aria-pressed',on);};}
 document.getElementById('cx').onclick=()=>{document.getElementById('card').style.display='none';};
 // resize + loop
-const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();});ro.observe(stage);
+// --- varčno risanje: le ob spremembi in ko je pogled viden (telefoni)
+let vis=true,idle=0; const wake=()=>{idle=0;};
+['pointerdown','pointermove','wheel','keydown','input','change','click'].forEach(t=>addEventListener(t,wake,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',wake);
+if('IntersectionObserver' in window) new IntersectionObserver(es=>{vis=es[es.length-1].isIntersecting; if(vis) wake();}).observe(stage);
+addEventListener('message',e=>{if(e.data&&e.data.np=='fs'){document.documentElement.classList.toggle('fs',!!e.data.on); wake();}});
+const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();wake();});ro.observe(stage);
 applyVis();
-renderer.setAnimationLoop(()=>{if(anim){const k=Math.min(1,(performance.now()-anim.s)/1200),e=k<.5?2*k*k:1-(-2*k+2)**2/2;camera.position.lerpVectors(anim.p0,anim.p,e);controls.target.lerpVectors(anim.t0,anim.t,e);if(k>=1)anim=null;}controls.update();renderer.render(scene,camera);});
+renderer.setAnimationLoop(()=>{if(!vis||document.hidden)return;const a=!!anim;if(anim){const k=Math.min(1,(performance.now()-anim.s)/1200),e=k<.5?2*k*k:1-(-2*k+2)**2/2;camera.position.lerpVectors(anim.p0,anim.p,e);controls.target.lerpVectors(anim.t0,anim.t,e);if(k>=1)anim=null;}const moving=controls.update();if(a||moving||idle<90){idle++;renderer.render(scene,camera);}});
 </script>
 </body></html>

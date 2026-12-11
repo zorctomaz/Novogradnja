@@ -2,8 +2,13 @@
 <html lang="sl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Od parcele do ključa</title>
+<meta name="description" content="Iz številke parcele pripravimo dejanski teren, pregled omejitev občinskega prostorskega načrta in idejno zasnovo hiše ali zidanice v 3D, z gozdnim sadovnjakom v okolici.">
+<meta name="theme-color" content="#1d2124">
+<meta property="og:title" content="Od parcele do ključa">
+<meta property="og:description" content="Gradnja, preverjena še pred prvim izkopom: teren, OPN in 3D zasnova iz številke parcele.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 30 30%27%3E%3Cpath d=%27M3 14 15 4l12 10v12H3z%27 fill=%27%23c4512b%27/%3E%3Cpath d=%27M11 26v-8h8v8%27 fill=%27%231d2124%27/%3E%3C/svg%3E">
 <meta name="claude:search" content="Predstavitvena stran za novogradnjo: kako od parcele pridete do preverjene zasnove hiše ali zidanice. Vsebuje interaktivni 3D model zidanice na pravem terenu, 3D načrt gozdnega sadovnjaka na parceli, korake postopka, preverjanje skladnosti z OPN, paket s ceno in pogosta vprašanja. Svetla stran z opečnato rdečimi pasovi, podobna pristajalni strani gradbenega podjetja.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -37,7 +42,10 @@ nav ul{display:flex;gap:4px 20px;list-style:none;margin:0;padding:0;flex-wrap:wr
 nav ul a{text-decoration:none;color:#d9dcdf;font-size:15px}
 nav ul a:hover{color:#fff}
 nav .btn{min-height:40px;padding:0 18px;font-size:15px}
-@media(max-width:760px){nav ul{display:none}}
+.mt{display:none;width:44px;height:44px;border-radius:12px;border:1px solid #4a5056;background:none;color:#fff;cursor:pointer;align-items:center;justify-content:center;flex:none}
+nav li.m{display:none}
+@media(max-width:760px){nav .in{gap:8px 10px;min-height:56px}.logo{font-size:16px;gap:8px}.logo svg{width:26px;height:26px}nav .btn{min-height:44px;padding:0 14px;font-size:14px}.mt{display:inline-flex}nav ul{display:none;order:5;flex-basis:100%;flex-direction:column;gap:0;padding:4px 0 8px;border-top:1px solid #3a3f44}nav.open ul{display:flex}nav ul a{display:flex;align-items:center;min-height:46px;font-size:16px}}
+@media(max-width:430px){nav .btn{display:none}nav li.m{display:block}nav li.m a{color:#ffb79c;font-weight:600}}
 
 /* hero */
 .hero{background:var(--char);color:#fff;padding-top:clamp(24px,3vw,48px)}
@@ -51,8 +59,11 @@ nav .btn{min-height:40px;padding:0 18px;font-size:15px}
 .frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .tag{position:absolute;right:14px;top:14px;background:rgba(29,33,36,.86);color:#fff;font-size:13px;padding:6px 12px;border-radius:999px;pointer-events:none}
 .fs{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
-.fs button{background:none;color:#d3d6d9;border:1px solid #4a5056;border-radius:999px;min-height:44px;padding:0 16px;font:500 14.5px Inter,sans-serif;cursor:pointer}
-@media(max-width:900px){.hero .in{grid-template-columns:minmax(0,1fr)}.frame{aspect-ratio:auto;height:72vh;max-height:620px}}
+.fs button{flex:none;white-space:nowrap;background:none;color:#d3d6d9;border:1px solid #4a5056;border-radius:999px;min-height:44px;padding:0 16px;font:500 14.5px Inter,sans-serif;cursor:pointer}
+@media(max-width:900px){.hero .in{grid-template-columns:minmax(0,1fr)}.frame{aspect-ratio:auto;height:72vh;height:72svh;max-height:620px;min-height:420px}}
+.fs{align-items:center}.hint{display:none;margin-right:auto;font-size:13.5px;color:var(--mut)}.hero .hint{color:#aeb3b8}
+@media(pointer:coarse){.hint{display:block}.tag .ht{display:none}}
+@media(max-width:600px){.tag{display:none}.frame{border-radius:14px;outline-width:4px}}
 
 /* reality check */
 .rc{background:var(--brick);color:#fff}
@@ -134,7 +145,7 @@ details p{padding-bottom:18px;color:var(--mut)}
 .bands li b{display:block}
 .bands li span{color:var(--mut);font-size:14px}
 button.dk{color:var(--ink);border-color:var(--line)}
-@media(max-width:640px){.fo-frame{height:auto;min-height:0}.fo-frame iframe{position:static;height:1100px;display:block}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.fo-frame{height:80vh;height:80svh;max-height:680px;min-height:440px}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.nums b{font-size:30px}}
 
 .pk{background:var(--brick);color:#fff}
 .pk .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
@@ -159,17 +170,19 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
 </head>
 <body>
 
-<nav aria-label="Glavni meni"><div class="in band" style="padding-block:8px">
+<nav aria-label="Glavni meni" id="nav"><div class="in band" style="padding-block:8px">
   <a class="logo" href="#top"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 14 15 4l12 10v12H3z" fill="#c4512b"/><path d="M11 26v-8h8v8" fill="#1d2124"/></svg>Od parcele do ključa</a>
-  <ul>
+  <ul id="mnav">
     <li><a href="#postopek">Postopek</a></li>
     <li><a href="#primer">Primer</a></li>
     <li><a href="#sadovnjak">Sadovnjak</a></li>
     <li><a href="#paket">Paket</a></li>
     <li><a href="#za-koga">Za koga</a></li>
     <li><a href="#vprasanja">Vprašanja</a></li>
+    <li class="m"><a href="#zacetek">Začnite tukaj</a></li>
   </ul>
   <a class="btn p" href="#zacetek">Začnite tukaj</a>
+  <button type="button" class="mt" id="mt" aria-expanded="false" aria-controls="mnav" aria-label="Odpri meni"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
 </div></nav>
 
 <header class="hero band" id="top"><div class="in">
@@ -188,10 +201,10 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
   </div>
   <div>
     <div class="frame" id="frame">
-      <iframe id="m3d" src="model.html" title="Interaktivni 3D model zidanice na parceli" loading="eager" allow="fullscreen"></iframe>
-      <span class="tag">Primer: zidanica na pobočju · povlecite za vrtenje</span>
+      <iframe id="m3d" src="model.html?in=1" title="Interaktivni 3D model zidanice na parceli" loading="eager" allow="fullscreen"></iframe>
+      <span class="tag">Primer: zidanica na pobočju<span class="ht"> · povlecite za vrtenje</span></span>
     </div>
-    <div class="fs"><button type="button" id="bFull">Čez cel zaslon</button></div>
+    <div class="fs"><span class="hint">Vodoravno povlecite za vrtenje, z dvema prstoma približate.</span><button type="button" id="bFull">Čez cel zaslon</button></div>
   </div>
 </div></header>
 
@@ -252,13 +265,13 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
   </div>
   <div class="fo-grid">
     <div class="frame fo-frame" id="frame2">
-      <iframe src="sadovnjak.html" title="Interaktivni 3D načrt gozdnega sadovnjaka" loading="lazy" allow="fullscreen"></iframe>
+      <iframe id="s3d" src="sadovnjak.html?in=1" title="Interaktivni 3D načrt gozdnega sadovnjaka" loading="lazy" allow="fullscreen"></iframe>
     </div>
     <div class="fo-side">
       <div class="nums" id="nums"></div>
       <h3 style="margin-top:22px">Pasovi po višini</h3>
       <ul class="bands" id="bands"></ul>
-      <div class="fs" style="justify-content:flex-start"><button type="button" id="bFull2" class="dk">Sadovnjak čez cel zaslon</button></div>
+      <div class="fs" style="justify-content:flex-start;flex-wrap:wrap;gap:8px 12px"><button type="button" id="bFull2" class="dk">Sadovnjak čez cel zaslon</button><span class="hint" style="margin-right:0">Vodoravno povlecite za vrtenje, tapnite rastlino za opis.</span></div>
     </div>
   </div>
   <p class="note">V modelu izberite leto rasti, vklopite ali skrijte posamezne vrste in kliknite rastlino, da vidite, zakaj stoji prav tam. Na naklonu ≈ 45 % so jarki ozki, bližje teraskam kot klasičnim jarkom. Sorte in odmike od meje preverite z mejašem in drevesnico.</p>
@@ -322,13 +335,17 @@ document.getElementById('faq').innerHTML=faq.map(f=>`<details><summary>${f[0]}</
 const chk=[['Katastrska občina in številka parcele','na primer k.o. Korita, parcela 861'],['Kaj želite graditi','hišo, zidanico, prizidek, okvirna velikost'],['Kako boste objekt uporabljali','število oseb, klet, delavnica, terasa'],['Okvirni proračun in rok','da zasnova ostane v mejah, ki jih lahko izpeljete']];
 document.getElementById('chk').innerHTML=chk.map(c=>`<li>${tick}<div>${c[0]}<small>${c[1]}</small></div></li>`).join('');
 
-document.getElementById('bFull').addEventListener('click',()=>{const f=document.getElementById('frame');try{const r=f.requestFullscreen?f.requestFullscreen():f.webkitRequestFullscreen&&f.webkitRequestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}});
+function goFull(id,page){const f=document.getElementById(id);if(!(f.requestFullscreen||f.webkitRequestFullscreen)){location.href=page;return;}try{const r=f.requestFullscreen?f.requestFullscreen():f.webkitRequestFullscreen();if(r&&r.catch)r.catch(()=>{location.href=page;});}catch(e){location.href=page;}}
+function fsSync(){const el=document.fullscreenElement||document.webkitFullscreenElement;document.querySelectorAll('.frame iframe').forEach(i=>{try{i.contentWindow.postMessage({np:'fs',on:!!el&&el.contains(i)},'*');}catch(e){}});}
+document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);
+document.getElementById('bFull').addEventListener('click',()=>goFull('frame','model.html'));
+{const nav=document.getElementById('nav'),mt=document.getElementById('mt');const set=o=>{nav.classList.toggle('open',o);mt.setAttribute('aria-expanded',o);mt.setAttribute('aria-label',o?'Zapri meni':'Odpri meni');};mt.addEventListener('click',()=>set(!nav.classList.contains('open')));nav.querySelector('ul').addEventListener('click',e=>{if(e.target.closest('a'))set(false);});addEventListener('keydown',e=>{if(e.key=='Escape')set(false);});}
 
 const nums=[['14','visokih dreves v treh pasovih'],['16','nizkih dreves in dušikovcev'],['75','grmovnic jagodičja'],['53','sadik v živi meji'],['75','gredic začimbnic'],['10','jarkov po plastnicah']];
 document.getElementById('nums').innerHTML=nums.map(n=>`<div><b>${n[0]}</b><span>${n[1]}</span></div>`).join('');
 const bands=[['Spodaj, 355–372 m','Pozno cvetoče jablane (bobovec, kanadka, carjevič), češplja, kutina. Hladen zrak se steka navzdol.'],['Sredina, 372–388 m','Hruške, jablane, vinogradniška breskev, renkloda, mušmula, kovačnik.'],['Zgoraj, 388–405 m','Češnje, češplja, kutina. Najtopleje in odcedno, ob robu živa meja.']];
 document.getElementById('bands').innerHTML=bands.map(b=>`<li><b>${b[0]}</b><span>${b[1]}</span></li>`).join('');
-document.getElementById('bFull2').addEventListener('click',()=>{const f=document.getElementById('frame2');try{const r=f.requestFullscreen?f.requestFullscreen():f.webkitRequestFullscreen&&f.webkitRequestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}});
+document.getElementById('bFull2').addEventListener('click',()=>goFull('frame2','sadovnjak.html'));
 
 const wt='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="#fff"/><path d="m6 11.5 3.2 3L16 7.5" stroke="#c4512b" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const pk=[['Neomejene spremembe objekta','postavitev, velikost, etaže, streha in razpored prostorov'],['Preveritev parcele','meja, LiDAR teren, naklon in lega'],['Skladnost z OPN','namenska raba, odmiki, višine, tabela pogojev'],['3D model z notranjostjo','etaže, prerez, sprehod, sonce skozi leto'],['Gozdni sadovnjak','zasaditev okolice po pasovih, z jarki in živo mejo'],['Izvoz za projektanta','tloris v DXF in model za SketchUp'],['Iskalnik parcel','če parcele še nimate: zazidljive parcele v izbrani občini',1],['Dostop do modela na spletu','povezava, ki jo delite z družino, projektantom ali izvajalcem']];
