@@ -294,6 +294,7 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
       <dt>Tloris</dt><dd>6 × 8 m</dd>
       <dt>Etažnost</dt><dd>klet + lesena etaža</dd>
       <dt>Padec čez tloris</dt><dd>≈ 4,15 m</dd>
+      <dt>Izkop / nasip</dt><dd>≈ 290 / 75 m³</dd>
       <dt>Kota slemena</dt><dd>373,68 m n. m.</dd>
     </dl>
     <div class="acts" style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap"><a class="btn p" href="#top">Poglejte 3D model</a></div>
@@ -370,7 +371,7 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
     <ul class="pk-x">
       <li><b>Iskalnik parcel</b><small>Za tiste, ki parcelo šele iščejo: pregled nepozidanih stavbnih parcel v izbrani občini, z lego, naklonom in dostopom.</small><span>10 €</span></li>
       <li><b>Gozdni sadovnjak</b><small>Zasnova zasaditve za vašo parcelo, na željo pa zasaditev tudi izvedemo.</small><span>20 € · izvedba po ponudbi</span></li>
-      <li><b>Izvajalci blizu parcele</b><small>Povežemo vas z ustreznimi izvajalci v bližini vaše parcele, od zemeljskih del do zasaditve.</small><span>po dogovoru</span></li>
+      <li><b>Izkop in izvajalci blizu parcele</b><small>Izkop lahko izvedemo ali vas povežemo z ustreznimi izvajalci v bližini vaše parcele, od zemeljskih del do zasaditve.</small><span>po dogovoru</span></li>
     </ul>
   </div>
 </div></section>
@@ -407,7 +408,7 @@ const icons=[
  '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M5 25h20M8 25V12h14v13M8 12l7-7 7 7M12 18h6"/></svg>'];
 const steps=[
  {t:'Preveritev parcele',l:['Meja parcele iz zemljiškega katastra','Dejanski teren iz LiDAR posnetka, naklon in profil','Namenska raba in pogoji iz OPN','Kje lahko stavba stoji in kako visoka je lahko'],g:'Poročilo o izvedljivosti s tabelo skladnosti'},
- {t:'Zasnova in risbe',l:['Tloris po etažah s prostori in površinami','3D model na pravem terenu, z notranjostjo','Prerez, sonce ob različnih urah, izbira kritine','Izvoz za AutoCAD (DXF) in SketchUp','Zasaditev okolice: gozdni sadovnjak po pasovih'],g:'Idejna zasnova za pogovor s projektantom'},
+ {t:'Zasnova in risbe',l:['Tloris po etažah s prostori in površinami','3D model na pravem terenu, z notranjostjo','Prerez, sonce ob različnih urah, izbira kritine','Potreben izkop in nasip v m³, prikazan na terenu','Izvoz za AutoCAD (DXF) in SketchUp','Zasaditev okolice: gozdni sadovnjak po pasovih'],g:'Idejna zasnova za pogovor s projektantom'},
  {t:'Pot do izvedbe',l:['Izbira projektanta za gradbeno dovoljenje','Povezava z izvajalci blizu vaše parcele','Popis del in primerjava ponudb','Časovnica in proračun po fazah','Spremljanje gradnje proti načrtu'],g:'Jasen pregled stroškov in rokov'}];
 document.getElementById('steps').innerHTML=steps.map((s,i)=>`<article class="step"><div class="ic">${icons[i]}</div><h3>${s.t}</h3><ul>${s.l.map(x=>`<li>${x}</li>`).join('')}</ul><p class="get">Dobite: <b>${s.g}</b></p></article>`).join('');
 
@@ -436,7 +437,7 @@ document.getElementById('bands').innerHTML=bands.map(b=>`<li><b>${b[0]}</b><span
 document.getElementById('bFull2').addEventListener('click',()=>goFull('frame2','sadovnjak.html'));
 
 const wt='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="#fff"/><path d="m6 11.5 3.2 3L16 7.5" stroke="#c4512b" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const pk=[['Neomejene spremembe objekta','postavitev, velikost, etaže, streha in razpored prostorov'],['Preveritev parcele','meja, LiDAR teren, naklon in lega'],['Skladnost z OPN','namenska raba, odmiki, višine, tabela pogojev'],['3D model z notranjostjo','etaže, prerez, sprehod, sonce skozi leto'],['Gozdni sadovnjak','zasaditev okolice po pasovih, z jarki in živo mejo'],['Izvoz za projektanta','tloris v DXF in model za SketchUp'],['Iskalnik parcel','vpišete občino in lego, sistem vrne vse stavbne parcele, ki so trenutno nepozidane, z naklonom in razdaljo do ceste'],['Dostop do modela na spletu','povezava, ki jo delite z družino, projektantom ali izvajalcem']];
+const pk=[['Neomejene spremembe objekta','postavitev, velikost, etaže, streha in razpored prostorov'],['Preveritev parcele','meja, LiDAR teren, naklon in lega'],['Skladnost z OPN','namenska raba, odmiki, višine, tabela pogojev'],['3D model z notranjostjo','etaže, prerez, sprehod, sonce skozi leto'],['Gozdni sadovnjak','zasaditev okolice po pasovih, z jarki in živo mejo'],['Potreben izkop','izkop in nasip v m³, največja globina in odvoz, prikazano v 3D'],['Izvoz za projektanta','tloris v DXF in model za SketchUp'],['Iskalnik parcel','vpišete občino in lego, sistem vrne vse stavbne parcele, ki so trenutno nepozidane, z naklonom in razdaljo do ceste'],['Dostop do modela na spletu','povezava, ki jo delite z družino, projektantom ali izvajalcem']];
 document.getElementById('pk').innerHTML=pk.map(x=>`<li>${wt}<div><b>${x[0]}</b><small>${x[1]}</small></div></li>`).join('');
 }
 
