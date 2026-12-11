@@ -129,46 +129,123 @@ const ctL=new THREE.Group();{const pc=PR.reduce((q,v)=>[q[0]+v[0]/PR.length,q[1]
   for(let j=0;j<G.ny-1;j++)for(let i=0;i<G.nx-1;i++){const p=hn(i,j),q=hn(i+1,j);if((p<Lr)!=(q<Lr)){const x=G.x0+i+(Lr-p)/(q-p),z=G.z0-j;if(inP(x,z)){const d=Math.hypot(x-pc[0],z-pc[1]);if(!best||d<best.d)best={x,z,d};}}}
   if(best){const sp=mk(L+' m');sp.position.set(best.x,Lr+1.4,best.z);ctL.add(sp);}}}
 scene.add(ctL);let isoOn=true;
-// rastline: naravno raznolike, po vrsti (oblika krošnje, listje, plodovi, cvetovi)
-const FOL={'Jablana':'#5f8f3e','Hruška':'#3f7a34','Češnja':'#4f8a3a','Češplja':'#4a7a48','Renkloda':'#5a8a40','Vinogradniška breskev':'#6a9a3e','Kutina':'#7a9a4a','Mušmula':'#55803a','Kovačnik':'#6aa04a','Sibirska akacija':'#8ab050','Goumi':'#9aa88a','Rakitovec':'#a8b09a','Črni ribez':'#4a7a3a','Rdeči ribez':'#5a8a40','Josta':'#4a7a3e','Kosmulja':'#6a9a48','Aronija':'#3e6a34','Malina':'#5a8a44','Leska':'#5f8a3c','Dren':'#4f7f3a','Šipek':'#5a8a40','Črni bezeg':'#486f36','Sivka':'#8a9a8a','Žajbelj':'#9aa890','Timijan':'#6f8a5a','Origano':'#6f9a4a','Šetraj':'#6a8a52','Rožmarin':'#4f6f5a','Drobnjak':'#4f8a3a','Melisa':'#7ab04a','Peteršilj':'#3f8a3a','Luštrek':'#4f7a34','Koper':'#8ab05a','Meta (v koritu)':'#4fa060','Gabez':'#4f7a3e','Bela detelja':'#5a9a44','Rman':'#7a9a5a','Boraga':'#6a8a5a','Narcise':'#5a8a4a','Česen':'#6a9a5a'};
-const fol=sp=>FOL[sp]||FOL[Object.keys(FOL).find(k=>sp.startsWith(k))]||'#5a8a40';
-/* oblika krošnje po vrsti: [širina, višina, dvig] */
-const SHAPE=sp=>sp.startsWith('Hruška')?[0.72,1.35,1.1]:sp=='Češnja'?[1,1.15,1.05]:sp=='Češplja'||sp=='Renkloda'?[0.8,1.2,1]:sp=='Vinogradniška breskev'?[1.15,0.75,0.9]:sp=='Kutina'||sp=='Mušmula'?[1.1,0.85,0.85]:sp.startsWith('Jablana')?[1.12,0.9,0.95]:sp=='Sibirska akacija'?[0.75,1.3,1]:sp=='Leska'||sp=='Črni bezeg'?[1.1,1.05,1]:sp=='Rakitovec'?[0.8,1.2,1]:sp=='Malina'?[0.9,1.3,1]:sp=='Drobnjak'||sp=='Koper'||sp=='Luštrek'?[0.6,1.6,1]:sp=='Sivka'||sp=='Timijan'||sp=='Origano'?[1.1,0.75,1]:[1,1,1];
+// rastline: realistične po vrsti (deblo in veje, posamezni listi, plodovi, cvetovi), vsak primerek zraste drugače
+const LF=lowP?0.55:1;
 let seed=12345;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-function crown(detail,lumps,rough){const g=new THREE.IcosahedronGeometry(1,detail);const pos=g.attributes.position;const L=[];for(let i=0;i<lumps;i++){const v=new THREE.Vector3(rnd()*2-1,rnd()*1.4-0.4,rnd()*2-1).normalize();L.push([v,0.12+rnd()*0.22]);}
- const col=[],v=new THREE.Vector3();for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i);const n=v.clone().normalize();let r=1+(rnd()-0.5)*rough;for(const [d,a] of L)r+=a*Math.max(0,n.dot(d))**3;v.copy(n).multiplyScalar(r);pos.setXYZ(i,v.x,v.y,v.z);const sh=0.62+0.38*(n.y*0.5+0.5);col.push(sh,sh,sh);}
- g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();return g;}
-const VAR=3;const crownGeo={};for(const k of Object.keys(KIND)){crownGeo[k]=[];for(let v=0;v<VAR;v++)crownGeo[k].push(k=='canopy'?crown(3,9,0.05):k=='low'?crown(2,7,0.06):k=='shrub'||k=='hedge'?crown(1,5,0.22):k=='herb'?crown(1,4,0.3):crown(0,3,0.3));}
-const trunkGeo=new THREE.CylinderGeometry(0.35,0.6,1,7); trunkGeo.translate(0,0.5,0);
-const fruitGeo=new THREE.IcosahedronGeometry(1,1);
-const NF={canopy:26,low:14,shrub:8,hedge:7,herb:6,guild:0};
+function ctex(draw){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');draw(x);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;}
+function leafFill(x,path){const g=x.createLinearGradient(0,0,128,0);g.addColorStop(0,'#c9d6bf');g.addColorStop(.5,'#f4f8ee');g.addColorStop(1,'#bfcdb4');x.fillStyle=g;x.beginPath();path(x);x.fill();x.strokeStyle='rgba(90,110,70,.55)';x.lineWidth=2;x.beginPath();x.moveTo(64,124);x.lineTo(64,6);x.stroke();}
+const ell=(w,h)=>x=>{x.moveTo(64,4);x.bezierCurveTo(64+w,30,64+w,96,64,124);x.bezierCurveTo(64-w,96,64-w,30,64,4);};
+const LT={
+ oval:ctex(x=>leafFill(x,ell(44,0))),
+ round:ctex(x=>leafFill(x,x=>{x.moveTo(64,6);x.bezierCurveTo(132,10,128,110,64,124);x.bezierCurveTo(0,110,-4,10,64,6);})),
+ narrow:ctex(x=>leafFill(x,ell(20,0))),
+ needle:ctex(x=>{x.fillStyle='#eef3e8';x.beginPath();ell(9,0)(x);x.fill();}),
+ blade:ctex(x=>{const g=x.createLinearGradient(0,0,128,0);g.addColorStop(0,'#cfdcc4');g.addColorStop(.5,'#f4f8ee');g.addColorStop(1,'#cfdcc4');x.fillStyle=g;x.beginPath();x.moveTo(40,128);x.lineTo(88,128);x.lineTo(70,0);x.lineTo(58,0);x.fill();}),
+ lobed:ctex(x=>leafFill(x,x=>{x.arc(64,64,34,0,7);x.moveTo(40,40);x.arc(36,44,26,0,7);x.moveTo(118,44);x.arc(92,44,26,0,7);x.moveTo(64,10);x.arc(64,30,24,0,7);x.moveTo(70,124);x.lineTo(58,124);x.lineTo(64,90);})),
+ compound:ctex(x=>{x.fillStyle='#f0f5ea';x.strokeStyle='rgba(90,110,70,.6)';x.lineWidth=3;x.beginPath();x.moveTo(64,128);x.lineTo(64,4);x.stroke();for(let i=0;i<4;i++){const y=96-i*26;for(const s of [-1,1]){x.beginPath();x.ellipse(64+s*24,y,20,10,s*-0.3,0,7);x.fill();}}x.beginPath();x.ellipse(64,10,11,16,0,0,7);x.fill();}),
+ feather:ctex(x=>{x.strokeStyle='#eef4e6';x.lineWidth=3;x.beginPath();x.moveTo(64,128);x.lineTo(64,0);x.stroke();x.lineWidth=2;for(let y=110;y>6;y-=8){const l=40*(y/128)+6;x.beginPath();x.moveTo(64,y);x.lineTo(64-l,y-14);x.moveTo(64,y);x.lineTo(64+l,y-14);x.stroke();}})};
+const ASP={oval:.6,round:.9,narrow:.32,needle:.14,blade:.09,lobed:1,compound:.75,feather:.7};
+const FT={flower:ctex(x=>{x.translate(64,64);for(let i=0;i<5;i++){x.rotate(Math.PI*2/5);const g=x.createRadialGradient(0,-28,2,0,-28,28);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#e8e8e8');x.fillStyle=g;x.beginPath();x.ellipse(0,-28,20,28,0,0,7);x.fill();}x.fillStyle='#f2d040';x.beginPath();x.arc(0,0,10,0,7);x.fill();}),
+ umbel:ctex(x=>{x.fillStyle='#ffffff';for(let i=0;i<70;i++){const a=rnd()*6.28,r=Math.sqrt(rnd())*56;x.beginPath();x.arc(64+Math.cos(a)*r,64+Math.sin(a)*r,4+rnd()*3,0,7);x.fill();}})};
+const barkT=ctex(x=>{x.fillStyle='#d8ccc0';x.fillRect(0,0,128,128);for(let i=0;i<260;i++){const X=rnd()*128,Y=rnd()*128,l=6+rnd()*30;x.strokeStyle=`rgba(${30+rnd()*40},${25+rnd()*30},${20+rnd()*20},${.3+rnd()*.5})`;x.lineWidth=1+rnd()*2;x.beginPath();x.moveTo(X,Y);x.lineTo(X+(rnd()-.5)*5,Y+l);x.stroke();}});barkT.wrapS=barkT.wrapT=THREE.RepeatWrapping;
+/* vrste: f oblika (tree/shrub/tuft/mound/tall), lt list, lc barva lista, ls velikost lista (m), fr plod, frR polmer, frN na vrh, frY podolgovatost, fl cvet, flT vrsta cveta */
+const SPEC={};const def=(names,o)=>names.forEach(n=>SPEC[n]=o);
+def(['Jablana bobovec','Jablana kanadka','Jablana carjevič','Jablana krivopecelj','Jablana jonatan','Jablana boskop'],{f:'tree',sp:1,up:.45,tr:.36,dr:.05,lt:'oval',lc:'#5a8f3c',ls:.11,frR:.045,frN:1.4,bk:'#7a6a5a'});
+def(['Hruška tepka','Hruška viljamovka'],{f:'tree',sp:.55,up:.85,tr:.42,dr:.02,lt:'oval',lc:'#3f7a34',ls:.1,frR:.04,frY:1.35,frN:1.2,bk:'#5e5048'});
+def(['Češnja'],{f:'tree',sp:.85,up:.62,tr:.45,dr:.03,lt:'oval',lc:'#4f8a3a',ls:.13,frR:.014,frN:6,bk:'#6a4038'});
+def(['Češplja','Renkloda'],{f:'tree',sp:.7,up:.7,tr:.38,dr:.04,lt:'oval',lc:'#4a7a48',ls:.09,frR:.022,frY:1.25,frN:3,bk:'#5a4a44'});
+def(['Vinogradniška breskev'],{f:'tree',sp:1.1,up:.5,tr:.28,dr:.06,lt:'narrow',lc:'#6a9a3e',ls:.15,frR:.038,frN:1.2,bk:'#6a4a40'});
+def(['Kutina'],{f:'tree',sp:1,up:.35,tr:.25,dr:.08,lt:'round',lc:'#7a9a4a',ls:.09,frR:.05,frY:1.15,frN:1,bk:'#6a5a4a'});
+def(['Mušmula'],{f:'tree',sp:1,up:.3,tr:.3,dr:.1,lt:'narrow',lc:'#55803a',ls:.14,frR:.025,frN:1.5,bk:'#6a5a4a'});
+def(['Sibirska akacija'],{f:'tree',multi:3,sp:.55,up:.85,tr:.2,dr:.02,lt:'compound',lc:'#8ab050',ls:.1,fl:'#f2d64b',flN:4,bk:'#6a6a50'});
+def(['Goumi'],{f:'tree',multi:4,sp:.9,up:.55,tr:.12,dr:.06,lt:'narrow',lc:'#9aa88a',ls:.07,frR:.012,frY:1.4,frN:6,bk:'#6a5a48'});
+def(['Kovačnik'],{f:'tree',multi:3,sp:.7,up:.75,tr:.18,dr:.03,lt:'oval',lc:'#6aa04a',ls:.07,frR:.012,frN:6,fl:'#ffffff',flN:2,bk:'#7a7a70'});
+def(['Črni ribez'],{f:'shrub',n:8,tilt:.25,dr:.06,lt:'lobed',lc:'#4a7a3a',ls:.07,frR:.008,frN:7});
+def(['Rdeči ribez'],{f:'shrub',n:8,tilt:.25,dr:.06,lt:'lobed',lc:'#5a8a40',ls:.07,frR:.008,frN:8});
+def(['Josta'],{f:'shrub',n:8,tilt:.3,dr:.06,lt:'lobed',lc:'#4a7a3e',ls:.075,frR:.01,frN:5});
+def(['Kosmulja'],{f:'shrub',n:9,tilt:.42,dr:.15,lt:'lobed',lc:'#6a9a48',ls:.05,frR:.014,frY:1.15,frN:3});
+def(['Aronija'],{f:'shrub',n:7,tilt:.2,dr:.04,lt:'oval',lc:'#3e6a34',ls:.07,frR:.009,frN:8});
+def(['Malina'],{f:'shrub',n:11,tilt:.3,dr:.25,lt:'compound',lc:'#5a8a44',ls:.11,frR:.012,frY:1.2,frN:3});
+def(['Leska'],{f:'shrub',n:9,tilt:.25,dr:.05,lt:'round',lc:'#5f8a3c',ls:.12,frR:.012,frN:2});
+def(['Dren'],{f:'shrub',n:6,tilt:.3,dr:.05,lt:'oval',lc:'#4f7f3a',ls:.08,frR:.009,frY:1.4,frN:3});
+def(['Šipek'],{f:'shrub',n:10,tilt:.5,dr:.3,lt:'compound',lc:'#5a8a40',ls:.08,frR:.012,frY:1.4,frN:2,fl:'#f2a0b8',flN:2});
+def(['Črni bezeg'],{f:'shrub',n:6,tilt:.35,dr:.06,lt:'compound',lc:'#486f36',ls:.15,fl:'#f4f0dc',flT:'umbel',flN:2});
+def(['Rakitovec'],{f:'shrub',n:6,tilt:.25,dr:.04,lt:'narrow',lc:'#a8b09a',ls:.07,frR:.008,frN:8});
+def(['Sivka'],{f:'tuft',lt:'needle',lc:'#8a9a8a',ls:.07,n:70,fl:'#8e7cc3',flT:'spike',flN:14});
+def(['Rožmarin'],{f:'tuft',lt:'needle',lc:'#4f6f5a',ls:.04,n:110,fl:'#9ab0e0',flN:8});
+def(['Šetraj'],{f:'tuft',lt:'narrow',lc:'#6a8a52',ls:.03,n:80,fl:'#e8d8f0',flN:10});
+def(['Drobnjak','Narcise','Česen'],{f:'tuft',lt:'blade',lc:'#4f8a3a',ls:.32,n:28,fl:'#9b7bd4',flT:'ball',flN:5});
+def(['Žajbelj','Melisa','Meta (v koritu)','Boraga','Gabez'],{f:'mound',lt:'oval',lc:'#9aa890',ls:.07,n:45});
+def(['Timijan','Origano','Bela detelja'],{f:'mound',lt:'round',lc:'#6f8a5a',ls:.025,n:110,fl:'#d0a0c8',flN:14});
+def(['Peteršilj','Rman'],{f:'mound',lt:'compound',lc:'#3f8a3a',ls:.08,n:32});
+def(['Luštrek','Koper'],{f:'tall',lt:'feather',lc:'#8ab05a',ls:.14,n:22,fl:'#e8d040',flT:'umbel',flN:3});
+Object.assign(SPEC['Melisa']={...SPEC['Melisa']},{lc:'#7ab04a',ls:.05});Object.assign(SPEC['Meta (v koritu)']={...SPEC['Meta (v koritu)']},{lc:'#4fa060',ls:.045});
+SPEC['Žajbelj']={...SPEC['Žajbelj'],fl:'#8a7ac0',flN:6};SPEC['Boraga']={...SPEC['Boraga'],lc:'#6a8a5a',fl:'#4a7fd4',flN:8};SPEC['Gabez']={...SPEC['Gabez'],lt:'narrow',lc:'#4f7a3e',ls:.12,fl:'#7d5ba6',flN:6};
+SPEC['Timijan']={...SPEC['Timijan'],lt:'narrow',ls:.02};SPEC['Origano']={...SPEC['Origano'],lc:'#6f9a4a',fl:'#e0b0d0'};SPEC['Bela detelja']={...SPEC['Bela detelja'],lc:'#5a9a44',fl:'#f4f4f0',flT:'ball'};
+SPEC['Rman']={...SPEC['Rman'],lt:'feather',lc:'#7a9a5a',fl:'#f0ead0',flT:'umbel',flN:4};SPEC['Luštrek']={...SPEC['Luštrek'],lt:'compound',lc:'#4f7a34',ls:.11,fl:'#d0c060'};
+SPEC['Narcise']={...SPEC['Narcise'],lc:'#5a8a4a',ls:.24,n:9,fl:'#f5d94a',flT:'flower',flN:3};SPEC['Česen']={...SPEC['Česen'],lc:'#6a9a5a',ls:.3,n:7,fl:'#e8e2f0',flN:1};
+const specOf=p=>SPEC[p.sp]||{f:p.k=='canopy'||p.k=='low'?'tree':p.k=='shrub'||p.k=='hedge'?'shrub':'mound',sp:.8,up:.6,tr:.35,dr:.04,lt:'oval',lc:'#5a8a40',ls:.08,n:40};
+/* deli rastlin: lokalne matrike v metrih, vezane na rastlino (pi) */
+const PARTS={seg:[],fruit:[],leaf:{},flower:{flower:[],umbel:[]}};for(const k in LT)PARTS.leaf[k]=[];
+const _up=new THREE.Vector3(0,1,0),_q=new THREE.Quaternion(),_v=new THREE.Vector3(),_s=new THREE.Vector3(),_e=new THREE.Euler();
+function addSeg(pi,a,b,r,col){const d=_v.subVectors(b,a);const L=d.length();if(L<1e-4)return;_q.setFromUnitVectors(_up,d.clone().normalize());const m=new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(.5),_q,_s.set(r,L*1.06,r));PARTS.seg.push({pi,m,c:col});}
+function addLeaf(pi,S,pos,size,up){const t=S.lt;_e.set(up?(rnd()-.5)*0.6:rnd()*6.28,rnd()*6.28,up?(rnd()-.5)*0.6:rnd()*6.28);_q.setFromEuler(_e);const sc=size*(.7+rnd()*.6);const m=new THREE.Matrix4().compose(pos.clone(),_q,_s.set(sc*ASP[t],sc,sc));const c=new THREE.Color(S.lc).offsetHSL((rnd()-.5)*.04,(rnd()-.5)*.1,.06+(rnd()-.5)*.14);PARTS.leaf[t].push({pi,m,c});}
+function addFruit(pi,S,pos,col,r){_e.set((rnd()-.5)*.4,rnd()*6.28,(rnd()-.5)*.4);_q.setFromEuler(_e);const m=new THREE.Matrix4().compose(pos.clone(),_q,_s.set(r,r*(S.frY||1),r));PARTS.fruit.push({pi,m,c:new THREE.Color(col).offsetHSL((rnd()-.5)*.03,0,(rnd()-.5)*.1),f:1});}
+function addFlower(pi,type,pos,size,col,faceUp){_e.set(faceUp?-Math.PI/2+(rnd()-.5)*.5:rnd()*6.28,rnd()*6.28,faceUp?(rnd()-.5)*.5:rnd()*6.28);_q.setFromEuler(_e);const m=new THREE.Matrix4().compose(pos.clone(),_q,_s.setScalar(size));PARTS.flower[type].push({pi,m,c:new THREE.Color(col).offsetHSL(0,0,(rnd()-.5)*.08),f:1});}
+function fruitCol(p){return SPC[p.sp]||'#c0392b';}
+function genTree(pi,p,S,H,R){const bc=new THREE.Color(S.bk||'#6b5444').multiplyScalar(1.25);const tips=[];
+ function br(a,d,len,rad,depth){let q=a.clone(),dd=d.clone();const n=depth==0?5:4;const path=[q.clone()];
+  for(let i=1;i<=n;i++){dd.add(new THREE.Vector3((rnd()-.5)*.28,(rnd()-.35)*.12,(rnd()-.5)*.28)).normalize();if(depth>=1){dd.y-=S.dr*i;dd.normalize();}const nq=q.clone().addScaledVector(dd,len/n);addSeg(pi,q,nq,rad*(1-.55*(i-.5)/n),bc);q=nq;path.push(q.clone());}
+  if(depth>=3||rad<.012){tips.push({p:q,big:1});return;}
+  const kids=depth==0?4+Math.floor(rnd()*2):2+Math.floor(rnd()*2);
+  for(let k=0;k<kids;k++){const t=depth==0?.55+k*.45/kids+rnd()*.05:.3+rnd()*.65;const bp=path[Math.min(n,Math.round(t*n))];const ang=k/kids*6.283+rnd()*1.2;const up=S.up+(rnd()-.5)*.3;
+   const nd=new THREE.Vector3(Math.cos(ang),up,Math.sin(ang)).normalize().lerp(dd,depth==0?.12:.3).normalize();br(bp,nd,len*(depth==0?S.sp*R/H*1.6:.62+rnd()*.2),rad*(.5+rnd()*.12),depth+1);}
+  if(depth>=1){for(let j=0;j<(depth>=2?4:2);j++)tips.push({p:path[1+Math.floor(rnd()*(n-1))],big:0});tips.push({p:q,big:1});}}
+ const ns=S.multi||1;for(let s=0;s<ns;s++){const a=new THREE.Vector3(ns>1?(rnd()-.5)*R*.25:0,-.05,ns>1?(rnd()-.5)*R*.25:0);const d=new THREE.Vector3((rnd()-.5)*(ns>1?.5:.1),1,(rnd()-.5)*(ns>1?.5:.1)).normalize();br(a,d,H*S.tr*(ns>1?1.3:1),Math.max(.03,H*.022)/Math.sqrt(ns),0);}
+ const cr=R*.26,fc=fruitCol(p);
+ for(const t of tips){const nl=Math.round((t.big?30:12)*LF);for(let i=0;i<nl;i++)addLeaf(pi,S,_v.set((rnd()-.5)*2*cr,(rnd()-.3)*1.3*cr,(rnd()-.5)*2*cr).add(t.p),S.ls*2.6,false);
+  if(S.frR&&t.big&&rnd()<.85)for(let i=0;i<Math.round(S.frN*(.5+rnd()));i++)addFruit(pi,S,_v.set((rnd()-.5)*cr*1.2,-.05-rnd()*cr*.8,(rnd()-.5)*cr*1.2).add(t.p),fc,S.frR*(.85+rnd()*.3));
+  if(S.fl&&t.big)for(let i=0;i<S.flN;i++)addFlower(pi,'flower',_v.set((rnd()-.5)*cr*1.6,(rnd()-.2)*cr,(rnd()-.5)*cr*1.6).add(t.p),.05,S.fl,false);}}
+function genShrub(pi,p,S,H,R){const bc=new THREE.Color('#8a7058');const fc=fruitCol(p);
+ for(let s=0;s<S.n;s++){const ang=rnd()*6.283,tl=S.tilt*(.5+rnd());let q=new THREE.Vector3(Math.cos(ang)*R*.12*rnd(),0,Math.sin(ang)*R*.12*rnd());let d=new THREE.Vector3(Math.cos(ang)*Math.sin(tl),Math.cos(tl),Math.sin(ang)*Math.sin(tl));const L=H*(.75+rnd()*.35)/Math.max(.5,d.y);const n=4;
+  for(let i=1;i<=n;i++){d.add(new THREE.Vector3((rnd()-.5)*.15,-S.dr*i*.5,(rnd()-.5)*.15)).normalize();const nq=q.clone().addScaledVector(d,L/n);addSeg(pi,q,nq,Math.max(.006,H*.012)*(1-.5*i/n),bc);
+   if(i>=2){const nl=Math.round(6*LF);for(let j=0;j<nl;j++)addLeaf(pi,S,_v.copy(q).lerp(nq,rnd()).add(new THREE.Vector3((rnd()-.5)*R*.35,(rnd()-.4)*R*.25,(rnd()-.5)*R*.35)),S.ls*2,false);
+    if(S.frR&&rnd()<.3){const c=_v.copy(q).lerp(nq,rnd()).clone();for(let j=0;j<Math.min(4,S.frN);j++)addFruit(pi,S,c.clone().add(new THREE.Vector3((rnd()-.5)*.06,-j*S.frR*1.6-rnd()*.02,(rnd()-.5)*.06)),fc,S.frR*(.85+rnd()*.3));}
+    if(S.fl&&rnd()<.4)for(let j=0;j<S.flN;j++)addFlower(pi,S.flT=='umbel'?'umbel':'flower',_v.copy(nq).add(new THREE.Vector3((rnd()-.5)*.25,rnd()*.08,(rnd()-.5)*.25)),S.flT=='umbel'?.16:.05,S.fl,S.flT=='umbel');}
+   q=nq;}}}
+function genHerb(pi,p,S,H,R){const fc=S.fl;
+ if(S.f=='tuft'){for(let i=0;i<Math.round(S.n*.45*LF);i++){const a=rnd()*6.283,r=R*.35*Math.sqrt(rnd());const pos=new THREE.Vector3(Math.cos(a)*r,S.lt=='blade'?0:H*(.05+rnd()*.7),Math.sin(a)*r);addLeaf(pi,S,pos,S.lt=='blade'?H*(.6+rnd()*.4):S.ls*1.7,true);}
+  if(fc)for(let i=0;i<S.flN;i++){const a=rnd()*6.283,r=R*.3*Math.sqrt(rnd());const top=new THREE.Vector3(Math.cos(a)*r,H*(.8+rnd()*.25),Math.sin(a)*r);
+   if(S.flT=='spike'){for(let j=0;j<6;j++)addFruit(pi,{},top.clone().add(new THREE.Vector3(0,j*.018,0)),fc,.011);}
+   else if(S.flT=='ball')addFruit(pi,{},top,fc,.022);else addFlower(pi,'flower',top,S.ls>.2?.07:.025,fc,true);}}
+ else if(S.f=='tall'){const sc=new THREE.Color('#6a8a40');for(let s=0;s<3;s++){const a=rnd()*6.283;const b=new THREE.Vector3(Math.cos(a)*R*.1,0,Math.sin(a)*R*.1);const t=b.clone().add(new THREE.Vector3((rnd()-.5)*.15,H*(.85+rnd()*.3),(rnd()-.5)*.15));addSeg(pi,b,t,.008,sc);
+   for(let i=0;i<Math.round(S.n*LF/3);i++)addLeaf(pi,S,b.clone().lerp(t,.1+rnd()*.7).add(new THREE.Vector3((rnd()-.5)*R*.4,0,(rnd()-.5)*R*.4)),S.ls*1.5,false);
+   if(fc)addFlower(pi,'umbel',t,.12,fc,true);}}
+ else{for(let i=0;i<Math.round(S.n*.45*LF);i++){const a=rnd()*6.283,r=R*.8*Math.sqrt(rnd());const pos=new THREE.Vector3(Math.cos(a)*r,H*.85*Math.sqrt(Math.max(0,1-(r/R)**2))*rnd(),Math.sin(a)*r);addLeaf(pi,S,pos,S.ls*1.7,true);}
+  if(fc)for(let i=0;i<S.flN;i++){const a=rnd()*6.283,r=R*.6*Math.sqrt(rnd());const top=new THREE.Vector3(Math.cos(a)*r,H*(.7+rnd()*.35),Math.sin(a)*r);if(S.flT=='ball')addFruit(pi,{},top,fc,.012);else if(S.flT=='umbel')addFlower(pi,'umbel',top,.07,fc,true);else addFlower(pi,'flower',top,.03,fc,true);}}}
 const groups={};const all=[...P,...GU];
-for(const k of Object.keys(KIND)){const itemsK=all.filter(p=>p.k==k);if(!itemsK.length)continue;
- itemsK.forEach(p=>{p.vr=Math.floor(rnd()*VAR);p.j={s:0.8+rnd()*0.4,h:0.85+rnd()*0.3,w:0.85+rnd()*0.3,d:0.85+rnd()*0.3,ry:rnd()*6.283,tx:(rnd()-0.5)*0.16,tz:(rnd()-0.5)*0.16,lean:(rnd()-0.5)*0.12,hue:(rnd()-0.5)*0.035,lt:(rnd()-0.5)*0.08};
-  p.fr=[];for(let f=0;f<NF[k];f++){const v=new THREE.Vector3(rnd()*2-1,k=='herb'?0.5+rnd()*0.5:rnd()*1.6-0.5,rnd()*2-1).normalize();p.fr.push(v);}});
- for(let vr=0;vr<VAR;vr++){const items=itemsK.filter(p=>p.vr==vr);if(!items.length)continue;
- const cm=new THREE.InstancedMesh(crownGeo[k][vr],new THREE.MeshStandardMaterial({roughness:.9,vertexColors:true,flatShading:k=='shrub'||k=='hedge'}),items.length);cm.castShadow=k!='guild';cm.receiveShadow=true;
- const c=new THREE.Color();items.forEach((p,n)=>{c.set(k=='guild'?(SPC[p.sp]||'#6a9a4a'):fol(p.sp)).offsetHSL(p.j.hue,0,p.j.lt);cm.setColorAt(n,c);});
- let tm=null;if(KIND[k].tr){tm=new THREE.InstancedMesh(trunkGeo,new THREE.MeshStandardMaterial({color:'#5e4632',roughness:1}),items.length);tm.castShadow=true;scene.add(tm);}
- let fm=null;const nf=NF[k];if(nf){fm=new THREE.InstancedMesh(fruitGeo,new THREE.MeshStandardMaterial({roughness:.55}),items.length*nf);items.forEach((p,n)=>{for(let f=0;f<nf;f++)fm.setColorAt(n*nf+f,c.set(SPC[p.sp]||'#c0392b').offsetHSL((rnd()-0.5)*0.03,0,(rnd()-0.5)*0.1));});scene.add(fm);}
- scene.add(cm);cm.userData.items=items;groups[k+vr]={k,items,cm,tm,fm,nf};}}
+const baseH=p=>KIND[p.k].H*(p.sp=='Češnja'?1.25:1)*(p.sp=='Leska'||p.sp=='Črni bezeg'?1.4:1);
+all.forEach((p,pi)=>{p.pi=pi;p.j={s:.82+rnd()*.36,h:.85+rnd()*.3,ry:rnd()*6.283,tx:(rnd()-.5)*.1,tz:(rnd()-.5)*.1};const S=specOf(p),K=KIND[p.k];const H=baseH(p)*p.j.h,R=K.R*p.j.s*(p.sp=='Češnja'?1.15:1);
+ if(S.f=='tree')genTree(pi,p,S,H,R);else if(S.f=='shrub')genShrub(pi,p,S,H,R);else genHerb(pi,p,S,H,R);});
+/* instance */
+const cylG=new THREE.CylinderGeometry(.75,1,1,7,1,true);const leafG=new THREE.PlaneGeometry(1,1);leafG.translate(0,.5,0);const fruitG=new THREE.SphereGeometry(1,10,8);const flG=new THREE.PlaneGeometry(1,1);
+function mkIM(geo,mat,list,shadow,recv=true){const im=new THREE.InstancedMesh(geo,mat,Math.max(1,list.length));list.forEach((x,i)=>im.setColorAt(i,x.c));im.count=list.length;im.castShadow=shadow;im.receiveShadow=recv;im.frustumCulled=false;scene.add(im);return {im,list};}
+const IMS=[mkIM(cylG,new THREE.MeshStandardMaterial({map:barkT,roughness:.95}),PARTS.seg,true,false),mkIM(fruitG,new THREE.MeshStandardMaterial({roughness:.4}),PARTS.fruit,!lowP)];
+for(const k in PARTS.leaf)if(PARTS.leaf[k].length)IMS.push(mkIM(leafG,new THREE.MeshStandardMaterial({map:LT[k],alphaTest:.45,side:THREE.DoubleSide,roughness:.75}),PARTS.leaf[k],!lowP||k!='needle',false));
+for(const k in PARTS.flower)if(PARTS.flower[k].length)IMS.push(mkIM(flG,new THREE.MeshStandardMaterial({map:FT[k],alphaTest:.4,side:THREE.DoubleSide,roughness:.6}),PARTS.flower[k],false,false));
+/* nevidne krošnje za klik na rastlino */
+const hitGeo=new THREE.IcosahedronGeometry(1,0);
+for(const k of Object.keys(KIND)){const items=all.filter(p=>p.k==k);if(!items.length)continue;const cm=new THREE.InstancedMesh(hitGeo,new THREE.MeshBasicMaterial({visible:false}),items.length);scene.add(cm);cm.userData.items=items;groups[k]={k,items,cm};}
+const PM=[];
 const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S=new THREE.Vector3();
 function growth(k){return Math.min(1,0.18+0.82*(year-1)/KIND[k].yr);}
 function hostHidden(p){return p.host&&hidden.has(p.host.sp);}
 function shown(p){return !terrainOnly&&layerOn[p.k]&&!hidden.has(p.sp)&&!hostHidden(p);}
 function hOf(p){const K=KIND[p.k];return K.H*growth(p.k)*(p.sp=='Češnja'?1.25:1)*(p.sp=='Leska'||p.sp=='Črni bezeg'?1.4:1);}
-function applyVis(){const E=new THREE.Euler(),Fv=new THREE.Vector3(),C=new THREE.Vector3(),SC=new THREE.Vector3(),q=new THREE.Quaternion();
- for(const key in groups){const {k,items,cm,tm,fm,nf}=groups[key];const K=KIND[k],g=growth(k);
- items.forEach((p,n)=>{const on=shown(p),J=p.j,sh=SHAPE(p.sp);const H=hOf(p)*J.h,R=K.R*g*J.s*(p.sp=='Češnja'?1.15:1);const [x,y,z]=p.p;
-  E.set(J.tx,J.ry,J.tz);q.setFromEuler(E);
-  if(K.tr){const th=H*0.42*sh[2];E.set(J.tx*0.6,0,J.tz*0.6);M.compose(V.set(x,y,z),Q.setFromEuler(E),S.set(on?0.16*g+0.05:0,on?th:0.0001,on?0.16*g+0.05:0));tm.setMatrixAt(n,M);
-   C.set(x+J.tx*th*0.6,y+th+R*0.75*sh[1],z-J.tz*th*0.6);SC.set(R*sh[0]*J.w,R*0.85*sh[1],R*sh[0]*J.d);}
-  else if(k=='herb'||k=='guild'){C.set(x,y+H*0.4*sh[1],z);SC.set(R*sh[0]*J.w,H*sh[1],R*sh[0]*J.d);}
-  else{C.set(x,y+H*0.55*sh[1],z);SC.set(R*sh[0]*J.w,H*0.6*sh[1],R*sh[0]*J.d);}
-  if(!on)SC.set(0,0,0);M.compose(C,q,SC);cm.setMatrixAt(n,M);
-  if(fm){const fOn=on&&g>0.45;const fr=(k=='canopy'?0.24:k=='low'?0.17:k=='herb'?0.09:0.1)*(1+R*0.04);
-   for(let f=0;f<nf;f++){Fv.copy(p.fr[f]).multiply(SC).multiplyScalar(1.12).applyQuaternion(q).add(C);M.compose(Fv,Q.identity(),S.setScalar(fOn?fr*(k=='herb'?1.4:1)*(0.8+0.4*((f*7)%5)/5):0));fm.setMatrixAt(n*nf+f,M);}}});
- cm.instanceMatrix.needsUpdate=true;if(tm)tm.instanceMatrix.needsUpdate=true;if(fm){fm.instanceMatrix.needsUpdate=true;fm.computeBoundingSphere();}if(tm)tm.computeBoundingSphere();cm.computeBoundingSphere();}Q.identity();
+function applyVis(){const W=new THREE.Matrix4(),Z=new THREE.Matrix4().makeScale(0,0,0),C=new THREE.Vector3();
+ const G=all.map(p=>{const K=KIND[p.k],g=growth(p.k);if(!shown(p))return null;const J=p.j;const [x,y,z]=p.p;_e.set(J.tx,J.ry,J.tz);_q.setFromEuler(_e);return {m:new THREE.Matrix4().compose(_v.set(x,y,z),_q,_s.setScalar(g)),g};});
+ for(const {im,list} of IMS){for(let i=0;i<list.length;i++){const x=list[i],t=G[x.pi];if(!t||(x.f&&t.g<.45))im.setMatrixAt(i,Z);else{W.multiplyMatrices(t.m,x.m);im.setMatrixAt(i,W);}}im.instanceMatrix.needsUpdate=true;}
+ for(const k in groups){const {items,cm}=groups[k];const K=KIND[k];items.forEach((p,n)=>{const t=G[p.pi];if(!t){cm.setMatrixAt(n,Z);return;}const H=hOf(p)*p.j.h,R=K.R*t.g*p.j.s;C.set(p.p[0],p.p[1]+H*.55,p.p[2]);M.compose(C,Q.identity(),S.set(R,H*.6,R));cm.setMatrixAt(n,M);});cm.instanceMatrix.needsUpdate=true;cm.computeBoundingSphere();}
  swG.visible=layerOn.swale&&!terrainOnly; ctG.visible=ctL.visible=terrainOnly||isoOn; bld.visible=person.visible=!terrainOnly;
  for(const l of labels){const on=labelsOn&&shown(l.p);l.s.visible=on;if(on)l.s.position.set(l.p.p[0],l.p.p[1]+hOf(l.p)+KIND[l.p.k].R*growth(l.p.k)*0.9+0.9,l.p.p[2]);}
  renderList();}
