@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Od parcele do ključa</title>
-<meta name="claude:search" content="Predstavitvena stran za novogradnjo: kako od parcele pridete do preverjene zasnove hiše ali zidanice. Vsebuje interaktivni 3D model zidanice na pravem terenu, 3D načrt gozdnega sadovnjaka na parceli, korake postopka, preverjanje skladnosti z OPN in pogosta vprašanja. Svetla stran z opečnato rdečimi pasovi, podobna pristajalni strani gradbenega podjetja.">
+<meta name="claude:search" content="Predstavitvena stran za novogradnjo: kako od parcele pridete do preverjene zasnove hiše ali zidanice. Vsebuje interaktivni 3D model zidanice na pravem terenu, 3D načrt gozdnega sadovnjaka na parceli, korake postopka, preverjanje skladnosti z OPN, paket s ceno in pogosta vprašanja. Svetla stran z opečnato rdečimi pasovi, podobna pristajalni strani gradbenega podjetja.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -135,6 +135,23 @@ details p{padding-bottom:18px;color:var(--mut)}
 .bands li span{color:var(--mut);font-size:14px}
 button.dk{color:var(--ink);border-color:var(--line)}
 @media(max-width:640px){.fo-frame{height:auto;min-height:0}.fo-frame iframe{position:static;height:1100px;display:block}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.pk{background:var(--brick);color:#fff}
+.pk .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
+.pk-l p{color:#ffe6dc;margin:14px 0 22px;max-width:30em}
+.price{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:24px}
+.price b{font:800 clamp(48px,6vw,72px)/1 Archivo,sans-serif}
+.price span{color:#ffd5c6}
+.pk .btn.p{background:var(--char)}
+.pk .btn.p:hover{background:#000}
+.pk-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pk-list li{background:rgba(255,255,255,.12);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+.pk-list li svg{flex:none;margin-top:2px}
+.pk-list b{display:block}
+.pk-list small{display:block;color:#ffe0d4;font-size:14px}
+.pk-list em{font-style:normal;font-size:12.5px;background:#fff;color:#8a3218;border-radius:999px;padding:1px 8px;margin-left:6px;font-weight:600}
+@media(max-width:900px){.pk .in{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.pk-list{grid-template-columns:minmax(0,1fr)}}
 footer{background:#121416;color:#aeb3b8;font-size:14px}
 footer .in{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}
 footer b{color:#fff;font-family:Archivo,sans-serif}
@@ -148,6 +165,7 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
     <li><a href="#postopek">Postopek</a></li>
     <li><a href="#primer">Primer</a></li>
     <li><a href="#sadovnjak">Sadovnjak</a></li>
+    <li><a href="#paket">Paket</a></li>
     <li><a href="#za-koga">Za koga</a></li>
     <li><a href="#vprasanja">Vprašanja</a></li>
   </ul>
@@ -246,6 +264,16 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
   <p class="note">V modelu izberite leto rasti, vklopite ali skrijte posamezne vrste in kliknite rastlino, da vidite, zakaj stoji prav tam. Na naklonu ≈ 45 % so jarki ozki, bližje teraskam kot klasičnim jarkom. Sorte in odmike od meje preverite z mejašem in drevesnico.</p>
 </div></section>
 
+<section class="band pk" id="paket" aria-labelledby="h-pk"><div class="in">
+  <div class="pk-l">
+    <h2 id="h-pk">Vse v enem paketu</h2>
+    <p>Ena cena za celoten pregled parcele, 3D zasnovo in okolico. Objekt lahko spreminjate, kolikorkrat želite, dokler ni tak, kot ga hočete.</p>
+    <div class="price"><b>29,99 €</b><span>enkratno plačilo, brez naročnine</span></div>
+    <a class="btn p" href="#zacetek">Naročite paket</a>
+  </div>
+  <ul class="pk-list" id="pk"></ul>
+</div></section>
+
 <section class="band" id="za-koga" aria-labelledby="h-w"><div class="in">
   <div class="hd"><h2 id="h-w">Za koga je to</h2></div>
   <div class="who" id="who"></div>
@@ -301,6 +329,10 @@ document.getElementById('nums').innerHTML=nums.map(n=>`<div><b>${n[0]}</b><span>
 const bands=[['Spodaj, 355–372 m','Pozno cvetoče jablane (bobovec, kanadka, carjevič), češplja, kutina. Hladen zrak se steka navzdol.'],['Sredina, 372–388 m','Hruške, jablane, vinogradniška breskev, renkloda, mušmula, kovačnik.'],['Zgoraj, 388–405 m','Češnje, češplja, kutina. Najtopleje in odcedno, ob robu živa meja.']];
 document.getElementById('bands').innerHTML=bands.map(b=>`<li><b>${b[0]}</b><span>${b[1]}</span></li>`).join('');
 document.getElementById('bFull2').addEventListener('click',()=>{const f=document.getElementById('frame2');try{const r=f.requestFullscreen?f.requestFullscreen():f.webkitRequestFullscreen&&f.webkitRequestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}});
+
+const wt='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="#fff"/><path d="m6 11.5 3.2 3L16 7.5" stroke="#c4512b" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const pk=[['Neomejene spremembe objekta','postavitev, velikost, etaže, streha in razpored prostorov'],['Preveritev parcele','meja, LiDAR teren, naklon in lega'],['Skladnost z OPN','namenska raba, odmiki, višine, tabela pogojev'],['3D model z notranjostjo','etaže, prerez, sprehod, sonce skozi leto'],['Gozdni sadovnjak','zasaditev okolice po pasovih, z jarki in živo mejo'],['Izvoz za projektanta','tloris v DXF in model za SketchUp'],['Iskalnik parcel','če parcele še nimate: zazidljive parcele v izbrani občini',1],['Dostop do modela na spletu','povezava, ki jo delite z družino, projektantom ali izvajalcem']];
+document.getElementById('pk').innerHTML=pk.map(x=>`<li>${wt}<div><b>${x[0]}${x[2]?'<em>kmalu</em>':''}</b><small>${x[1]}</small></div></li>`).join('');
 }
 </script>
 </body>
