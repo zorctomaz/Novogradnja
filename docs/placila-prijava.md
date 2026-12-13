@@ -67,6 +67,7 @@ Varnost: naročil in kod stranka ne more brati. Projekt bere in ureja le lastnik
 
 ### 6. Pred prodajo (pravno, davčno)
 - Splošne pogoje in zasebnost v `pogoji.html` dopolni (naslov, matična in davčna, e-mail) in jih daj pregledati.
+- **DDV**: podjetje ni zavezanec, zato so cene brez DDV, na strani, v e-mailu in na računu pa je navedba »DDV ni obračunan na podlagi 1. odstavka 94. člena ZDDV-1.«
 - **Račun in davčno potrjevanje**: FURS plačilo s kartico šteje za gotovinsko, zato je verjetno potrebno davčno potrjevanje računov. Preveri pri računovodji, kako to velja za Stripe. Samodejna izdaja računa ob plačilu še ni narejena (naslednji korak, npr. s skillom za račune ali ponudnikom z davčno blagajno).
 
 ## Upravljanje

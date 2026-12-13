@@ -42,7 +42,7 @@ export function sporociloKoda(o: { za: string; koda: string; izdelek: string; zn
   const besedilo = [
     "Hvala za naročilo.",
     "",
-    `Naročili ste: ${izdelek} (${znesek}).`,
+    `Naročili ste: ${izdelek} (${znesek}). DDV ni obračunan na podlagi 1. odstavka 94. člena ZDDV-1.`,
     "",
     `Vaša aktivacijska koda: ${koda}`,
     "",
@@ -61,7 +61,7 @@ export function sporociloKoda(o: { za: string; koda: string; izdelek: string; zn
 <tr><td style="background:#1d2124;color:#fff;padding:18px 26px;border-radius:14px 14px 0 0;font-weight:bold;font-size:18px">Od parcele do ključa</td></tr>
 <tr><td style="padding:26px">
 <p style="margin:0 0 12px">Hvala za naročilo.</p>
-<p style="margin:0 0 18px">Naročili ste: <b>${esc(izdelek)}</b> (${esc(znesek)}).</p>
+<p style="margin:0 0 18px">Naročili ste: <b>${esc(izdelek)}</b> (${esc(znesek)}).<br><span style="color:#555b61;font-size:13px">DDV ni obračunan na podlagi 1. odstavka 94. člena ZDDV-1.</span></p>
 <p style="margin:0 0 6px;color:#555b61">Vaša aktivacijska koda</p>
 <p style="margin:0 0 22px;font:bold 28px/1.2 'Courier New',monospace;letter-spacing:2px;color:#c4512b">${esc(koda)}</p>
 <p style="margin:0 0 22px"><a href="${esc(povezava)}" style="display:inline-block;background:#c4512b;color:#fff;text-decoration:none;padding:13px 24px;border-radius:999px;font-weight:bold">Odprite svoj projekt</a></p>
