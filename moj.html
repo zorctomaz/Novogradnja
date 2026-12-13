@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Moj projekt · Od parcele do ključa</title>
+<meta name="description" content="Prijava in nastavitve vašega projekta: parcela, objekt, sadovnjak, iskalnik in želje z glasom.">
+<meta name="theme-color" content="#1d2124">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 30 30%27%3E%3Cpath d=%27M3 14 15 4l12 10v12H3z%27 fill=%27%23c4512b%27/%3E%3Cpath d=%27M11 26v-8h8v8%27 fill=%27%231d2124%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/aplikacija.css">
+</head>
+<body>
+
+<nav aria-label="Glavni meni"><div class="in">
+  <a class="logo" href="index.html"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 14 15 4l12 10v12H3z" fill="#c4512b"/><path d="M11 26v-8h8v8" fill="#1d2124"/></svg><span>Od parcele do ključa</span></a>
+  <a class="lk" href="narocilo.html">Naročilo</a>
+  <a class="lk" href="moj.html" aria-current="page">Moj projekt</a>
+</div></nav>
+
+<main>
+  <p id="demoZnak" hidden style="margin-bottom:14px"><span class="znacka demo">Predstavitveni način: prijava in e-mail sta simulirana</span></p>
+  <p id="nalagam" class="mut">Nalagam …</p>
+
+  <!-- ===================== prijava ===================== -->
+  <section id="prijava" hidden class="grid2" style="margin-top:0" aria-labelledby="hPr">
+    <div class="card">
+      <h1 id="hPr" style="font-size:clamp(26px,3.4vw,36px)">Prijava</h1>
+      <p class="lead" style="font-size:16px">Prijavite se, da odprete svoj projekt. Račun nastane ob prvi prijavi.</p>
+      <p id="kodaCaka" class="obv info" hidden style="margin-top:14px"></p>
+      <div class="stack" style="margin-top:20px">
+        <button class="btn ponudnik" type="button" data-ponudnik="google">
+          <svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+          Nadaljujte z Googlom</button>
+        <button class="btn ponudnik" type="button" data-ponudnik="facebook">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M15.1 12.6h-2.2V20h-3v-7.4H8.4V10h1.5V8.4c0-2 1-3.4 3.3-3.4h2v2.6h-1.3c-.8 0-1 .4-1 1V10h2.3l-.1 2.6z"/></svg>
+          Nadaljujte s Facebookom</button>
+        <div class="locilo">ali s kodo po e-mailu</div>
+        <form id="fEmail" class="stack" novalidate>
+          <label class="f">E-mail<input type="email" id="prEmail" autocomplete="email" inputmode="email" placeholder="ime@primer.si" required></label>
+          <button class="btn g w" type="submit" id="bPosljiPr">Pošlji kodo za prijavo</button>
+        </form>
+        <form id="fOtp" class="stack" hidden novalidate>
+          <label class="f">Koda iz e-maila <small id="otpZa"></small>
+            <input type="text" id="prOtp" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" required></label>
+          <button class="btn p w" type="submit" id="bPotrdi">Prijava</button>
+          <button class="povezava small" type="button" id="bDrugEmail">Drug e-mail ali nova koda</button>
+        </form>
+        <div id="napakaPr" class="obv err" role="alert" hidden></div>
+      </div>
+    </div>
+    <aside class="card">
+      <h2>Še nimate kode?</h2>
+      <p class="mut" style="margin:10px 0 16px">Kodo dobite na e-mail takoj po plačilu. Paket za projekt na eni parceli stane 29,99 €, enkratno.</p>
+      <a class="btn p" href="narocilo.html">Naročite</a>
+    </aside>
+  </section>
+
+  <!-- ===================== prijavljen ===================== -->
+  <section id="app" hidden>
+    <div class="glava">
+      <div>
+        <h1>Moj projekt</h1>
+        <p class="mut" style="margin-top:6px">Prijavljeni ste kot <b id="uEmail"></b> <span class="znacka" id="uPon"></span></p>
+      </div>
+      <button class="btn g sm" type="button" id="bOdjava">Odjava</button>
+    </div>
+
+    <div class="projekti" id="projekti" role="group" aria-label="Moji projekti"></div>
+
+    <div class="grid2">
+      <!-- urejanje projekta -->
+      <form id="urejevalnik" class="card" hidden novalidate>
+        <label class="f">Ime projekta<input type="text" id="pNaziv" maxlength="120" required></label>
+        <div class="stanje" id="stanje" aria-label="Stanje priprave"></div>
+        <p class="mut small" id="stanjeOpis" style="margin-top:8px"></p>
+        <div id="polja"></div>
+        <div class="lepljivo">
+          <button class="btn p" type="submit" id="bShrani">Shrani</button>
+          <button class="btn g" type="button" id="bRazveljavi" disabled>Razveljavi</button>
+          <span class="mut" id="shranjeno" role="status"></span>
+        </div>
+      </form>
+
+      <div>
+        <section class="card" aria-labelledby="hAkt">
+          <h2 id="hAkt">Aktivirajte kodo</h2>
+          <p class="mut small" style="margin:6px 0 12px">Kodo NG-… ste dobili na e-mail po plačilu. Vsaka koda odpre en projekt.</p>
+          <form id="fKoda" class="vrsta" novalidate>
+            <input type="text" id="koda" class="koda-vnos" placeholder="NG-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex:1 1 200px" aria-label="Aktivacijska koda">
+            <button class="btn p" type="submit" id="bAkt">Aktiviraj</button>
+          </form>
+          <div id="obvKoda" class="obv" role="status" hidden style="margin-top:12px"></div>
+          <p class="small" style="margin-top:12px"><a href="narocilo.html">Naročite nov projekt</a></p>
+        </section>
+
+        <section class="card" id="kartFunkcije" hidden aria-labelledby="hFun">
+          <h2 id="hFun">Orodja</h2>
+          <p class="mut small" style="margin-top:6px">Ko podatke za vašo parcelo pripravimo, se orodja odprejo za vaš projekt. Do takrat lahko pogledate primer.</p>
+          <ul class="funkcije" id="funkcije"></ul>
+        </section>
+
+        <section class="card" id="kartZgod" hidden aria-labelledby="hZg">
+          <h2 id="hZg">Zgodovina sprememb</h2>
+          <ul class="zgod" id="zgod"></ul>
+        </section>
+      </div>
+    </div>
+
+    <section id="brezProjekta" class="card" hidden style="margin-top:20px">
+      <h2>Še nimate projekta</h2>
+      <p class="mut" style="margin-top:8px">Vnesite aktivacijsko kodo iz e-maila ali <a href="narocilo.html">naročite paket</a>.</p>
+    </section>
+  </section>
+
+  <section id="nabiralnik" class="card nabiralnik" hidden aria-labelledby="hNab" style="margin-top:20px">
+    <h3 id="hNab">Testni nabiralnik</h3>
+    <p class="mut small">V predstavitvenem načinu e-mail ne odide nikamor, zato ga prikažemo tukaj.</p>
+    <ul id="nabSeznam"></ul>
+    <button class="povezava small" type="button" id="bPonastavi" style="margin-top:10px">Počisti predstavitvene podatke</button>
+  </section>
+</main>
+
+<footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
+
+<script src="js/nastavitve.js"></script>
+<script src="js/zaledje.js"></script>
+<script>
+(async () => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const NG = window.NG;
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const obvesti = (el, besedilo, vrsta = "err") => { el.className = "obv " + vrsta; el.textContent = besedilo; el.hidden = !besedilo; };
+  if (NG.nacin === "demo") $("#demoZnak").hidden = false;
+
+  // ------------------------------------------------ koda iz povezave v e-mailu
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("koda")) { sessionStorage.setItem("ng-koda", qs.get("koda")); history.replaceState(null, "", location.pathname); }
+  const cakajocaKoda = () => sessionStorage.getItem("ng-koda");
+
+  // ------------------------------------------------ opis funkcij in polj
+  const FUNKCIJE = [
+    ["parcela", "Preveritev parcele", "model.html", "meja, LiDAR teren, naklon"],
+    ["opn", "Skladnost z OPN", "podrobnosti.html#primer", "namenska raba, odmiki, višine"],
+    ["model3d", "3D model z notranjostjo", "model.html", "etaže, prerez, sprehod, sonce"],
+    ["izkop", "Izkop in nasip", "model.html", "m³, globina, prikaz v 3D"],
+    ["sadovnjak", "Gozdni sadovnjak", "sadovnjak.html", "zasaditev po pasovih"],
+    ["iskalnik", "Iskalnik parcel", "podrobnosti.html#iskalnik", "nepozidane stavbne parcele"],
+    ["izvoz", "Izvoz za projektanta", "podrobnosti.html#izvoz", "DAE, OBJ, glTF, DXF, SKP"],
+    ["vodnik", "Vodnik skozi gradnjo", "podrobnosti.html#vodnik", "etape, stroški, pasti"],
+    ["plosca", "Pregledna plošča", "podrobnosti.html#vodnik", "odločitve, opozorila, stroški"],
+    ["glas", "Popravki z glasom", "podrobnosti.html#glas", "želje poveste v mikrofon"],
+  ];
+  const STANJA = [["prejeto", "Prejeto"], ["v_pripravi", "V pripravi"], ["pripravljeno", "Pripravljeno"]];
+  const STANJE_OPIS = {
+    prejeto: "Projekt je odprt. Vpišite parcelo in kaj želite graditi, nato shranite. Spremembe lahko delate kadarkoli.",
+    v_pripravi: "Pripravljamo teren, pogoje OPN in prvo zasnovo za vašo parcelo. Nastavitve lahko še vedno spreminjate.",
+    pripravljeno: "Podatki za vašo parcelo so pripravljeni. Orodja so odprta za vaš projekt.",
+  };
+
+  // sklopi nastavitev: [ključ, naslov, opis, potrebna funkcija, polja]
+  // polje: [ključ, oznaka, vrsta, možnosti/omejitve, pomoč]
+  const SKLOPI = [
+    ["parcela", "Parcela", "Dovolj sta katastrska občina in številka parcele. Ostalo poiščemo sami.", "parcela", [
+      ["ko", "Katastrska občina", "text", { ph: "npr. 1452 Korita ali Korita" }],
+      ["st", "Številka parcele", "text", { ph: "npr. 861" }],
+      ["obcina", "Občina", "text", { ph: "npr. Trebnje" }],
+    ]],
+    ["objekt", "Objekt", "Prva zasnova. Vse lahko spremenite tudi kasneje, z glasom ali tukaj.", "model3d", [
+      ["vrsta", "Kaj gradite", "select", { m: ["zidanica", "enodružinska hiša", "počitniška hiša", "pomožni objekt", "drugo"] }],
+      ["dolzina", "Dolžina (m)", "number", { min: 3, max: 40, step: 0.1 }],
+      ["sirina", "Širina (m)", "number", { min: 3, max: 30, step: 0.1 }],
+      ["etaze", "Etaže", "select", { m: ["P", "P+M", "K+P", "K+P+M", "K+M", "P+1", "P+1+M"] }],
+      ["naklon", "Naklon strehe (°)", "number", { min: 0, max: 60, step: 1 }],
+      ["streha", "Streha", "select", { m: ["dvokapnica", "enokapnica", "štirikapnica", "ravna"] }],
+      ["kritina", "Kritina", "select", { m: ["opečna", "betonska", "pločevina", "skodle", "zelena streha"] }],
+      ["sleme", "Sleme", "select", { m: ["vzdolž plastnic", "pravokotno na plastnice", "vseeno"] }],
+    ]],
+    ["sadovnjak", "Sadovnjak", "Zasaditev okolice po pasovih. Izberite, kaj vam je všeč.", "sadovnjak", [
+      ["delez", "Delež parcele za sadovnjak (%)", "number", { min: 0, max: 100, step: 5 }],
+      ["vrste", "Kaj želite", "multi", { m: ["jablane", "hruške", "češnje", "slive", "orehi", "kostanj", "jagodičevje", "vinska trta", "zelišča"] }],
+      ["jarki", "Jarki za vodo (swale)", "check", {}],
+      ["meja", "Živa meja ob robu", "check", {}],
+    ]],
+    ["iskalnik", "Iskalnik parcel", "Kje iščete parcelo. Rezultat dobite kot seznam in na karti.", "iskalnik", [
+      ["obcina", "Občina", "text", { ph: "npr. Trebnje" }],
+      ["lega", "Lega", "select", { m: ["vseeno", "prisojna (J, JV, JZ)", "ravnina", "razgled"] }],
+      ["naklonMax", "Največji naklon (%)", "number", { min: 0, max: 100, step: 5 }],
+      ["povrsinaMin", "Najmanjša površina (m²)", "number", { min: 0, max: 100000, step: 50 }],
+      ["cestaMax", "Največ do ceste (m)", "number", { min: 0, max: 5000, step: 10 }],
+    ]],
+  ];
+
+  // ------------------------------------------------ stanje strani
+  let uporabnik = null, projekti = [], izbran = null, osnova = "", zgod = [];
+
+  function nabiralnik() {
+    if (NG.nacin !== "demo") return;
+    const m = NG.nabiralnik();
+    $("#nabiralnik").hidden = false;
+    $("#nabSeznam").innerHTML = m.length ? m.slice(0, 5).map((x) => `<li><b>${esc(x.zadeva)}</b><br><span class="mut">Za: ${esc(x.za)}</span><br><span class="k">${esc(x.koda)}</span></li>`).join("") : '<li class="mut">Še ni sporočil.</li>';
+  }
+
+  async function prikazi() {
+    $("#nalagam").hidden = true;
+    nabiralnik();
+    if (!uporabnik) {
+      $("#app").hidden = true; $("#prijava").hidden = false;
+      const k = cakajocaKoda();
+      if (k) { $("#kodaCaka").hidden = false; $("#kodaCaka").textContent = `Po prijavi bomo aktivirali vašo kodo ${k}.`; }
+      return;
+    }
+    $("#prijava").hidden = true; $("#app").hidden = false;
+    $("#uEmail").textContent = uporabnik.email || "";
+    $("#uPon").textContent = { google: "Google", facebook: "Facebook", email: "e-mail" }[uporabnik.ponudnik] || uporabnik.ponudnik;
+    const k = cakajocaKoda();
+    if (k) { sessionStorage.removeItem("ng-koda"); $("#koda").value = k; await aktiviraj(k); }
+    else await naloziProjekte();
+  }
+
+  async function naloziProjekte(izberi) {
+    try { projekti = await NG.projekti(); } catch (e) { projekti = []; obvesti($("#obvKoda"), e.message); }
+    $("#brezProjekta").hidden = projekti.length > 0;
+    const id = izberi || (izbran && izbran.id) || (projekti[0] && projekti[0].id);
+    $("#projekti").innerHTML = projekti.length > 1 ? projekti.map((p) => `<button type="button" data-id="${p.id}" aria-pressed="${p.id === id}">${esc(p.naziv)}</button>`).join("") : "";
+    izberiProjekt(projekti.find((p) => p.id === id) || null);
+  }
+
+  // ------------------------------------------------ urejevalnik
+  function polje(sk, [kl, oz, vr, o], vr0) {
+    const ime = `${sk}.${kl}`, idp = `f-${sk}-${kl}`;
+    if (vr === "select") return `<label class="f">${oz}<select id="${idp}" name="${ime}"><option value="">—</option>${o.m.map((m) => `<option ${vr0 === m ? "selected" : ""}>${m}</option>`).join("")}</select></label>`;
+    if (vr === "check") return `<label class="chk" style="align-self:end"><input type="checkbox" id="${idp}" name="${ime}" ${vr0 ? "checked" : ""}><span>${oz}</span></label>`;
+    if (vr === "multi") return `<fieldset style="grid-column:1/-1;border:0;margin:0;padding:0"><legend class="f" style="font-weight:600;font-size:15px;margin-bottom:8px">${oz}</legend><div class="vrsta">${o.m.map((m) => `<label class="chk" style="grid-template-columns:auto auto"><input type="checkbox" name="${ime}" value="${m}" ${(vr0 || []).includes(m) ? "checked" : ""}><span>${m}</span></label>`).join("")}</div></fieldset>`;
+    const atr = vr === "number" ? `type="number" inputmode="decimal" min="${o.min}" max="${o.max}" step="${o.step}"` : `type="text" maxlength="80"`;
+    return `<label class="f">${oz}<input ${atr} id="${idp}" name="${ime}" value="${esc(vr0 ?? "")}" ${o.ph ? `placeholder="${esc(o.ph)}"` : ""}></label>`;
+  }
+
+  function izrisiPolja(p) {
+    const n = p.nastavitve || {};
+    let html = "";
+    for (const [sk, naslov, opis, f, polja] of SKLOPI) {
+      if (!p.funkcije.includes(f)) continue;
+      html += `<fieldset class="sk"><legend>${naslov}</legend><p class="mut small">${opis}</p><div class="polja">${polja.map((x) => polje(sk, x, (n[sk] || {})[x[0]])).join("")}</div></fieldset>`;
+    }
+    // želje z glasom ali besedilom: pri vseh projektih
+    html += `<fieldset class="sk"><legend>Želje in popravki</legend>
+      <p class="mut small">Povejte v mikrofon ali napišite, kaj želite: »vhod na južni strani«, »teraso nad kletjo«, »več češenj ob poti«. Upoštevamo jih pri zasnovi.</p>
+      <div class="vrsta"><button class="btn g mic" type="button" id="bMic" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Govori</span></button>
+      <input type="text" id="zeljaVnos" placeholder="ali napišite željo in pritisnite Enter" style="flex:1 1 220px" maxlength="300" aria-label="Nova želja"></div>
+      <p class="mut small" id="micStanje" role="status" style="margin-top:6px"></p>
+      <ul class="zelje" id="zelje"></ul></fieldset>`;
+    $("#polja").innerHTML = html;
+    izrisiZelje(n.zelje || []);
+    pripraviMikrofon();
+    $("#zeljaVnos").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); dodajZeljo(e.target.value); e.target.value = ""; } });
+  }
+
+  let zelje = [];
+  function izrisiZelje(z) {
+    zelje = z.slice();
+    $("#zelje").innerHTML = zelje.map((x, i) => `<li><span>${esc(x.besedilo)} <span class="mut small">· ${x.glas ? "glas" : "besedilo"}, ${new Date(x.cas).toLocaleDateString("sl-SI")}</span></span><button type="button" data-i="${i}" aria-label="Odstrani željo">×</button></li>`).join("");
+  }
+  function dodajZeljo(besedilo, glas = false) {
+    const b = String(besedilo || "").trim().slice(0, 300);
+    if (!b) return;
+    izrisiZelje([...zelje, { besedilo: b, glas, cas: new Date().toISOString() }].slice(-100));
+    oznaciSpremembo();
+  }
+
+  function pripraviMikrofon() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const b = $("#bMic"), st = $("#micStanje");
+    if (!SR) { b.disabled = true; st.textContent = "Ta brskalnik ne podpira prepoznave govora. Želje lahko napišete."; return; }
+    let r = null;
+    b.addEventListener("click", () => {
+      if (r) { r.stop(); return; }
+      r = new SR(); r.lang = "sl-SI"; r.interimResults = true; r.continuous = false;
+      b.setAttribute("aria-pressed", "true"); b.querySelector("span").textContent = "Poslušam …"; st.textContent = "Govorite. Ko končate, se želja doda.";
+      r.onresult = (e) => { const t = [...e.results].map((x) => x[0].transcript).join(" "); st.textContent = "»" + t + "«"; if (e.results[e.results.length - 1].isFinal) dodajZeljo(t, true); };
+      r.onerror = (e) => { st.textContent = e.error === "not-allowed" ? "Dovolite dostop do mikrofona v brskalniku." : "Govora ni bilo mogoče prepoznati. Poskusite znova."; };
+      r.onend = () => { r = null; b.setAttribute("aria-pressed", "false"); b.querySelector("span").textContent = "Govori"; };
+      r.start();
+    });
+  }
+
+  function preberiObrazec() {
+    const n = {};
+    for (const [sk, , , f, polja] of SKLOPI) {
+      if (!izbran.funkcije.includes(f)) continue;
+      n[sk] = {};
+      for (const [kl, , vr] of polja) {
+        const ime = `${sk}.${kl}`;
+        if (vr === "multi") { n[sk][kl] = [...document.querySelectorAll(`[name="${ime}"]:checked`)].map((x) => x.value); continue; }
+        const el = document.querySelector(`[name="${ime}"]`);
+        if (vr === "check") n[sk][kl] = el.checked;
+        else if (vr === "number") { if (el.value !== "") n[sk][kl] = Number(el.value); }
+        else if (el.value.trim()) n[sk][kl] = el.value.trim();
+      }
+    }
+    n.zelje = zelje;
+    return n;
+  }
+  const trenutno = () => JSON.stringify({ naziv: $("#pNaziv").value.trim(), nastavitve: preberiObrazec() });
+  function oznaciSpremembo() {
+    const sprem = izbran && trenutno() !== osnova;
+    $("#shranjeno").textContent = sprem ? "Neshranjene spremembe" : (izbran ? `Shranjeno ${new Date(izbran.spremenjeno).toLocaleString("sl-SI", { dateStyle: "short", timeStyle: "short" })}` : "");
+  }
+
+  function izberiProjekt(p) {
+    izbran = p;
+    $("#urejevalnik").hidden = !p; $("#kartFunkcije").hidden = !p; $("#kartZgod").hidden = !p;
+    document.querySelectorAll("#projekti button").forEach((b) => b.setAttribute("aria-pressed", String(!!p && b.dataset.id === p.id)));
+    if (!p) return;
+    $("#pNaziv").value = p.naziv;
+    const i = STANJA.findIndex(([k]) => k === p.stanje);
+    $("#stanje").innerHTML = STANJA.map(([, o], j) => `<span class="${j <= i ? "da" : ""}">${o}</span>`).join("");
+    $("#stanjeOpis").textContent = STANJE_OPIS[p.stanje] || "";
+    izrisiPolja(p);
+    $("#funkcije").innerHTML = FUNKCIJE.map(([k, o, url, op]) => {
+      const ima = p.funkcije.includes(k);
+      return ima
+        ? `<li><span aria-hidden="true">✓</span><span><b>${o}</b><br><span class="mut small">${op}</span></span><a href="${url}">${p.stanje === "pripravljeno" ? "Odpri" : "Primer"}</a></li>`
+        : `<li class="zak"><span aria-hidden="true">🔒</span><span>${o}<br><span class="small">ni v tem naročilu</span></span><a href="narocilo.html?izdelek=paket">Paket</a></li>`;
+    }).join("");
+    osnova = trenutno(); oznaciSpremembo();
+    naloziZgodovino();
+  }
+
+  async function naloziZgodovino() {
+    try { zgod = await NG.zgodovina(izbran.id); } catch { zgod = []; }
+    $("#bRazveljavi").disabled = !zgod.length;
+    $("#zgod").innerHTML = zgod.length ? zgod.slice(0, 10).map((z, i) => `<li><span>${new Date(z.cas).toLocaleString("sl-SI", { dateStyle: "short", timeStyle: "short" })} <span class="mut">· ${esc(z.naziv)}</span></span><button class="povezava small" type="button" data-i="${i}">Obnovi</button></li>`).join("") : '<li class="mut">Ko shranite spremembo, se tu pokaže prejšnja različica.</li>';
+  }
+
+  async function shrani(sprememba, sporocilo) {
+    const b = $("#bShrani"); b.disabled = true;
+    try {
+      izbran = await NG.shraniProjekt(izbran.id, sprememba);
+      projekti = projekti.map((p) => (p.id === izbran.id ? izbran : p));
+      izberiProjekt(izbran);
+      $("#shranjeno").textContent = sporocilo;
+    } catch (e) { $("#shranjeno").textContent = e.message; }
+    finally { b.disabled = false; }
+  }
+
+  // ------------------------------------------------ aktivacija kode
+  async function aktiviraj(koda) {
+    const b = $("#bAkt"); b.disabled = true; obvesti($("#obvKoda"), "");
+    try {
+      const p = await NG.aktivirajKodo(koda);
+      $("#koda").value = "";
+      obvesti($("#obvKoda"), `Koda je aktivirana. Odprt je projekt »${p.naziv}«.`, "ok");
+      await naloziProjekte(p.id);
+    } catch (e) { obvesti($("#obvKoda"), e.message); await naloziProjekte(); }
+    finally { b.disabled = false; }
+  }
+
+  // ------------------------------------------------ dogodki
+  document.querySelectorAll("[data-ponudnik]").forEach((b) => b.addEventListener("click", async () => {
+    obvesti($("#napakaPr"), ""); b.disabled = true;
+    try { await NG.prijavaPonudnik(b.dataset.ponudnik, location.origin + location.pathname); }
+    catch (e) { obvesti($("#napakaPr"), e.message); }
+    finally { b.disabled = false; }
+  }));
+  let prEmail = "";
+  $("#fEmail").addEventListener("submit", async (e) => {
+    e.preventDefault(); obvesti($("#napakaPr"), "");
+    prEmail = $("#prEmail").value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(prEmail)) { obvesti($("#napakaPr"), "Vpišite veljaven e-mail."); return; }
+    const b = $("#bPosljiPr"); b.disabled = true;
+    try { await NG.posljiPrijavnoKodo(prEmail); $("#fEmail").hidden = true; $("#fOtp").hidden = false; $("#otpZa").textContent = `poslana na ${prEmail}`; $("#prOtp").focus(); nabiralnik(); }
+    catch (er) { obvesti($("#napakaPr"), er.message); }
+    finally { b.disabled = false; }
+  });
+  $("#fOtp").addEventListener("submit", async (e) => {
+    e.preventDefault(); obvesti($("#napakaPr"), "");
+    const b = $("#bPotrdi"); b.disabled = true;
+    try { await NG.potrdiPrijavnoKodo(prEmail, $("#prOtp").value); }
+    catch (er) { obvesti($("#napakaPr"), er.message); }
+    finally { b.disabled = false; }
+  });
+  $("#bDrugEmail").addEventListener("click", () => { $("#fOtp").hidden = true; $("#fEmail").hidden = false; $("#prOtp").value = ""; });
+  $("#bOdjava").addEventListener("click", () => NG.odjava());
+  $("#fKoda").addEventListener("submit", (e) => { e.preventDefault(); const k = $("#koda").value.trim(); if (k) aktiviraj(k); else obvesti($("#obvKoda"), "Vpišite kodo iz e-maila."); });
+  $("#projekti").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) izberiProjekt(projekti.find((p) => p.id === b.dataset.id)); });
+  $("#urejevalnik").addEventListener("input", oznaciSpremembo);
+  $("#urejevalnik").addEventListener("change", oznaciSpremembo);
+  $("#urejevalnik").addEventListener("click", (e) => { const b = e.target.closest("#zelje button[data-i]"); if (b) { zelje.splice(Number(b.dataset.i), 1); izrisiZelje(zelje); oznaciSpremembo(); } });
+  $("#urejevalnik").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const naziv = $("#pNaziv").value.trim();
+    if (!naziv) { $("#shranjeno").textContent = "Vpišite ime projekta."; $("#pNaziv").focus(); return; }
+    shrani({ naziv, nastavitve: preberiObrazec() }, "Shranjeno.");
+  });
+  $("#bRazveljavi").addEventListener("click", () => { const z = zgod[0]; if (z) shrani({ naziv: z.naziv, nastavitve: z.nastavitve }, "Zadnja sprememba je razveljavljena."); });
+  $("#zgod").addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b) { const z = zgod[Number(b.dataset.i)]; shrani({ naziv: z.naziv, nastavitve: z.nastavitve }, "Različica je obnovljena."); } });
+  $("#bPonastavi").addEventListener("click", () => NG.ponastavi());
+  addEventListener("beforeunload", (e) => { if (izbran && !$("#app").hidden && trenutno() !== osnova) e.preventDefault(); });
+
+  uporabnik = await NG.uporabnik();
+  await prikazi();
+  await NG.obSpremembi((u) => { const prej = uporabnik && uporabnik.id; uporabnik = u; if ((u && u.id) !== prej) { izbran = null; prikazi(); } });
+})();
+</script>
+</body>
+</html>

@@ -129,3 +129,11 @@ Uporabnik zahteva, da aplikacija model izvozi v formate, ki jih uvozijo programi
 | .ifc (IFC4, IfcWall, IfcSlab, IfcRoof, IfcWindow, IfcDoor, IfcSpace) | ArchiCAD, Revit, Allplan | v pripravi (npr. web-ifc ali IfcOpenShell na strežniku) |
 
 Pravila: izvoz vključi po izbiri teren okolice (60 × 60 m) in opremo; koordinate naj omogočajo umestitev v D96/TM (izhodišče zapisano v BERI.txt). Izvoz je del paketa; na strani je predstavljen v razdelku #izvoz.
+
+## 11. Plačilo, koda in prijava (13. 12. 2026)
+
+- Izdelki: paket 29,99 € (vse funkcije), zasaditev 20 € (parcela + sadovnjak), iskalnik 10 €. Enkratno, ne naročnina. Cene v tabeli `izdelki`.
+- Tok: naročilo → plačilo (simulacija, kasneje Stripe Checkout + webhook) → aktivacijska koda NG-XXXXX-XXXXX na e-mail → prijava (Google, Facebook, e-mail koda) → vnos kode → projekt v lasti uporabnika.
+- Projekt hrani `nastavitve` (parcela, objekt, sadovnjak, iskalnik, želje z glasom) z zgodovino sprememb in razveljavitvijo. `stanje` (prejeto, v pripravi, pripravljeno) ureja izvajalec.
+- Zaledje: Supabase (Postgres z RLS, Auth, Edge Functions). Podrobnosti in nastavitev: `docs/placila-prijava.md`.
+- Odprto: samodejna izdaja računa in davčno potrjevanje (FURS), samodejna priprava podatkov parcele ob oddaji nastavitev.

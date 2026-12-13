@@ -1,0 +1,50 @@
+# Objava zaledja (baza in strežniške funkcije) v Supabase ob spremembi mape supabase/.
+# Deluje šele, ko so nastavljene spremenljivke in skrivnosti (glej docs/placila-prijava.md).
+name: Supabase
+
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/**", ".github/workflows/supabase.yml"]
+  workflow_dispatch:
+
+concurrency: supabase
+
+jobs:
+  objava:
+    runs-on: ubuntu-latest
+    if: ${{ vars.SUPABASE_PROJECT_REF != '' }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJEKT: ${{ vars.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Povezava s projektom
+        run: supabase link --project-ref "$PROJEKT" --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Baza (migracije)
+        run: supabase db push --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Skrivnosti funkcij
+        env:
+          NACIN_PLACILA: ${{ vars.NACIN_PLACILA }}
+          NASLOV_STRANI: ${{ vars.NASLOV_STRANI }}
+          POSILJATELJ: ${{ vars.POSILJATELJ }}
+          DOVOLJENI_IZVORI: ${{ vars.DOVOLJENI_IZVORI }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+        run: |
+          args=()
+          for k in NACIN_PLACILA NASLOV_STRANI POSILJATELJ DOVOLJENI_IZVORI RESEND_API_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET; do
+            if [ -n "${!k}" ]; then args+=("$k=${!k}"); fi
+          done
+          if [ ${#args[@]} -gt 0 ]; then supabase secrets set --project-ref "$PROJEKT" "${args[@]}"; fi
+
+      - name: Strežniške funkcije
+        run: supabase functions deploy --project-ref "$PROJEKT" --use-api

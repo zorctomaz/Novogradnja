@@ -1,0 +1,12 @@
+# Supabase
+.branches
+.temp
+
+# dotenvx
+.env.keys
+.env.local
+.env.*.local
+
+# skrivnosti (lokalne in produkcijske) nikoli v git
+.env
+functions/.env

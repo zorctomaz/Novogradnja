@@ -1,0 +1,218 @@
+// Zaledje strani: plačilo, aktivacijska koda, prijava in projekti.
+// Dva načina z enakim vmesnikom:
+//   - "supabase": pravi strežnik (nastavitve v js/nastavitve.js)
+//   - "demo":     vse v brskalniku (localStorage), za predstavitev toka
+(function () {
+  const N = window.NG_NASTAVITVE || {};
+  const SB_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js";
+
+  const IZDELKI = [
+    { id: "paket", naziv: "Paket: projekt na eni parceli", cena_centi: 2999,
+      funkcije: ["parcela", "opn", "model3d", "izkop", "sadovnjak", "iskalnik", "izvoz", "vodnik", "plosca", "glas"] },
+    { id: "sadovnjak", naziv: "Zasaditev: gozdni sadovnjak", cena_centi: 2000, funkcije: ["parcela", "sadovnjak"] },
+    { id: "iskalnik", naziv: "Iskalnik parcel", cena_centi: 1000, funkcije: ["iskalnik"] },
+  ];
+
+  const evri = (c) => (c / 100).toLocaleString("sl-SI", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+  const normKoda = (k) => { const n = String(k || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); return n.startsWith("NG") ? n : "NG" + n; };
+
+  class Napaka extends Error {}
+
+  // ------------------------------------------------------------------ Supabase
+  function nalozi(src) {
+    return new Promise((ok, ne) => {
+      const s = document.createElement("script");
+      s.src = src; s.onload = ok; s.onerror = () => ne(new Napaka("Povezave s strežnikom ni bilo mogoče vzpostaviti."));
+      document.head.append(s);
+    });
+  }
+
+  function supabaseZaledje() {
+    let sb;
+    const pripravi = (async () => {
+      if (!window.supabase) await nalozi(SB_JS);
+      sb = window.supabase.createClient(N.supabaseUrl, N.supabaseKljuc, {
+        auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true },
+      });
+      return sb;
+    })();
+    const c = async () => sb || pripravi;
+
+    async function funkcija(ime, telo) {
+      const r = await fetch(`${N.supabaseUrl.replace(/\/$/, "")}/functions/v1/${ime}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: N.supabaseKljuc },
+        body: JSON.stringify(telo),
+      }).catch(() => { throw new Napaka("Strežnik se ne odziva. Preverite povezavo in poskusite znova."); });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Napaka(d.napaka || "Prišlo je do napake. Poskusite znova.");
+      return d;
+    }
+    const prevod = (e) => {
+      const m = (e && e.message) || "";
+      if (/token has expired|invalid/i.test(m) && /otp|token/i.test(m)) return "Koda za prijavo ni pravilna ali je potekla.";
+      if (/rate limit|security purposes/i.test(m)) return "Preveč zahtev. Počakajte minuto in poskusite znova.";
+      return m || "Prišlo je do napake.";
+    };
+    const uporabnikIz = (u) => u && { id: u.id, email: u.email, ponudnik: (u.app_metadata && u.app_metadata.provider) || "email" };
+
+    return {
+      nacin: "supabase",
+      evri, IZDELKI,
+      async izdelki() {
+        const { data, error } = await (await c()).from("izdelki").select("id,naziv,cena_centi,funkcije").order("cena_centi", { ascending: false });
+        return error || !data ? IZDELKI : data;
+      },
+      naroci: (o) => funkcija("naroci", { izdelek: o.izdelek, email: o.email, soglasje_pogoji: !!o.pogoji, soglasje_odstop: !!o.odstop }),
+      placajSimulacija: (narocilo) => funkcija("placaj-simulacija", { narocilo }),
+      posljiKodoZnova: (email) => funkcija("poslji-kodo", { email }),
+      async uporabnik() {
+        const { data } = await (await c()).auth.getSession();
+        return uporabnikIz(data.session && data.session.user);
+      },
+      async obSpremembi(cb) {
+        (await c()).auth.onAuthStateChange((_d, s) => setTimeout(() => cb(uporabnikIz(s && s.user)), 0));
+      },
+      async prijavaPonudnik(ponudnik, nazaj) {
+        const { error } = await (await c()).auth.signInWithOAuth({ provider: ponudnik, options: { redirectTo: nazaj } });
+        if (error) throw new Napaka(prevod(error));
+      },
+      async posljiPrijavnoKodo(email) {
+        const { error } = await (await c()).auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+        if (error) throw new Napaka(prevod(error));
+      },
+      async potrdiPrijavnoKodo(email, koda) {
+        const { error } = await (await c()).auth.verifyOtp({ email, token: String(koda).replace(/\D/g, ""), type: "email" });
+        if (error) throw new Napaka(prevod(error));
+      },
+      async odjava() { await (await c()).auth.signOut(); },
+      async aktivirajKodo(koda) {
+        const { data, error } = await (await c()).rpc("aktiviraj_kodo", { koda });
+        if (error) throw new Napaka(prevod(error));
+        if (!data || !data.id) throw new Napaka("Koda ni pravilna, je že porabljena ali je potekla.");
+        return data;
+      },
+      async projekti() {
+        const { data, error } = await (await c()).from("projekti").select("*").order("ustvarjeno", { ascending: false });
+        if (error) throw new Napaka(prevod(error));
+        return data;
+      },
+      async shraniProjekt(id, sprememba) {
+        const { data, error } = await (await c()).from("projekti").update(sprememba).eq("id", id).select().single();
+        if (error) throw new Napaka(prevod(error));
+        return data;
+      },
+      async zgodovina(id) {
+        const { data, error } = await (await c()).from("projekt_spremembe").select("id,naziv,nastavitve,cas")
+          .eq("projekt_id", id).order("id", { ascending: false }).limit(50);
+        if (error) throw new Napaka(prevod(error));
+        return data;
+      },
+    };
+  }
+
+  // ------------------------------------------------------------------ predstavitveni način
+  function demoZaledje() {
+    const K = "ng-demo-v1";
+    const beri = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch { return {}; } };
+    const st = Object.assign({ narocila: [], kode: [], projekti: [], spremembe: [], posta: [], uporabnik: null, prijavneKode: {} }, beri());
+    const shrani = () => localStorage.setItem(K, JSON.stringify(st));
+    const posl = [];
+    const id = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
+    const zakasni = (ms = 350) => new Promise((r) => setTimeout(r, ms));
+    const obvesti = () => posl.forEach((cb) => cb(st.uporabnik));
+    const abc = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+    const novaKoda = () => { const b = crypto.getRandomValues(new Uint8Array(10)); const s = [...b].map((x) => abc[x % abc.length]).join(""); return `NG-${s.slice(0, 5)}-${s.slice(5)}`; };
+    const posta = (za, zadeva, besedilo, koda) => { st.posta.unshift({ id: id(), za, zadeva, besedilo, koda, cas: new Date().toISOString() }); shrani(); };
+    const prijavi = (email, ponudnik) => { st.uporabnik = { id: "demo-" + email.toLowerCase(), email: email.toLowerCase(), ponudnik }; shrani(); obvesti(); };
+
+    return {
+      nacin: "demo",
+      evri, IZDELKI,
+      async izdelki() { return IZDELKI; },
+      async naroci(o) {
+        await zakasni();
+        const izd = IZDELKI.find((i) => i.id === o.izdelek);
+        if (!izd) throw new Napaka("Neznan izdelek.");
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email || "")) throw new Napaka("Vpišite veljaven e-mail.");
+        if (!o.pogoji || !o.odstop) throw new Napaka("Potrebni sta obe soglasji.");
+        const n = { id: id(), email: o.email.toLowerCase(), izdelek: izd.id, znesek_centi: izd.cena_centi, stanje: "odprto" };
+        st.narocila.push(n); shrani();
+        return { narocilo: n.id, znesek_centi: izd.cena_centi, naziv: izd.naziv, simulacija: true };
+      },
+      async placajSimulacija(narocilo) {
+        await zakasni(900);
+        const n = st.narocila.find((x) => x.id === narocilo);
+        if (!n) throw new Napaka("Naročilo ne obstaja.");
+        if (n.stanje === "placano") return { placano: true, poslano: false };
+        n.stanje = "placano";
+        const koda = novaKoda();
+        st.kode.push({ koda: normKoda(koda), narocilo: n.id, porabil: null });
+        const izd = IZDELKI.find((i) => i.id === n.izdelek);
+        posta(n.email, `Vaša koda za projekt: ${koda}`, `Naročili ste: ${izd.naziv} (${evri(n.znesek_centi)}). Prijavite se in vnesite kodo.`, koda);
+        return { placano: true, poslano: true };
+      },
+      async posljiKodoZnova(email) {
+        await zakasni();
+        for (const n of st.narocila.filter((x) => x.email === String(email).toLowerCase() && x.stanje === "placano")) {
+          const k = st.kode.find((x) => x.narocilo === n.id && !x.porabil);
+          if (!k) continue;
+          const koda = novaKoda(); k.koda = normKoda(koda);
+          posta(n.email, `Vaša koda za projekt: ${koda}`, "Nova koda (prejšnja ne velja več).", koda);
+        }
+        return { ok: true, sporocilo: "Če za ta e-mail obstaja plačano naročilo, smo vam poslali novo kodo." };
+      },
+      async uporabnik() { return st.uporabnik; },
+      async obSpremembi(cb) { posl.push(cb); },
+      async prijavaPonudnik(ponudnik) {
+        await zakasni();
+        const zadnji = st.narocila.length ? st.narocila[st.narocila.length - 1].email : "gost@primer.si";
+        prijavi(zadnji, ponudnik);
+      },
+      async posljiPrijavnoKodo(email) {
+        await zakasni();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email || "")) throw new Napaka("Vpišite veljaven e-mail.");
+        const koda = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+        st.prijavneKode[email.toLowerCase()] = koda;
+        posta(email.toLowerCase(), "Koda za prijavo: Od parcele do ključa", "Kodo vpišite na strani za prijavo. Velja eno uro.", koda);
+      },
+      async potrdiPrijavnoKodo(email, koda) {
+        await zakasni();
+        const e = String(email).toLowerCase();
+        if (!st.prijavneKode[e] || st.prijavneKode[e] !== String(koda).replace(/\D/g, "")) throw new Napaka("Koda za prijavo ni pravilna ali je potekla.");
+        delete st.prijavneKode[e];
+        prijavi(e, "email");
+      },
+      async odjava() { st.uporabnik = null; shrani(); obvesti(); },
+      async aktivirajKodo(koda) {
+        await zakasni();
+        if (!st.uporabnik) throw new Napaka("Za aktivacijo kode se prijavite.");
+        const k = st.kode.find((x) => x.koda === normKoda(koda));
+        if (!k || (k.porabil && k.porabil !== st.uporabnik.id)) throw new Napaka("Koda ni pravilna, je že porabljena ali je potekla.");
+        if (k.porabil) return st.projekti.find((p) => p.narocilo_id === k.narocilo);
+        const n = st.narocila.find((x) => x.id === k.narocilo);
+        const izd = IZDELKI.find((i) => i.id === n.izdelek);
+        const p = { id: id(), lastnik: st.uporabnik.id, narocilo_id: n.id, izdelek: izd.id, funkcije: izd.funkcije,
+          naziv: izd.naziv, nastavitve: {}, stanje: "prejeto", ustvarjeno: new Date().toISOString(), spremenjeno: new Date().toISOString() };
+        k.porabil = st.uporabnik.id; st.projekti.push(p); shrani();
+        return p;
+      },
+      async projekti() { return st.uporabnik ? st.projekti.filter((p) => p.lastnik === st.uporabnik.id).slice().reverse() : []; },
+      async shraniProjekt(pid, sprememba) {
+        await zakasni(200);
+        const p = st.projekti.find((x) => x.id === pid && st.uporabnik && x.lastnik === st.uporabnik.id);
+        if (!p) throw new Napaka("Projekt ne obstaja.");
+        st.spremembe.push({ id: st.spremembe.length + 1, projekt_id: p.id, naziv: p.naziv, nastavitve: p.nastavitve, cas: new Date().toISOString() });
+        Object.assign(p, sprememba, { spremenjeno: new Date().toISOString() }); shrani();
+        return p;
+      },
+      async zgodovina(pid) { return st.spremembe.filter((s) => s.projekt_id === pid).slice().reverse().slice(0, 50); },
+      // samo v predstavitvenem načinu: »nabiralnik« namesto pravega e-maila
+      nabiralnik() { return st.posta.slice(0, 20); },
+      ponastavi() { localStorage.removeItem(K); location.reload(); },
+    };
+  }
+
+  window.NG = (N.supabaseUrl && N.supabaseKljuc) ? supabaseZaledje() : demoZaledje();
+  window.NG.Napaka = Napaka;
+})();
