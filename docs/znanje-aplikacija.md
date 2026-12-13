@@ -108,3 +108,9 @@ Oblika lekcije: primerjava iz poklica uporabnika, razlaga, »kaj to pomeni za va
 - Pogoji OPN (Trebnje): vinograd/trajni nasad > 1.000 m², ≤ 60 m², razmerje ≥ 1 : 1,25, dvokapnica 30–45°, sleme vzdolž daljše stranice, K+P+M (kolenčni zid 80 cm) ali K+M, odmik ≥ 2,5 m. Zidanica ni za stalno bivanje.
 - Eko sklad sNES+ (kredit in spodbuda) je za stanovanjske stavbe, za zidanico praviloma ne; smiselna otočna PV in zbiralnik deževnice.
 - Specifična opozorila: dostop strojev po ozki poti, voda v vkopani kleti, izkop iz 3D modela (hMod − hNat) kot vhod za stroškovnik.
+
+## 9. Zahteva: konfiguracija z glasom (13. 12. 2026)
+
+- Brez dolgega vprašalnika in brez pisanja: uporabnik da le številko parcele in kaj želi graditi, vse ostalo doda sproti z glasom (gumb mikrofon na telefonu, tablici, računalniku).
+- Glasovni popravek → razčlenitev v spremembo parametrov modela (mere, lega vrat, kritina, naklon, oprema) → preverba skladnosti z OPN → posodobljen 3D, s kratko povratno informacijo (npr. »tloris 6 × 9 m, OPN še vedno izpolnjen«).
+- Neomejeno število popravkov; zgodovina popravkov z razveljavitvijo.
