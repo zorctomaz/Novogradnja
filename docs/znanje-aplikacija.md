@@ -114,3 +114,18 @@ Oblika lekcije: primerjava iz poklica uporabnika, razlaga, »kaj to pomeni za va
 - Brez dolgega vprašalnika in brez pisanja: uporabnik da le številko parcele in kaj želi graditi, vse ostalo doda sproti z glasom (gumb mikrofon na telefonu, tablici, računalniku).
 - Glasovni popravek → razčlenitev v spremembo parametrov modela (mere, lega vrat, kritina, naklon, oprema) → preverba skladnosti z OPN → posodobljen 3D, s kratko povratno informacijo (npr. »tloris 6 × 9 m, OPN še vedno izpolnjen«).
 - Neomejeno število popravkov; zgodovina popravkov z razveljavitvijo.
+
+## 10. Izvoz v programe za arhitekturo (zahteva)
+
+Uporabnik zahteva, da aplikacija model izvozi v formate, ki jih uvozijo programi za arhitekturo. Model mora biti v merilu 1 : 1, v metrih in z osjo Z navzgor. Vsak element mora biti poimenovana skupina (stene, plošče, streha, okna, vrata, oprema), da ga projektant v svojem programu lahko izbere in ureja.
+
+| Format | Programi | Stanje |
+|---|---|---|
+| .dae (COLLADA) s teksturami | SketchUp, Blender, 3ds Max | deluje v model.html (`window.__zidanicaExport`, zip) |
+| .obj + .mtl | Revit, Rhino, Blender, Lumion | deluje (v istem zipu) |
+| .glb / .gltf | Twinmotion, Enscape, splet, AR | deluje (v istem zipu); sadovnjak ga uporablja kot `zidanica.gltf.json` |
+| .skp | SketchUp | ročno prek povezovalnika Trimble SketchUp; v aplikaciji samodejno |
+| .dxf (tlorisi po etažah, sloji: stene, okna, vrata, prostori, kote, oprema) | AutoCAD, ArchiCAD, BricsCAD | skill autocadDXF; v aplikaciji iz istih podatkov o stenah kot 3D |
+| .ifc (IFC4, IfcWall, IfcSlab, IfcRoof, IfcWindow, IfcDoor, IfcSpace) | ArchiCAD, Revit, Allplan | v pripravi (npr. web-ifc ali IfcOpenShell na strežniku) |
+
+Pravila: izvoz vključi po izbiri teren okolice (60 × 60 m) in opremo; koordinate naj omogočajo umestitev v D96/TM (izhodišče zapisano v BERI.txt). Izvoz je del paketa; na strani je predstavljen v razdelku #izvoz.
