@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Naročilo · Od parcele do ključa</title>
+<meta name="description" content="Naročite paket za projekt na eni parceli, zasaditev ali iskalnik parcel. Po plačilu dobite kodo na e-mail.">
+<meta name="theme-color" content="#1d2124">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 30 30%27%3E%3Cpath d=%27M3 14 15 4l12 10v12H3z%27 fill=%27%23c4512b%27/%3E%3Cpath d=%27M11 26v-8h8v8%27 fill=%27%231d2124%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/aplikacija.css">
+</head>
+<body>
+
+<nav aria-label="Glavni meni"><div class="in">
+  <a class="logo" href="index.html"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 14 15 4l12 10v12H3z" fill="#c4512b"/><path d="M11 26v-8h8v8" fill="#1d2124"/></svg><span>Od parcele do ključa</span></a>
+  <a class="lk" href="podrobnosti.html#paket">Kaj dobim</a>
+  <a class="lk" href="moj.html">Moj projekt</a>
+</div></nav>
+
+<main>
+  <h1>Naročilo</h1>
+  <p class="lead">Po plačilu dobite na e-mail aktivacijsko kodo. S kodo odprete svoj projekt, kjer vpišete parcelo in nastavite objekt.</p>
+  <p id="demoZnak" hidden style="margin-top:12px"><span class="znacka demo">Predstavitveni način: plačilo in e-mail sta simulirana, nič ne odide nikamor</span></p>
+
+  <!-- 1. korak: izbira in podatki -->
+  <form id="korak1" class="grid2" novalidate>
+    <div class="card">
+      <h2>Kaj naročate</h2>
+      <fieldset class="izdelki" id="izdelki"><legend class="mut small">Izberite eno možnost</legend></fieldset>
+
+      <div class="stack" style="margin-top:22px">
+        <label class="f">E-mail
+          <input type="email" id="email" name="email" autocomplete="email" inputmode="email" required placeholder="ime@primer.si">
+          <small>Na ta naslov pošljemo kodo. Z istim naslovom se lahko tudi prijavite.</small>
+        </label>
+        <label class="chk"><input type="checkbox" id="pogoji" required><span>Strinjam se s <a href="pogoji.html" target="_blank">splošnimi pogoji</a> in <a href="pogoji.html#zasebnost" target="_blank">varstvom osebnih podatkov</a>.</span></label>
+        <label class="chk"><input type="checkbox" id="odstop" required><span>Želim, da dostop do digitalne vsebine začne takoj. Seznanjen sem, da s tem izgubim pravico do odstopa od pogodbe v 14 dneh.</span></label>
+      </div>
+    </div>
+
+    <aside class="card">
+      <h2>Povzetek</h2>
+      <div class="povzetek" style="margin-top:14px">
+        <div class="v"><span id="pNaziv">—</span><b id="pCena">—</b></div>
+        <div class="v mut small"><span>DDV ni obračunan na podlagi 1. odstavka 94. člena ZDDV-1.</span></div>
+        <div class="v sk"><span>Skupaj</span><span id="pSkupaj">—</span></div>
+      </div>
+      <p class="mut small" style="margin:10px 0 16px">Enkratno plačilo, ni naročnina.</p>
+      <div id="napaka1" class="obv err" role="alert" hidden></div>
+      <button class="btn p w" type="submit" id="naprej" style="margin-top:12px">Na plačilo</button>
+      <p class="mut small" style="margin-top:12px">Že imate kodo? <a href="moj.html">Prijavite se in jo vnesite</a>.</p>
+    </aside>
+  </form>
+
+  <!-- 2. korak: plačilo (simulirano) -->
+  <section id="korak2" class="grid2" hidden aria-labelledby="h2pl">
+    <div class="card">
+      <h2 id="h2pl">Plačilo s kartico</h2>
+      <p class="obv info" style="margin:12px 0 16px"><b>Simulacija plačila.</b> Kartica se ne bremeni. Ko bo vklopljen Stripe, se tu odpre njegova varna stran za plačilo.</p>
+      <div class="kartica" aria-label="Simulirana kartica">
+        <label class="f">Številka kartice<input type="text" value="4242 4242 4242 4242" readonly></label>
+        <div class="vrsta">
+          <label class="f">Velja do<input type="text" value="12 / 30" readonly></label>
+          <label class="f">CVC<input type="text" value="123" readonly></label>
+        </div>
+      </div>
+      <div id="napaka2" class="obv err" role="alert" hidden style="margin-top:14px"></div>
+      <div class="vrsta" style="margin-top:18px">
+        <button class="btn p" type="button" id="placaj">Plačaj</button>
+        <button class="btn g" type="button" id="nazaj">Nazaj</button>
+      </div>
+    </div>
+    <aside class="card">
+      <h2>Naročilo</h2>
+      <div class="povzetek" style="margin-top:14px">
+        <div class="v"><span id="p2Naziv"></span><b id="p2Cena"></b></div>
+        <div class="v mut small"><span>E-mail</span><span id="p2Email"></span></div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- 3. korak: uspeh -->
+  <section id="korak3" class="card" hidden style="margin-top:26px;max-width:680px" aria-labelledby="h3ok" tabindex="-1">
+    <h2 id="h3ok">Plačilo je uspelo</h2>
+    <p style="margin-top:10px" id="okBesedilo">Aktivacijsko kodo smo poslali na vaš e-mail.</p>
+    <ol class="mut" style="margin:14px 0 18px;padding-left:20px">
+      <li>Odprite e-mail »Vaša koda za projekt«.</li>
+      <li>Kliknite »Odprite svoj projekt« ali spodnji gumb.</li>
+      <li>Prijavite se z Googlom, Facebookom ali e-mailom in vnesite kodo.</li>
+    </ol>
+    <div class="vrsta">
+      <a class="btn p" href="moj.html">Odprite svoj projekt</a>
+      <button class="btn g" type="button" id="znova">E-maila ni? Pošlji kodo znova</button>
+    </div>
+    <label class="f" id="znovaPolje" hidden style="margin-top:14px">E-mail, s katerim ste naročili
+      <input type="email" id="znovaEmail" autocomplete="email" placeholder="ime@primer.si"></label>
+    <div id="obvZnova" class="obv ok" role="status" hidden style="margin-top:14px"></div>
+  </section>
+
+  <!-- samo v predstavitvenem načinu -->
+  <section id="nabiralnik" class="card nabiralnik" hidden aria-labelledby="hNab">
+    <h3 id="hNab">Testni nabiralnik</h3>
+    <p class="mut small">V predstavitvenem načinu e-mail ne odide nikamor, zato ga prikažemo tukaj.</p>
+    <ul id="nabSeznam"></ul>
+  </section>
+</main>
+
+<footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
+
+<script src="js/nastavitve.js"></script>
+<script src="js/zaledje.js"></script>
+<script>
+(async () => {
+  const $ = (s) => document.querySelector(s);
+  const NG = window.NG;
+  const opisi = {
+    paket: "Vse orodja za eno parcelo: preveritev parcele in OPN, 3D zasnova z notranjostjo, izkop, gozdni sadovnjak, iskalnik parcel, izvoz in vodnik.",
+    sadovnjak: "Zasaditev okolice kot gozdni sadovnjak po pasovih, z jarki in živo mejo, na pravem terenu.",
+    iskalnik: "Vpišete občino in lego, iskalnik vrne nepozidane stavbne parcele z naklonom in razdaljo do ceste.",
+  };
+  if (NG.nacin === "demo") { $("#demoZnak").hidden = false; }
+
+  const qs = new URLSearchParams(location.search);
+  const izdelki = await NG.izdelki();
+  const izbran = izdelki.some((i) => i.id === qs.get("izdelek")) ? qs.get("izdelek") : "paket";
+  $("#izdelki").insertAdjacentHTML("beforeend", izdelki.map((i) => `
+    <label class="izdelek"><input type="radio" name="izdelek" value="${i.id}" ${i.id === izbran ? "checked" : ""}>
+      <b>${i.naziv.replace(/^Paket: /, "Paket · ")}${i.id === "paket" ? '<span class="zn">vse v enem</span>' : ""}</b>
+      <span class="c">${NG.evri(i.cena_centi)}</span>
+      <span class="o">${opisi[i.id] || ""}</span></label>`).join(""));
+
+  const trenutni = () => izdelki.find((i) => i.id === (document.querySelector("input[name=izdelek]:checked") || {}).value);
+  const osvezi = () => { const i = trenutni(); $("#pNaziv").textContent = i.naziv; $("#pCena").textContent = NG.evri(i.cena_centi); $("#pSkupaj").textContent = NG.evri(i.cena_centi); };
+  $("#izdelki").addEventListener("change", osvezi); osvezi();
+
+  const pokazi = (k) => { ["#korak1", "#korak2", "#korak3"].forEach((s) => ($(s).hidden = s !== k)); window.scrollTo({ top: 0 }); };
+  const napaka = (el, sp) => { el.textContent = sp; el.hidden = !sp; };
+  const zaseden = (b, da, besedilo) => { b.disabled = da; if (besedilo) b.textContent = besedilo; };
+
+  function nabiralnik() {
+    if (NG.nacin !== "demo") return;
+    const m = NG.nabiralnik();
+    $("#nabiralnik").hidden = !m.length;
+    $("#nabSeznam").innerHTML = m.slice(0, 5).map((x) => `<li><b>${x.zadeva.replace(/</g, "&lt;")}</b><br><span class="mut">Za: ${x.za} · ${new Date(x.cas).toLocaleString("sl-SI")}</span><br>
+      <span class="k">${x.koda}</span> ${x.koda.startsWith("NG-") ? `· <a href="moj.html?koda=${encodeURIComponent(x.koda)}">Odprite svoj projekt</a>` : ""}</li>`).join("");
+  }
+  nabiralnik();
+
+  // povratek s Stripa
+  if (qs.get("placano")) { $("#okBesedilo").textContent = "Plačilo je potrjeno. Aktivacijsko kodo smo poslali na e-mail, ki ste ga vpisali."; pokazi("#korak3"); }
+  if (qs.get("preklicano")) napaka($("#napaka1"), "Plačilo je bilo preklicano. Lahko poskusite znova.");
+
+  let narocilo = null, email = "";
+  $("#korak1").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    napaka($("#napaka1"), "");
+    email = $("#email").value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { napaka($("#napaka1"), "Vpišite veljaven e-mail."); $("#email").focus(); return; }
+    if (!$("#pogoji").checked || !$("#odstop").checked) { napaka($("#napaka1"), "Za nadaljevanje potrdite obe polji pod e-mailom."); return; }
+    const b = $("#naprej"); zaseden(b, true, "Pripravljam …");
+    try {
+      const r = await NG.naroci({ izdelek: trenutni().id, email, pogoji: true, odstop: true });
+      if (r.url) { location.href = r.url; return; }  // Stripe Checkout
+      narocilo = r.narocilo;
+      $("#p2Naziv").textContent = r.naziv; $("#p2Cena").textContent = NG.evri(r.znesek_centi); $("#p2Email").textContent = email;
+      $("#placaj").textContent = `Plačaj ${NG.evri(r.znesek_centi)}`;
+      pokazi("#korak2");
+    } catch (er) { napaka($("#napaka1"), er.message); }
+    finally { zaseden(b, false, "Na plačilo"); }
+  });
+
+  $("#nazaj").addEventListener("click", () => pokazi("#korak1"));
+  $("#placaj").addEventListener("click", async () => {
+    const b = $("#placaj"), t = b.textContent; zaseden(b, true, "Plačujem …"); napaka($("#napaka2"), "");
+    try {
+      await NG.placajSimulacija(narocilo);
+      $("#okBesedilo").innerHTML = `Aktivacijsko kodo smo poslali na <b></b>.`; $("#okBesedilo b").textContent = email;
+      pokazi("#korak3"); $("#korak3").focus(); nabiralnik();
+    } catch (er) { napaka($("#napaka2"), er.message); }
+    finally { zaseden(b, false, t); }
+  });
+
+  $("#znova").addEventListener("click", async () => {
+    const naslov = email || $("#znovaEmail").value.trim();
+    if (!naslov) { $("#znovaPolje").hidden = false; $("#znovaEmail").focus(); return; }
+    const b = $("#znova"); zaseden(b, true);
+    try { const r = await NG.posljiKodoZnova(naslov); $("#obvZnova").textContent = r.sporocilo; $("#obvZnova").hidden = false; nabiralnik(); }
+    catch (er) { $("#obvZnova").textContent = er.message; $("#obvZnova").hidden = false; }
+    finally { zaseden(b, false); }
+  });
+})();
+</script>
+</body>
+</html>
