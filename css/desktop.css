@@ -23,7 +23,7 @@ nav>.in.band{max-width:none;padding-left:max(5vw,calc((100% - 1240px)/2));paddin
 .ctl>button{width:36px;height:36px}
 .ctl>button:hover{border-color:#fff}
 .dots button{cursor:pointer}
-.dots button:hover{background:#8a9096}
+.dots button:not([aria-current=true]):hover{background:#8a9096}
 .bar{border-radius:0 0 0 16px}
 
 /* poudarki, cena, povezave */
@@ -62,3 +62,19 @@ nav>.in.band{max-width:none;padding-left:max(5vw,calc((100% - 1240px)/2));paddin
 /* pomoč pri branju: razdelki z jasnim začetkom */
 .hd h2{max-width:20em}
 @media(max-width:1180px){.hero:has(#m3d) h1{font-size:36px}.hero:has(#m3d) .acts .btn{padding:0 16px;font-size:15px}}
+
+/* vodnik: dolgi seznami zloženi (skript v podrobnosti.html), ključne številke ostanejo odprte */
+#vodnik .vd-g{align-items:start}
+#vodnik .vd-g+.vd-g{margin-top:clamp(28px,3vw,44px)}
+details.df{border:1px solid var(--line);border-radius:16px;background:var(--bg);padding:0}
+details.df>summary{display:flex;align-items:center;min-height:60px;justify-content:space-between;gap:16px;padding:16px 20px;cursor:pointer;list-style:none;font-family:Archivo,sans-serif;font-size:19px}
+details.df>summary::-webkit-details-marker{display:none}
+details.df>summary small{font:500 14px Inter,sans-serif;color:var(--mut);margin-left:auto}
+details.df>summary::after{content:"+";font:600 22px/1 Inter,sans-serif;color:var(--brick);flex:none;margin-left:0}
+details.df[open]>summary::after{content:"−"}
+details.df>summary:hover{color:var(--brick)}
+details.df>:not(summary){margin:0 20px 18px}
+.dash details.df{background:none;border-color:#3a4045;margin-top:18px}
+.dash details.df>summary{color:#fff}
+.dash details.df>summary small{color:#c9cdd1}
+.dash details.df>summary:hover{color:#ffb79c}

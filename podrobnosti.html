@@ -698,7 +698,23 @@ fold([q('#xpg'),q('#xpg+.note')],'Vsi formati',$$('#xpg .ext').map(e=>e.textCont
 fold([q('#sadovnjak .fo-side'),q('#sadovnjak .fo-grid+.note')],'Številke in pasovi po višini','koliko rastlin in kaj raste kje');
 fold([q('#is-more+.note')],'Viri podatkov','kataster, OPN, plastnice');
 fold([q('#paket .pk-sep')],'','v paketu je vse to že vključeno');
+$$('#steps .step>ul').forEach(u=>fold([u],'Kaj vključuje',n5(u.children.length,'postavk','postavke')));
+const pkl=q('#pk'),pkn=matchMedia('(min-width:561px)').matches?6:5;if(pkl&&pkl.children.length>pkn+2){const u=document.createElement('ul');u.className='pk-list';[...pkl.children].slice(pkn).forEach(li=>u.append(li));pkl.after(u);fold([u],`Še ${u.children.length} v paketu`,(pkn==5?'sadovnjak, ':'')+'izkop, izvoz, iskalnik, vodnik in več','pk-more');}
 mq.addEventListener('change',e=>{if(!e.matches)$$('details.mf').forEach(d=>d.open=true);});
+})();
+</script>
+<script>
+/* računalnik: v vodniku zložimo dolge sezname, ključni številki (denar, občina) ostaneta odprti (stil v css/desktop.css) */
+(()=>{const mq=matchMedia('(min-width:901px)');if(!mq.matches)return;
+const $$=s=>[...document.querySelectorAll(s)],n=(k,a,b)=>`${k} ${k>=5||k==0?a:b}`;
+function fold(nodes,title,hint){nodes=nodes.filter(Boolean);if(!nodes.length)return;
+  if(!title){const h=nodes[0].querySelector(':scope>h3');if(h){title=h.textContent;h.remove();}}
+  const d=document.createElement('details'),s=document.createElement('summary'),t=document.createElement('b'),m=document.createElement('small');
+  d.className='df';t.textContent=title;m.textContent=hint;s.append(t,m);d.append(s);nodes[0].before(d);nodes.forEach(x=>d.append(x));}
+const g2=$$('#vodnik .vd-g')[1];
+if(g2){const [a,b]=g2.children;fold([a],'',n($$('#hid li').length,'postavk','postavke'));fold([b],'',n($$('#trap li').length,'pasti','pasti'));}
+const sc=document.querySelector('#vodnik .dash .scroll');if(sc)fold([sc,sc.nextElementSibling],'Odločitve in roki',n($$('#dt tr').length,'odločitev','odločitve'));
+mq.addEventListener('change',e=>{if(!e.matches)$$('details.df').forEach(d=>d.open=true);});
 })();
 </script>
 <script>

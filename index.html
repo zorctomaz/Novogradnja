@@ -164,10 +164,10 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
 <script>
 {
 const S=[
- {f:'M',h:'Vaša parcela',p:'Pravi teren iz državnega LiDAR posnetka, meja parcele in del, kjer je gradnja dovoljena.',a:{bIso:1,bTerr:1,bIn:0,bDig:0,bExp:0},v:'bird'},
  {f:'M',h:'Zasnova, skladna z občino',p:'Zidanica 6 × 8 m na stavbnem delu parcele, z odmiki, višinami in streho po OPN.',a:{bTerr:0,bIn:0,bDig:0,bExp:0,bIso:1},v:'road'},
+ {f:'M',h:'Vaša parcela',p:'Pravi teren iz državnega LiDAR posnetka, meja parcele in del, kjer je gradnja dovoljena.',a:{bIso:1,bTerr:1,bIn:0,bDig:0,bExp:0},v:'bird'},
  {f:'M',h:'Pogled v notranjost',p:'Etaže, prostori in oprema. Pogledate lahko v vsak prostor.',a:{bTerr:0,bDig:0,bExp:0,bIso:0,bIn:1},r:3},
- {f:'M',h:'Izkop in nasip',p:'Iz terena izračunamo, koliko zemlje gre ven in koliko nazaj: ≈ 290 m³ izkopa.',a:{bTerr:0,bIn:0,bExp:0,bIso:1,bDig:1},v:'bird'},
+ {f:'M',h:'Izkop in nasip',p:'Iz terena izračunamo, koliko zemlje gre ven in koliko nazaj: ≈ 290 m³ izkopa.',a:{bTerr:0,bIn:0,bExp:0,bIso:1,bDig:1}},
  {f:'S',h:'Gozdni sadovnjak',p:'Zasaditev okolice po pasovih: drevesa, grmovnice, živa meja in jarki po plastnicah.',v:'mbird'},
  {f:'M',h:'Izvoz za projektanta',p:'Model s terenom z enim klikom prenesete v formatih za SketchUp, AutoCAD, Revit in druge programe.',a:{bTerr:0,bIn:0,bDig:0,bIso:1,bExp:0},v:'bird'}
 ];
@@ -186,6 +186,8 @@ function apply(){
   if(s.a){const order=Object.keys(s.a).sort((a,b)=>s.a[a]-s.a[b]); order.forEach(k=>setBtn(f,k,s.a[k]));}
   if(s.v){const b=q(f,`[data-v=${s.v}]`); b&&b.click();}
   if(s.r!=null){const b=q(f,`#rooms [data-i="${s.r}"]`); b&&b.click();}
+  // v koraku s samim terenom je teren naraven, zato rumeno mejo stavbnega dela rišemo nad njim
+  try{const z=fM.contentWindow.__zone; if(z){const t=!!S[i].a&&S[i].a.bTerr==1; z.material.depthTest=!t; z.renderOrder=t?4:0;}}catch(e){}
   if(i>=3) loadS();
 }
 function go(k){

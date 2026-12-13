@@ -131,3 +131,47 @@ details.mf .note{padding-bottom:0}
   .dt td:nth-child(2){white-space:nowrap!important}
   .dt td:nth-child(3){grid-column:1/-1;color:#c9cdd1;font-size:13.5px}
 }
+
+/* =========================================================
+   2. krog (pregled telefona)
+   ========================================================= */
+
+/* logotip: na najožjih zaslonih v dveh uravnoteženih vrsticah (Od parcele / do ključa) */
+.logo{text-wrap:balance}
+@media (max-width:380px){nav:has(.lk) .logo{font-size:15px;line-height:1.05}}
+
+/* povezava nazaj na prvi nivo: majhna, brez podčrtave, dovolj velika za prst */
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-10px 0 4px;color:#ffb79c;font-weight:600;font-size:15px;text-decoration:none}
+.back:active{color:#fff}
+
+/* podrobnosti: naslov enako velik kot na prvem nivoju */
+.hero:has(.kf) h1{font-size:clamp(28px,7.6vw,46px)}
+
+/* postopek: ikona ob naslovu, rezultat koraka viden takoj, seznam zložen */
+.step{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:12px 14px;padding:16px 18px}
+.step .ic{width:44px;height:44px;border-radius:12px}
+.step .ic svg{width:24px;height:24px}
+.step h3{font-size:20px}
+.step .get{grid-column:1/-1;order:1;margin:0;padding-top:12px}
+.step>details.mf{grid-column:1/-1;order:2;margin:0;background:var(--bg);padding:0 14px}
+.step>details.mf>summary{min-height:46px;font-size:15.5px;padding-block:6px}
+.step>details.mf[open]{padding-bottom:12px}
+.step details.mf ul{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
+.steps{gap:12px}
+.flow{gap:6px 8px;font-size:13px;margin-top:16px}
+.flow i{min-width:12px}
+
+/* paket: kratek seznam v eni kartici, ostalo zloženo */
+.pk-list{gap:8px}
+.pk-list li{padding:10px 12px;gap:10px}
+.pk-list small{font-size:13.5px;line-height:1.4}
+@media (max-width:560px){
+  .pk-list{gap:0;background:rgba(255,255,255,.12);border-radius:14px;padding:2px 14px}
+  .pk-list li{background:none;border-radius:0;padding:11px 0;border-top:1px solid rgba(255,255,255,.2)}
+  .pk-list li:first-child{border-top:0}
+  details.pk-more .pk-list{background:none;padding:0}
+}
+details.pk-more{margin-top:10px}
+details.pk-more .pk-list{margin-top:2px}
+.pk .in{gap:20px}
+details.pk-more,.pk details.mf{margin-top:0}
