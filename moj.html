@@ -11,6 +11,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/aplikacija.css">
+<style>
+  .opn-ocena{display:inline-block;font:600 14px Inter,sans-serif;border-radius:999px;padding:4px 12px;margin:14px 0 8px}
+  .opn-ocena.ok{background:light-dark(#e3f3ea,#183526);color:var(--ok)}
+  .opn-ocena.krsi{background:light-dark(#fbe6e4,#3a1c1a);color:var(--err)}
+  .opn-ocena.preveri{background:light-dark(#fff3d6,#3a3016);color:light-dark(#7a5200,#f0c060)}
+  .opn-tab{width:100%;border-collapse:collapse;margin-top:12px;font-size:14.5px}
+  .opn-tab th,.opn-tab td{text-align:left;vertical-align:top;padding:9px 8px;border-bottom:1px solid var(--line)}
+  .opn-tab th{font-weight:600;color:var(--mut);font-size:13px}
+  .opn-tab td.o{white-space:nowrap;font-size:16px}
+  .opn-tab .cl{color:var(--mut);font-size:13px;display:block;margin-top:2px}
+  .opn-viri{margin:8px 0 0;padding-left:20px;font-size:14px}
+  .opn-opozorilo{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--soft);font-size:14px}
+  @media(max-width:640px){.opn-tab thead{display:none}.opn-tab tr{display:grid;grid-template-columns:1fr auto;padding:8px 0;border-bottom:1px solid var(--line)}.opn-tab td{border:0;padding:3px 4px}.opn-tab td.p{grid-column:1/-1;font-weight:600}.opn-tab td.z{grid-column:1/-1}}
+</style>
 </head>
 <body>
 
@@ -108,6 +122,20 @@
         </section>
       </div>
     </div>
+
+    <!-- ===================== pogoji OPN (faza 2) ===================== -->
+    <section class="card" id="kartOpn" hidden aria-labelledby="hOpn" style="margin-top:20px">
+      <div class="glava" style="margin-bottom:0">
+        <div>
+          <h2 id="hOpn">Pogoji OPN za parcelo</h2>
+          <p class="mut small" style="margin-top:6px">Iz občinskega prostorskega načrta poiščemo, kaj je na vaši parceli dovoljeno, in primerjamo z vašim objektom. Uporabimo shranjeno parcelo in objekt.</p>
+        </div>
+        <button class="btn p" type="button" id="bOpn">Preveri pogoje OPN</button>
+      </div>
+      <p id="opnStanje" class="mut small" role="status" style="margin-top:10px"></p>
+      <div id="opnNapaka" class="obv err" role="alert" hidden></div>
+      <div id="opnRezultat"></div>
+    </section>
 
     <section id="brezProjekta" class="card" hidden style="margin-top:20px">
       <h2>Še nimate projekta</h2>
@@ -311,7 +339,7 @@
 
   function izberiProjekt(p) {
     izbran = p;
-    $("#urejevalnik").hidden = !p; $("#kartFunkcije").hidden = !p; $("#kartZgod").hidden = !p;
+    $("#urejevalnik").hidden = !p; $("#kartFunkcije").hidden = !p; $("#kartZgod").hidden = !p; $("#kartOpn").hidden = !p;
     document.querySelectorAll("#projekti button").forEach((b) => b.setAttribute("aria-pressed", String(!!p && b.dataset.id === p.id)));
     if (!p) return;
     $("#pNaziv").value = p.naziv;
@@ -325,8 +353,55 @@
         ? `<li><span aria-hidden="true">✓</span><span><b>${o}</b><br><span class="mut small">${op}</span></span><a href="${url}">${p.stanje === "pripravljeno" ? "Odpri" : "Primer"}</a></li>`
         : `<li class="zak"><span aria-hidden="true">🔒</span><span>${o}<br><span class="small">ni v tem naročilu</span></span><a href="narocilo.html?izdelek=paket">Paket</a></li>`;
     }).join("");
+    $("#kartOpn").hidden = !p.funkcije.includes("opn");
+    obvesti($("#opnNapaka"), ""); $("#opnStanje").textContent = "";
+    try { izrisiOpn(JSON.parse(sessionStorage.getItem("ng-opn-" + p.id) || "null")); } catch { izrisiOpn(null); }
     osnova = trenutno(); oznaciSpremembo();
     naloziZgodovino();
+  }
+
+  // ------------------------------------------------ pogoji OPN
+  const OCENA = { ok: ["✅", "skladno"], krsi: ["❌", "krši pogoj"], preveri: ["⚠️", "preveri"] };
+  const SKUPNO = { "skladno": "ok", "skladno s pridržki": "preveri", "ni skladno": "krsi" };
+  const varenUrl = (u) => /^https:\/\/[^\s"'<>]+$/.test(u || "") ? u : "";
+  function izrisiOpn(r) {
+    if (!r) { $("#opnRezultat").innerHTML = ""; return; }
+    const p = r.parcela, sk = r.skladnost, pg = r.pogoji;
+    const deli = p.deli.map((d) => `${esc(d.raba_podrobna)} (${esc(d.opis)}) ${Math.round(d.povrsina_m2).toLocaleString("sl-SI")} m² v EUP ${esc(d.eup)}${d.oppn ? ", OPPN" : ""}`).join("; ");
+    const vrst = sk.vrstice.map((v) => {
+      const [ik, ib] = OCENA[v.ocena] || OCENA.preveri;
+      const vir = varenUrl(v.url) ? `<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.clen)}</a>` : esc(v.clen);
+      return `<tr><td class="p">${esc(v.oznaka)}</td><td>${esc(v.objekt)}</td><td class="z">${esc(v.zahteva)}${v.clen ? `<span class="cl">${vir}${v.velja_za ? " · " + esc(v.velja_za) : ""}</span>` : ""}${v.opomba ? `<span class="cl">${esc(v.opomba)}</span>` : ""}</td><td class="o" title="${ib}">${ik} <span class="small mut">${ib}</span></td></tr>`;
+    }).join("");
+    const viri = r.viri.map((v) => `<li>${varenUrl(v.url) ? `<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.naslov)}</a>` : esc(v.naslov)}${v.datum ? ` <span class="mut">(velja od ${esc(new Date(v.datum).toLocaleDateString("sl-SI"))})</span>` : ""}</li>`).join("");
+    const posebni = (pg.posebni_pogoji_parcele || []).map((x) => `<li>${esc(x)}</li>`).join("");
+    const cena = r.stroski && !r.stroski.primer && !r.stroski.pogoji_iz_predpomnilnika && r.stroski.skupaj_usd ? ` · branje odloka ${r.stroski.skupaj_usd.toFixed(2)} USD` : "";
+    $("#opnRezultat").innerHTML = `
+      ${r.stroski && r.stroski.primer ? '<p class="small"><span class="znacka demo">Primer: parcela 861, k. o. 1432 Korita (Trebnje)</span></p>' : ""}
+      <span class="opn-ocena ${SKUPNO[sk.skupna_ocena] || "preveri"}">${esc(sk.skupna_ocena[0].toUpperCase() + sk.skupna_ocena.slice(1))}</span>
+      <p>${esc(pg.povzetek)}</p>
+      <p class="mut small" style="margin-top:8px">Parcela ${esc(p.st)}, k. o. ${esc(p.ko)}, Občina ${esc(p.obcina)}, ${Math.round(p.povrsina_m2).toLocaleString("sl-SI")} m². Namenska raba: ${deli}.${pg.tip_naselja_ali_enota ? ` Ureditvena enota: ${esc(pg.tip_naselja_ali_enota)}.` : ""}</p>
+      <table class="opn-tab"><thead><tr><th>Parameter</th><th>Objekt</th><th>OPN (člen)</th><th>Ocena</th></tr></thead><tbody>${vrst}</tbody></table>
+      ${posebni ? `<h3 style="margin-top:18px;font-size:17px">Kaj morate še zagotoviti</h3><ul class="opn-viri">${posebni}</ul>` : ""}
+      <h3 style="margin-top:18px;font-size:17px">Viri</h3><ol class="opn-viri">${viri}</ol>
+      <div class="opn-opozorilo">${esc(r.opozorilo)} <b>${esc(r.priporocilo)}</b><span class="mut small">${cena}</span></div>`;
+  }
+  async function preveriOpn() {
+    const n = izbran.nastavitve || {};
+    const par = n.parcela || {}, obj = n.objekt || {};
+    obvesti($("#opnNapaka"), "");
+    if (NG.nacin !== "demo" && (!par.ko || !par.st)) { obvesti($("#opnNapaka"), "Najprej vpišite in shranite katastrsko občino in številko parcele."); return; }
+    const b = $("#bOpn"); b.disabled = true;
+    const st = (s) => { $("#opnStanje").textContent = { cakajoce: "V vrsti za obdelavo …", v_teku: "Iščem namensko rabo, odlok in pogoje … (do ene minute)" }[s] || ""; };
+    st("cakajoce");
+    try {
+      const vhod = { ko: String(par.ko || ""), st: String(par.st || ""), objekt: Object.fromEntries(Object.entries({ vrsta: obj.vrsta || "enodružinska hiša", dolzina: obj.dolzina, sirina: obj.sirina, etaze: obj.etaze, naklon: obj.naklon, streha: obj.streha, kritina: obj.kritina, sleme: obj.sleme }).filter(([, v]) => v !== undefined && v !== "")) };
+      const r = await NG.opravilo(izbran.id, "opn", vhod, st);
+      sessionStorage.setItem("ng-opn-" + izbran.id, JSON.stringify(r));
+      izrisiOpn(r);
+      $("#opnStanje").textContent = `Preverjeno ${new Date().toLocaleString("sl-SI", { dateStyle: "short", timeStyle: "short" })}.`;
+    } catch (e) { $("#opnStanje").textContent = ""; obvesti($("#opnNapaka"), e.message); }
+    finally { b.disabled = false; }
   }
 
   async function naloziZgodovino() {
@@ -398,6 +473,7 @@
   $("#bRazveljavi").addEventListener("click", () => { const z = zgod[0]; if (z) shrani({ naziv: z.naziv, nastavitve: z.nastavitve }, "Zadnja sprememba je razveljavljena."); });
   $("#zgod").addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b) { const z = zgod[Number(b.dataset.i)]; shrani({ naziv: z.naziv, nastavitve: z.nastavitve }, "Različica je obnovljena."); } });
   $("#bPonastavi").addEventListener("click", () => NG.ponastavi());
+  $("#bOpn").addEventListener("click", preveriOpn);
   addEventListener("beforeunload", (e) => { if (izbran && !$("#app").hidden && trenutno() !== osnova) e.preventDefault(); });
 
   uporabnik = await NG.uporabnik();

@@ -102,6 +102,30 @@
         if (error) throw new Napaka(prevod(error));
         return data;
       },
+      // opravilo na strežniku za obdelavo parcel (npr. "opn"); počaka na rezultat
+      async opravilo(projektId, vrsta, vhod, obNapredku) {
+        const url = (N.streznikUrl || "").replace(/\/$/, "");
+        if (!url) throw new Napaka("Strežnik za obdelavo še ni povezan. Poskusite kasneje.");
+        const { data } = await (await c()).auth.getSession();
+        const zeton = data.session && data.session.access_token;
+        if (!zeton) throw new Napaka("Prijava je potekla. Prijavite se znova.");
+        const klic = async (pot, moznosti = {}) => {
+          const r = await fetch(url + pot, { ...moznosti, headers: { "Content-Type": "application/json", Authorization: `Bearer ${zeton}` } })
+            .catch(() => { throw new Napaka("Strežnik se ne odziva. Poskusite znova."); });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Napaka(d.napaka || "Prišlo je do napake na strežniku.");
+          return d;
+        };
+        const { id } = await klic("/opravila", { method: "POST", body: JSON.stringify({ projekt_id: projektId, vrsta, vhod }) });
+        for (let i = 0; i < 200; i++) {
+          await new Promise((ok) => setTimeout(ok, i < 10 ? 2000 : 4000));
+          const o = await klic(`/opravila/${id}`);
+          if (obNapredku) obNapredku(o.stanje);
+          if (o.stanje === "koncano") return o.rezultat;
+          if (o.stanje === "napaka") throw new Napaka(o.napaka || "Obdelava ni uspela.");
+        }
+        throw new Napaka("Obdelava traja predolgo. Poskusite znova kasneje.");
+      },
       async zgodovina(id) {
         const { data, error } = await (await c()).from("projekt_spremembe").select("id,naziv,nastavitve,cas")
           .eq("projekt_id", id).order("id", { ascending: false }).limit(50);
@@ -209,6 +233,14 @@
       async zgodovina(pid) { return st.spremembe.filter((s) => s.projekt_id === pid).slice().reverse().slice(0, 50); },
       // samo v predstavitvenem načinu: »nabiralnik« namesto pravega e-maila
       nabiralnik() { return st.posta.slice(0, 20); },
+      // predstavitveni način: vrne primer za parcelo 861 k. o. 1432 Korita (Trebnje)
+      async opravilo(_projektId, vrsta, _vhod, obNapredku) {
+        if (vrsta !== "opn") throw new Napaka("V predstavitvenem načinu je na voljo le primer pogojev OPN.");
+        if (obNapredku) obNapredku("v_teku");
+        if (!window.NG_PRIMER_OPN) await nalozi("js/primer-opn.js");
+        await new Promise((ok) => setTimeout(ok, 1200));
+        return window.NG_PRIMER_OPN;
+      },
       ponastavi() { localStorage.removeItem(K); location.reload(); },
     };
   }

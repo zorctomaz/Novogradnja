@@ -9,4 +9,6 @@
 window.NG_NASTAVITVE = {
   supabaseUrl: "",
   supabaseKljuc: "",
+  // naslov strežnika za obdelavo parcel (Cloud Run), npr. https://obdelava-parcel-….run.app
+  streznikUrl: "",
 };

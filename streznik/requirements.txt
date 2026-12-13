@@ -5,3 +5,7 @@ pydantic==2.14.4
 PyJWT[crypto]==2.15.1
 numpy==2.5.5
 scipy==1.18.1
+anthropic==2.20.0
+shapely==2.2.0
+pypdf==7.3.1
+beautifulsoup4==4.15.0
