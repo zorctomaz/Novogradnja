@@ -100,3 +100,11 @@ E Notranja dela: 26 tla · 27 stene, akustika · 28 stopnice, vrata, kuhinja · 
 F Pogodba in izvedba: 30 pogodba · 31 organizacija gradbišča · 32 nadzor in prevzem. G: 33 vselitev.
 
 Oblika lekcije: primerjava iz poklica uporabnika, razlaga, »kaj to pomeni za vašo parcelo«, pasti, vprašanja po naslovnikih, odločitve z roki, kratek test, mini slovarček, viri z datumom. Zneski označeni z [ocena], nepreverjeno z ⚠️.
+
+## 8. Prilagoditev za zidanico (vodnik na strani, 13. 12. 2026)
+
+- Etape krajše (≈ 1–1,5 leta): lokacijska informacija → IZ/DGD → GD → izvajalec izkopa in prijava → izkop, zidana klet, lesena etaža → PID, kataster.
+- Groba ocena (zidana klet + lesena etaža ≈ 77 m² neto, naklon 45 %): ≈ 150–300 k€, srednje ≈ 220 k€; skupine: objekt 125, izkop/oporni zidovi/drenaža 25, projekti in nadzor 11, elektrika/voda/odpadne vode 10, oprema kleti 10, dostop in okolica 10, komunalni prispevek 3, rezerva 15 %. Ni ponudba.
+- Pogoji OPN (Trebnje): vinograd/trajni nasad > 1.000 m², ≤ 60 m², razmerje ≥ 1 : 1,25, dvokapnica 30–45°, sleme vzdolž daljše stranice, K+P+M (kolenčni zid 80 cm) ali K+M, odmik ≥ 2,5 m. Zidanica ni za stalno bivanje.
+- Eko sklad sNES+ (kredit in spodbuda) je za stanovanjske stavbe, za zidanico praviloma ne; smiselna otočna PV in zbiralnik deževnice.
+- Specifična opozorila: dostop strojev po ozki poti, voda v vkopani kleti, izkop iz 3D modela (hMod − hNat) kot vhod za stroškovnik.
