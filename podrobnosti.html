@@ -322,6 +322,7 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
 
 <header class="hero band" id="top"><div class="in">
   <div>
+    <a class="back" href="index.html">‹ Nazaj na 3D ogled</a>
     <h1>Gradnja, preverjena še pred prvim izkopom</h1>
     <p class="lead">Iz številke parcele pripravimo dejanski teren, pregled prostorskih omejitev in idejno zasnovo hiše ali zidanice, ki si jo ogledate v 3D, prostor za prostorom. Brez vprašalnikov in brez pisanja: želje in popravke preprosto poveste.</p>
     <div class="acts">
@@ -676,6 +677,37 @@ const xp=[['.dae','COLLADA','Model s teksturami, ki ga SketchUp uvozi neposredno
 ['.ifc','IFC (BIM)','Odprt BIM format z elementi stavbe (stene, plošče, streha, okna).',['ArchiCAD','Revit','Allplan'],'v pripravi']];
 document.getElementById('xpg').innerHTML=xp.map(([e,n,d,pr,st])=>`<div class="xp-c"><span class="ext">${e}</span><b>${n}</b><p>${d}</p><span class="ok${st=='v modelu že danes'?'':' w'}">${st=='v modelu že danes'?'✓ ':''}${st}</span><div class="pr">${pr.map(x=>`<span>${x}</span>`).join('')}</div></div>`).join('');
 }
+</script>
+<script>
+/* telefon in tablica: daljše bloke zložimo, vsebina ostane dosegljiva (stil v css/mobile.css) */
+(()=>{const mq=matchMedia('(max-width:900px)');if(!mq.matches)return;
+const $$=(s,r=document)=>[...r.querySelectorAll(s)],q=s=>document.querySelector(s);
+const n5=(n,a,b)=>`${n} ${n>=5||n==0?a:b}`;
+function fold(nodes,title,hint,cls){nodes=nodes.filter(Boolean);if(!nodes.length)return;
+  if(!title){const h=nodes[0].querySelector(':scope>h3');if(h){h.classList.add('mf-h');title=h.textContent;}}
+  const d=document.createElement('details'),s=document.createElement('summary'),t=document.createElement('span');
+  d.className='mf'+(cls?' '+cls:'');t.textContent=title;if(hint){const m=document.createElement('small');m.textContent=hint;t.append(m);}
+  s.append(t);d.append(s);nodes[0].before(d);nodes.forEach(n=>d.append(n));}
+const [g1,g2]=$$('#vodnik .vd-g'),[c1,c2]=g1?g1.children:[];
+fold([c1],'',(c1&&c1.querySelector('.vd-big b')||{}).textContent+' groba ocena');
+fold([c2],'','velikost, razmerje, streha, odmik');
+if(g2){const [a,b]=g2.children;fold([a],'',n5($$('#hid li').length,'postavk','postavke'));fold([b],'',n5($$('#trap li').length,'pasti','pasti'));}
+const sc=q('.dash .scroll');if(sc)fold([sc,sc.nextElementSibling],'Odločitve in roki',n5($$('#dt tr').length,'odločitev','odločitve'));
+const opn=$$('#primer .card')[1];fold([opn],'','pogoj, dovoljeno in zasnova');
+fold([q('#xpg'),q('#xpg+.note')],'Vsi formati',$$('#xpg .ext').map(e=>e.textContent).join(' '));
+fold([q('#sadovnjak .fo-side'),q('#sadovnjak .fo-grid+.note')],'Številke in pasovi po višini','koliko rastlin in kaj raste kje');
+fold([q('#is-more+.note')],'Viri podatkov','kataster, OPN, plastnice');
+fold([q('#paket .pk-sep')],'','v paketu je vse to že vključeno');
+mq.addEventListener('change',e=>{if(!e.matches)$$('details.mf').forEach(d=>d.open=true);});
+})();
+</script>
+<script>
+/* meni: poudari razdelek, ki je trenutno na zaslonu */
+(()=>{const L=[...document.querySelectorAll('#mnav a[href^="#"]')],S=L.map(a=>document.querySelector(a.getAttribute('href'))).filter(Boolean);if(!S.length||!('IntersectionObserver' in window))return;
+const vis=new Set();
+const io=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?vis.add(e.target):vis.delete(e.target));const cur=[...S].reverse().find(s=>vis.has(s));L.forEach(a=>a.setAttribute('aria-current',!!cur&&a.getAttribute('href')=='#'+cur.id));},{rootMargin:'-80px 0px -55% 0px'});
+S.forEach(s=>io.observe(s));
+})();
 </script>
 </body>
 </html>

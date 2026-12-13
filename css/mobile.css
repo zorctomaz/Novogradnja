@@ -1,1 +1,133 @@
 /* Pogled na telefonih in tablicah (širina <= 900 px). Ureja agent za mobilne naprave. Velja za index.html in podrobnosti.html. */
+
+/* ---------- skupno ---------- */
+.band{padding-block:clamp(28px,6vw,52px)}
+h2{font-size:clamp(25px,5.6vw,34px)}
+.btn{min-height:46px}
+
+/* =========================================================
+   PRVI NIVO (index.html)
+   ========================================================= */
+
+/* meni: logotip, Podrobnosti, Začnite v eni vrstici */
+nav .in:has(.lk){gap:8px 14px;min-height:56px}
+nav:has(.lk) .logo{font-size:16px;gap:8px;line-height:1.15;min-height:44px}
+nav:has(.lk) .logo svg{width:26px;height:26px;flex:none}
+nav .lk{display:inline-flex;align-items:center;min-height:44px;font-size:15px}
+nav:has(.lk) .btn{min-height:44px;padding:0 16px;font-size:15px;flex:none}
+nav .lk{flex:none}
+nav:has(.lk) .logo{flex:1 1 auto}
+@media (max-width:400px){nav .in:has(.lk){gap:8px 10px}nav:has(.lk) .logo{font-size:14.5px}nav .lk{font-size:14px}nav:has(.lk) .btn{padding:0 14px;font-size:14px}}
+
+/* naslov: kratek in kompakten, da je ogled takoj viden */
+.hero:has(.tour){padding-top:18px;padding-bottom:20px}
+.hero:has(.tour) .top{margin-bottom:14px}
+.hero:has(.tour) h1{font-size:clamp(27px,7.4vw,46px);max-width:none}
+.hero:has(.tour) .lead{font-size:15.5px;line-height:1.45;margin-top:8px}
+
+/* en poziv je že v meniju in pri ceni: na telefonu ga v naslovu ne ponavljamo */
+.hero .hcta{display:none}
+
+/* voden 3D ogled: pokončen 3D zgoraj, napis pod njim (ne prekrije zidanice) */
+.tour{--h3d:clamp(300px,50svh,600px);aspect-ratio:auto;padding-top:var(--h3d);border-radius:18px;background:#1d2124}
+.tour iframe{bottom:auto;height:var(--h3d)}
+.tour .ld{bottom:auto;height:var(--h3d);background:#d3e2ea}
+.cap{position:relative;left:auto;bottom:auto;width:auto;border-radius:0;background:#1d2124;padding:12px 14px 14px;backdrop-filter:none;-webkit-backdrop-filter:none}
+.cap .n{font-size:12.5px}
+.cap h3{font-size:19px;margin-top:2px}
+.cap p{font-size:14.5px;line-height:1.45;margin-top:4px;min-height:2.9em}
+.ctl{margin-top:10px;gap:8px}
+.ctl button{width:44px;height:44px;font-size:18px}
+.dots{gap:0}
+.dots button{width:24px;height:44px;padding:17px 7px;background-clip:content-box;border-radius:999px;cursor:pointer}
+.dots button[aria-current=true]{width:38px;border-radius:999px;background-clip:content-box}
+#pb{height:4px}
+
+/* trije poudarki: vrstice z ikono levo */
+@media (max-width:600px){
+  .pts{grid-template-columns:minmax(0,1fr);gap:16px}
+  .pt{grid-template-columns:44px minmax(0,1fr);column-gap:14px;row-gap:2px}
+  .pt i{grid-row:span 2;width:44px;height:44px;border-radius:12px}
+  .pt h3{font-size:18px;align-self:end}
+  .pt p{font-size:15px;line-height:1.45}
+}
+@media (min-width:601px){
+  .pt h3{font-size:19px}
+  .pt p{font-size:15.5px}
+}
+
+/* cena */
+.price:has(.v){gap:14px 24px;border-radius:18px}
+.price .v{font-size:clamp(40px,10vw,52px)}
+.price .v small{display:block;margin:8px 0 0;font-size:15px}
+.price .acts{width:100%}
+@media (max-width:600px){.price .acts .btn{flex:1 1 140px}}
+
+/* ploščice s povezavami: dve v vrsti, kratke */
+@media (max-width:600px){
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .tiles a{padding:12px 14px;border-radius:14px;min-height:44px}
+  .tiles b{font-size:15.5px;line-height:1.25}
+  .tiles span{font-size:13px;line-height:1.35}
+  .tiles a:last-child:nth-child(odd){grid-column:1/-1}
+}
+@media (max-width:379px){.dots{display:none}}
+
+/* =========================================================
+   DRUGI NIVO (podrobnosti.html)
+   ========================================================= */
+h3{line-height:1.2}
+.hd{margin-bottom:20px}
+.hd p{font-size:15.5px}
+.hero:has(.kf) p.lead{font-size:16px;margin:12px 0 20px}
+.kf{margin-top:22px;padding-top:14px}
+.frame{height:62svh;min-height:380px}
+.fo-frame{height:62svh;min-height:380px;max-height:620px}
+.step{padding:20px;gap:10px}
+.step ul{font-size:15px}
+.vo-l p{font-size:16px}
+.vo-r{border-radius:18px}
+.bub p{font-size:15px}
+.mic{width:64px;height:64px}
+.mic svg{width:34px;height:34px}
+.rc p{font-size:15.5px}
+.track{height:30px}
+.card{padding:18px}
+table{font-size:14.5px}
+th,td{padding:10px 6px}
+.xp-g{margin-top:16px}
+.is-l{grid-template-columns:minmax(0,1fr)}
+.pk-list li{padding:12px 14px}
+.chk li{padding:14px}
+
+/* zložljivi deli (ustvari jih skripta na podrobnosti.html samo na telefonu/tablici) */
+details.mf{background:var(--soft);border-radius:14px;padding:0 16px;margin-top:12px}
+details.mf>summary{min-height:52px;font:700 17px/1.25 Archivo,Inter,sans-serif;padding-block:10px}
+details.mf>summary small{display:block;font:500 13px Inter,sans-serif;color:var(--mut);margin-top:2px}
+details.mf>summary>span{display:block}
+details.mf[open]{padding-bottom:16px}
+details.mf .mf-h{display:none}
+details.mf>.card,details.mf .vd-c{background:none;padding:0;border-radius:0}
+details.mf p{padding-bottom:0}
+details.mf .note{padding-bottom:0}
+.dash details.mf,details.mf.dk-f{background:#272c30;color:#fff}
+.dash details.mf>summary small{color:#aeb3b8}
+.pk details.mf{background:rgba(255,255,255,.12);color:#fff}
+.pk details.mf>summary::after{color:#fff}
+.pk details.mf>summary small{color:#ffe0d4}
+.vd-g{gap:0;margin-top:8px}
+.vd-g>details.mf{margin-top:12px}
+.dash{padding:18px}
+.dash-g{margin:14px 0 0}
+.dk b{font-size:28px}
+
+/* tabela odločitev: na telefonu kot kartice, brez vodoravnega drsenja */
+@media (max-width:600px){
+  .dt thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .dt,.dt tbody{display:block}
+  .dt tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid #3a3f44}
+  .dt td{border:0;padding:0!important}
+  .dt td:nth-child(1){font-weight:600;color:#fff}
+  .dt td:nth-child(2){white-space:nowrap!important}
+  .dt td:nth-child(3){grid-column:1/-1;color:#c9cdd1;font-size:13.5px}
+}

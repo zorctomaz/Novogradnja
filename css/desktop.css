@@ -1,1 +1,64 @@
 /* Pogled na računalnikih (širina > 900 px). Ureja agent za namizje. Velja za index.html in podrobnosti.html. */
+
+/* skupno: vsebina menija poravnana z vsebino strani (brez dvojnega odmika) */
+nav>.in.band{max-width:none;padding-left:max(5vw,calc((100% - 1240px)/2));padding-right:max(5vw,calc((100% - 1240px)/2))}
+
+/* ============ PRVI NIVO (index.html) ============ */
+/* naslov, en poziv in voden ogled v enem pogledu */
+.hero:has(#tour){display:flex;flex-direction:column;height:calc(100vh - 64px);height:calc(100svh - 64px);min-height:600px;max-height:1040px;padding-top:clamp(20px,2.4vw,36px);padding-bottom:clamp(16px,1.8vw,28px)}
+.hero:has(#tour)>.in{flex:1 1 auto;display:flex;flex-direction:column;width:100%;min-height:0}
+.hero:has(#tour) .top{flex-wrap:nowrap;align-items:flex-end;margin-bottom:clamp(14px,1.6vw,22px)}
+.hero:has(#tour) h1{font-size:clamp(34px,3.5vw,54px);max-width:14em}
+.hero:has(#tour) .lead{margin-top:10px}
+.hcta{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:none;padding-bottom:4px}
+.hcta .btn{min-height:54px;padding:0 28px;font-size:17px}
+.hcta span{color:var(--mut);font-size:14px}
+.tour{flex:1 1 auto;aspect-ratio:auto;min-height:380px}
+
+/* napis ogleda: kompakten, levo spodaj, ne prekriva hiše na sredini */
+.cap{width:min(380px,36%);min-width:320px;padding:14px 18px 12px;border-radius:16px}
+.cap h3{font-size:21px}
+.cap p{font-size:14.5px;line-height:1.5;min-height:4.5em}
+.ctl{margin-top:8px}
+.ctl>button{width:36px;height:36px}
+.ctl>button:hover{border-color:#fff}
+.dots button{cursor:pointer}
+.dots button:hover{background:#8a9096}
+.bar{border-radius:0 0 0 16px}
+
+/* poudarki, cena, povezave */
+.pts{gap:clamp(24px,3.4vw,56px)}
+.price{padding:clamp(24px,2.6vw,36px) clamp(28px,3.2vw,48px)}
+.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1100px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tiles a:hover{background:var(--soft)}
+
+/* ============ DRUGI NIVO (podrobnosti.html) ============ */
+/* meni v eni vrstici, trenutni razdelek poudarjen */
+#nav .in{flex-wrap:nowrap;gap:12px clamp(14px,2vw,28px)}
+#nav .logo{flex:none}
+#mnav{flex-wrap:nowrap;gap:0 clamp(12px,1.4vw,20px);white-space:nowrap}
+#mnav a{font-size:14.5px;padding-block:6px;border-bottom:2px solid transparent}
+#mnav a[aria-current=true]{color:#fff;border-bottom-color:var(--brick)}
+#mnav li:first-child a{color:#ffb79c;font-weight:600}
+#mnav li:first-child a::before{content:"‹ "}
+#nav .btn{flex:none}
+@media(max-width:1360px){#mnav li:has(a[href="#za-koga"]),#mnav li:has(a[href="#izvoz"]){display:none}}
+@media(max-width:1180px){#mnav li:has(a[href="#paket"]),#mnav li:has(a[href="#vodnik"]){display:none}#nav .logo{font-size:17px}}
+@media(max-width:1000px){#mnav li:has(a[href="#iskalnik"]){display:none}}
+
+/* povezava nazaj na ogled nad naslovom */
+.back{display:inline-flex;align-items:center;gap:6px;margin-bottom:14px;color:#ffb79c;font-weight:600;font-size:15px;text-decoration:none}
+.back:hover{color:#fff}
+
+/* glava podrobnosti: manj višine, manj teže */
+.hero:has(#m3d) h1{font-size:clamp(34px,3.6vw,52px)}
+.hero:has(#m3d) p.lead{font-size:17px;margin:16px 0 22px}
+
+/* vprašanja v dveh stolpcih, da ne ostane prazna polovica */
+.faq{display:block;columns:2;column-gap:16px;max-width:none}
+.faq details{break-inside:avoid;margin-bottom:10px}
+
+/* pomoč pri branju: razdelki z jasnim začetkom */
+.hd h2{max-width:20em}
+@media(max-width:1180px){.hero:has(#m3d) h1{font-size:36px}.hero:has(#m3d) .acts .btn{padding:0 16px;font-size:15px}}
