@@ -1,0 +1,37 @@
+"""Vrste opravil. Vsaka vrsta je ena datoteka s funkcijo `obdelaj(vhod) -> Rezultat`.
+
+Nova vrsta (npr. v fazi 1.2 `parcela`):
+  1. ustvari app/vrste/parcela.py z razredom Vhod (pydantic) in funkcijo obdelaj;
+  2. dodaj jo v VRSTE spodaj z imenom funkcije projekta, ki jo mora imeti naročilo.
+Funkcija obdelaj teče v ločeni niti, zato sme biti počasna in uporabljati numpy/scipy.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Callable
+
+from pydantic import BaseModel
+
+from . import preizkus
+
+
+@dataclass
+class Rezultat:
+    # kratek povzetek v JSON (shrani se v obdelave.rezultat, do ~100 kB)
+    povzetek: dict
+    # večje datoteke: ime -> (vsebina, MIME), shranijo se v Storage pod <projekt>/<obdelava>/<ime>
+    datoteke: dict[str, tuple[bytes, str]] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Vrsta:
+    vhod: type[BaseModel]
+    obdelaj: Callable[[BaseModel], Rezultat]
+    # funkcija iz projekti.funkcije, ki jo naročilo mora vsebovati (None = katerikoli projekt)
+    funkcija: str | None
+
+
+VRSTE: dict[str, Vrsta] = {
+    "preizkus": Vrsta(preizkus.Vhod, preizkus.obdelaj, None),
+}
