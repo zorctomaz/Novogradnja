@@ -144,9 +144,9 @@ for(const b of D.bld){const p=b.p.slice(0,4); const base=Math.min(...p.map(q=>hA
  const pos=[c[0][0],k,c[0][1], c[1][0],k,c[1][1], m12[0],s,m12[1], m03[0],s,m03[1], c[2][0],k,c[2][1], c[3][0],k,c[3][1]];
  const rg=new THREE.BufferGeometry(); rg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); rg.setIndex([0,1,2,0,2,3,4,5,3,4,3,2,1,4,2,5,0,3]); rg.computeVertexNormals();
  const rm=new THREE.Mesh(rg,nbRoof); rm.castShadow=true; scene.add(rm);}
-// zidanica: isti model kot na prvi sliki (izvoz iz model.html, zidanica.glb)
+// zidanica: isti model kot na prvi sliki (izvoz iz model.html, zidanica.gltf.json)
 const bld=new THREE.Group(); scene.add(bld);
-new GLTFLoader().load('zidanica.glb',g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const m=o.material;if(m&&m.transparent)m.depthWrite=false;}}); bld.add(g.scene); try{wake();}catch(e){}},undefined,e=>console.warn('zidanica.glb',e));
+new GLTFLoader().load('zidanica.gltf.json',g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const m=o.material;if(m&&m.transparent)m.depthWrite=false;}}); bld.add(g.scene); try{wake();}catch(e){}},undefined,e=>console.warn('zidanica',e));
 // človek za merilo, kot v modelu
 var person;{const [x,z]=toW(2.0,6.2); const p=new THREE.Mesh(new THREE.CapsuleGeometry(0.22,1.36,4,10),new THREE.MeshStandardMaterial({color:'#d2553f',roughness:0.85})); p.position.set(x,hMod(x,z)+0.9,z); p.castShadow=true; scene.add(p); person=p;}
 // swales
