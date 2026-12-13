@@ -9,7 +9,7 @@
 <meta property="og:title" content="Od parcele do ključa">
 <meta property="og:description" content="Gradnja, preverjena še pred prvim izkopom: teren, OPN in 3D zasnova iz številke parcele.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 30 30%27%3E%3Cpath d=%27M3 14 15 4l12 10v12H3z%27 fill=%27%23c4512b%27/%3E%3Cpath d=%27M11 26v-8h8v8%27 fill=%27%231d2124%27/%3E%3C/svg%3E">
-<meta name="claude:search" content="Predstavitvena stran za novogradnjo: kako od parcele pridete do preverjene zasnove hiše ali zidanice. Vsebuje interaktivni 3D model zidanice na pravem terenu, 3D načrt gozdnega sadovnjaka na parceli, korake postopka, preverjanje skladnosti z OPN, paket s ceno in pogosta vprašanja. Svetla stran z opečnato rdečimi pasovi, podobna pristajalni strani gradbenega podjetja.">
+<meta name="claude:search" content="Predstavitvena stran za novogradnjo: kako od parcele pridete do preverjene zasnove hiše ali zidanice. Vsebuje interaktivni 3D model zidanice na pravem terenu, 3D načrt gozdnega sadovnjaka na parceli, vodnik skozi etape, stroške in Eko sklad, korake postopka, preverjanje skladnosti z OPN, paket s ceno in pogosta vprašanja. Svetla stran z opečnato rdečimi pasovi, podobna pristajalni strani gradbenega podjetja.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -218,6 +218,52 @@ button.dk{color:var(--ink);border-color:var(--line)}
 .fsb:hover{background:#c4512b}.fsb svg{flex:none}
 .frame:fullscreen .fsb,.frame:-webkit-full-screen .fsb{display:inline-flex}
 .fo-open{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:flex-end;margin-top:12px}.fo-open .btn{min-height:46px}.fo-open a.lnk{color:var(--brickd);font-weight:600}
+
+.vd-h{margin:0 0 14px}
+.tl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.tl div{background:var(--soft);border-radius:12px;padding:12px;border-top:5px solid var(--brick)}
+.tl div:nth-child(5){border-top-color:var(--char)}
+.tl b{display:block;font:700 15.5px/1.2 Archivo,sans-serif}
+.tl small{display:block;color:var(--mut);font-size:13.5px;margin-top:4px}
+.tl em{display:block;font-style:normal;font-weight:700;color:var(--brickd);margin-top:8px;font-size:14px}
+@media(max-width:900px){.tl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.vd-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:clamp(24px,3vw,40px)}
+@media(max-width:900px){.vd-g{grid-template-columns:minmax(0,1fr)}}
+.vd-c{background:var(--soft)}
+.vd-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:10px 0 14px}
+.vd-big b{font:800 clamp(32px,4vw,44px)/1 Archivo,sans-serif;color:var(--brickd)}
+.vd-big span{color:var(--mut);font-size:14px}
+.stack-bar{display:flex;height:34px;border-radius:8px;overflow:hidden}
+.stack-bar i{display:block;height:100%}
+.sb-l{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;font-size:15px}
+.sb-l li{display:flex;gap:10px;align-items:center}
+.sb-l i{width:12px;height:12px;border-radius:3px;flex:none}
+.sb-l span{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
+.eko{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.eko div{background:var(--bg);border-radius:12px;padding:14px}
+.eko b{display:block;font:800 26px/1.1 Archivo,sans-serif;color:var(--brickd)}
+.eko span{font-size:14px;color:var(--mut)}
+.hid{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hid li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.hid span{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.trap{margin:0;padding-left:22px;display:grid;gap:10px}
+.trap b{display:block}
+.trap span{color:var(--mut);font-size:15px}
+.dash{margin-top:clamp(28px,4vw,48px);background:var(--char);color:#fff;border-radius:18px;padding:clamp(20px,3vw,32px)}
+.dash-t{display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between;align-items:end}
+.dash-t h3{font-size:24px}
+.dash-t p{color:#c9cdd1;max-width:40em}
+.dash-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
+@media(max-width:800px){.dash-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dk{background:#272c30;border-radius:12px;padding:14px}
+.dk span{font-size:13.5px;color:#aeb3b8}
+.dk b{display:block;font:800 34px/1.1 Archivo,sans-serif;color:#ff9a76;margin:4px 0}
+.dk small{color:#c9cdd1;font-size:13.5px}
+.dash .scroll{overflow-x:auto}
+.dt{width:100%;min-width:520px}
+.dt th{color:#aeb3b8;border-color:#3a3f44}
+.dt td{border-color:#3a3f44}
+.dt td:nth-child(2){white-space:nowrap;color:#ff9a76;font-weight:600}
 footer{background:#121416;color:#aeb3b8;font-size:14px}
 footer .in{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}
 footer b{color:#fff;font-family:Archivo,sans-serif}
@@ -229,6 +275,7 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
   <a class="logo" href="#top"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 14 15 4l12 10v12H3z" fill="#c4512b"/><path d="M11 26v-8h8v8" fill="#1d2124"/></svg>Od parcele do ključa</a>
   <ul id="mnav">
     <li><a href="#postopek">Postopek</a></li>
+    <li><a href="#vodnik">Vodnik</a></li>
     <li><a href="#primer">Primer</a></li>
     <li><a href="#sadovnjak">Sadovnjak</a></li>
     <li><a href="#iskalnik">Iskalnik parcel</a></li>
@@ -285,6 +332,56 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
   </div>
   <div class="steps" id="steps"></div>
   <div class="flow"><span>Parcela</span><i></i><span>Zasnova</span><i></i><span>Gradbeno dovoljenje</span><i></i><span>Izvedba</span><i></i><span>Ključ</span></div>
+</div></section>
+
+<section class="band vd" id="vodnik" aria-labelledby="h-vd"><div class="in">
+  <div class="hd">
+    <h2 id="h-vd">Kaj vas čaka: pot, denar in Eko sklad</h2>
+    <p>Gradnja hiše ni le gradbišče. Najdlje trajajo papirji, polovica denarja gre za vse »okrog hiše«, največ pa prihranite z odločitvami, ki padejo še pred projektom za gradbeno dovoljenje.</p>
+  </div>
+
+  <h3 class="vd-h">Šest etap od parcele do vselitve</h3>
+  <div class="tl" id="tl"></div>
+  <p class="note">Skupaj realno 1,5–2,5 leta. Trajanja so ocene, montaža lesene hiše pod streho pa traja le 2–5 dni.</p>
+
+  <div class="vd-g">
+    <div class="card vd-c">
+      <h3>Kam gre denar</h3>
+      <p class="vd-big"><b>≈ 615.000 €</b><span>srednja ocena, razpon 450–850 tisoč €</span></p>
+      <div class="stack-bar" id="sb" role="img" aria-label="Delež stroškov po skupinah"></div>
+      <ul class="sb-l" id="sbl"></ul>
+      <p class="note">Primer: lesena skeletna hiša ≈ 140 m² z garažo v bregu, z DDV, brez parcele. Ocena december 2026, prave številke dajo šele ponudbe po projektu. Hitro pravilo: vsak m² več stane ≈ 1.800–2.600 €.</p>
+    </div>
+    <div class="card vd-c">
+      <h3>Varčna hiša in Eko sklad</h3>
+      <div class="eko" id="eko"></div>
+      <p style="margin-top:14px">Za varčno hišo sNES+ se je treba odločiti <b>pred projektom za gradbeno dovoljenje</b>. Pogoji: ogrevanje ≤ 15 kWh/m² na leto, stene in streha U ≤ 0,15, troslojna okna, test zrakotesnosti n50 ≤ 0,6, rekuperacija, sončna elektrarna in podzemni zbiralnik deževnice ≥ 6 m³.</p>
+      <p class="note">Denar Eko sklada približno pokrije dodatne stroške sNES+, ostanejo nižji računi. Pozivi se pogosto spreminjajo, zato pred vlogo vse preverite na ekosklad.si. Stanje 11. 12. 2026.</p>
+    </div>
+  </div>
+
+  <div class="vd-g">
+    <div>
+      <h3 class="vd-h">Skriti stroški, ki jih ponudba »na ključ« ne pokaže</h3>
+      <ul class="hid" id="hid"></ul>
+    </div>
+    <div>
+      <h3 class="vd-h">Najpogostejše pasti</h3>
+      <ol class="trap" id="trap"></ol>
+    </div>
+  </div>
+
+  <div class="dash">
+    <div class="dash-t"><h3>Pregledna plošča vašega projekta</h3><p>Vse na enem mestu: kaj je narejeno, katera odločitev je na vrsti in do kdaj, kje so tveganja in komu postaviti katero vprašanje. Plošča raste skupaj z vašo gradnjo.</p></div>
+    <div class="dash-g">
+      <div class="dk"><span>Odprte odločitve</span><b>41</b><small>7 pred idejno zasnovo</small></div>
+      <div class="dk"><span>Opozorila za parcelo</span><b>12</b><small>radon, breg, voda, sneg …</small></div>
+      <div class="dk"><span>Odprto za preverjanje</span><b>6</b><small>pri Eko skladu in projektantu</small></div>
+      <div class="dk"><span>Vprašanja po naslovnikih</span><b>7</b><small>arhitekt, izvajalci, občina, banka …</small></div>
+    </div>
+    <div class="scroll"><table class="dt"><thead><tr><th>Odločitev</th><th>Rok</th><th>Zakaj je pomembno</th></tr></thead><tbody id="dt"></tbody></table></div>
+    <p class="note" style="color:#c9cdd1">Primer plošče za leseno hišo na bregu, podatki prirejeni.</p>
+  </div>
 </div></section>
 
 <section class="ex band" id="primer" aria-labelledby="h-ex"><div class="in">
@@ -425,7 +522,7 @@ document.getElementById('opn').innerHTML=opn.map(r=>`<tr><td>${r[0]}</td><td>${r
 const who=[['Samograditelji','Gradite prvič in želite vedeti, kaj je na parceli sploh mogoče, preden najamete projektanta.'],['Lastniki vinogradov','Zidanica ima posebne pogoje glede velikosti, odmikov in strehe. Preverimo jih na vaši parceli.'],['Parcele na pobočju','Strm teren spremeni vse: klet, dostop, oporne zidove. Z LiDAR podatki ga vidite takšnega, kot je.']];
 document.getElementById('who').innerHTML=who.map(w=>`<div><h3>${w[0]}</h3><p>${w[1]}</p></div>`).join('');
 
-const faq=[['Kaj potrebujem za prvi pregled?','Katastrsko občino in številko parcele ter kratek opis, kaj želite graditi. Meje, teren in pogoje OPN poiščemo sami iz javnih virov.'],['Ali je zasnova že projekt za gradbeno dovoljenje?','Ne. Idejna zasnova pokaže, kaj je izvedljivo in kako bo objekt videti. Dokumentacijo za gradbeno dovoljenje pripravi pooblaščeni projektant, ki mu zasnova prihrani veliko usklajevanja.'],['Kako natančen je teren v 3D modelu?','Višine so iz državnega LiDAR posnetka z mrežo 1 m. Dostopne poti in podatki, ki niso izmerjeni, so v modelu označeni kot približni.'],['Ali si lahko ogledam notranjost?','Da. V modelu izberete etažo, skočite v posamezen prostor na višini oči, naredite prerez ali se sprehodite po objektu.'],['Lahko model odprem v svojem programu?','Zasnovo lahko izvozimo za SketchUp in tloris v DXF za AutoCAD.']];
+const faq=[['Kaj potrebujem za prvi pregled?','Katastrsko občino in številko parcele ter kratek opis, kaj želite graditi. Meje, teren in pogoje OPN poiščemo sami iz javnih virov.'],['Ali je zasnova že projekt za gradbeno dovoljenje?','Ne. Idejna zasnova pokaže, kaj je izvedljivo in kako bo objekt videti. Dokumentacijo za gradbeno dovoljenje pripravi pooblaščeni projektant, ki mu zasnova prihrani veliko usklajevanja.'],['Kako natančen je teren v 3D modelu?','Višine so iz državnega LiDAR posnetka z mrežo 1 m. Dostopne poti in podatki, ki niso izmerjeni, so v modelu označeni kot približni.'],['Ali si lahko ogledam notranjost?','Da. V modelu izberete etažo, skočite v posamezen prostor na višini oči, naredite prerez ali se sprehodite po objektu.'],['Koliko stane vse skupaj, ne samo hiša?','Ponudba za hišo »na ključ« je pogosto le približno polovica celote. Dodajo se izkop in temelji, priključki, komunalni prispevek, okolica, oprema, projekti in nadzor ter rezerva 10–15 %. V vodniku je razčlenitev po skupinah.'],['Ali lahko dobim denar Eko sklada?','Za varčno hišo sNES+ je na voljo ugoden kredit in nepovratna spodbuda. Pogoj je, da je hiša tako zasnovana že v projektu za gradbeno dovoljenje, vlogo pa oddate po pravnomočnem dovoljenju. Pogoje vedno preverite na ekosklad.si.'],['Lahko model odprem v svojem programu?','Zasnovo lahko izvozimo za SketchUp in tloris v DXF za AutoCAD.']];
 document.getElementById('faq').innerHTML=faq.map(f=>`<details><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join('');
 
 const chk=[['Katastrska občina in številka parcele','na primer k.o. Korita, parcela 861'],['Kaj želite graditi','hišo, zidanico, prizidek, okvirna velikost'],['Kako boste objekt uporabljali','število oseb, klet, delavnica, terasa'],['Okvirni proračun in rok','da zasnova ostane v mejah, ki jih lahko izpeljete']];
@@ -447,7 +544,7 @@ function fsLabel(){const el=document.fullscreenElement||document.webkitFullscree
 document.addEventListener('fullscreenchange',fsLabel);document.addEventListener('webkitfullscreenchange',fsLabel);
 
 const wt='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="#fff"/><path d="m6 11.5 3.2 3L16 7.5" stroke="#c4512b" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const pk=[['Neomejene spremembe objekta','postavitev, velikost, etaže, streha in razpored prostorov'],['Preveritev parcele','meja, LiDAR teren, naklon in lega'],['Skladnost z OPN','namenska raba, odmiki, višine, tabela pogojev'],['3D model z notranjostjo','etaže, prerez, sprehod, sonce skozi leto'],['Gozdni sadovnjak','zasaditev okolice po pasovih, z jarki in živo mejo'],['Potreben izkop','izkop in nasip v m³, največja globina in odvoz, prikazano v 3D'],['Izvoz za projektanta','tloris v DXF in model za SketchUp'],['Iskalnik parcel','vpišete občino in lego, sistem vrne vse stavbne parcele, ki so trenutno nepozidane, z naklonom in razdaljo do ceste'],['Dostop do modela na spletu','povezava, ki jo delite z družino, projektantom ali izvajalcem']];
+const pk=[['Neomejene spremembe objekta','postavitev, velikost, etaže, streha in razpored prostorov'],['Preveritev parcele','meja, LiDAR teren, naklon in lega'],['Skladnost z OPN','namenska raba, odmiki, višine, tabela pogojev'],['3D model z notranjostjo','etaže, prerez, sprehod, sonce skozi leto'],['Gozdni sadovnjak','zasaditev okolice po pasovih, z jarki in živo mejo'],['Potreben izkop','izkop in nasip v m³, največja globina in odvoz, prikazano v 3D'],['Izvoz za projektanta','tloris v DXF in model za SketchUp'],['Iskalnik parcel','vpišete občino in lego, sistem vrne vse stavbne parcele, ki so trenutno nepozidane, z naklonom in razdaljo do ceste'],['Vodnik skozi gradnjo','etape, vsi stroški od A do Ž, Eko sklad in pasti, v razumljivem jeziku'],['Pregledna plošča projekta','odločitve z roki, opozorila za vašo parcelo, ocena stroškov in vprašanja za vsakega sodelujočega'],['Dostop do modela na spletu','povezava, ki jo delite z družino, projektantom ali izvajalcem']];
 document.getElementById('pk').innerHTML=pk.map(x=>`<li>${wt}<div><b>${x[0]}</b><small>${x[1]}</small></div></li>`).join('');
 }
 
@@ -492,6 +589,22 @@ const load=()=>fetch('iskalnik-trebnje.json').then(r=>r.json()).then(d=>{D=d;
   d.lab.forEach(l=>{const t=el('text',{x:l[1],y:l[2],'text-anchor':'middle'});t.textContent=l[0];svg.append(t);});
   setVB(vb);render();}).catch(()=>{$('is-n').textContent='–';$('is-nt').textContent='vzorčnih podatkov ni bilo mogoče naložiti';});
 if('IntersectionObserver' in window){const o=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){o.disconnect();load();}},{rootMargin:'600px'});o.observe($('ism'));}else load();
+
+const tl=[['Priprava','parcela, geodet, geomehanika','1–2 mes.'],['Projekt','idejna zasnova, projekt za GD','3–6 mes.'],['Dovoljenje','mnenja, komunalni prispevek','3–6 mes.'],['Priprava gradnje','izvajalci, pogodbe, PZI, prijava','2–4 mes.'],['Gradnja','plošča, montaža, notranja dela','6–10 mes.'],['Zaključek','uporabno dovoljenje, kataster, vselitev','1–3 mes.']];
+document.getElementById('tl').innerHTML=tl.map((t,i)=>`<div><b>${i+1}. ${t[0]}</b><small>${t[1]}</small><em>${t[2]}</em></div>`).join('');
+const sbc=['#c4512b','#1d2124','#8a5a44','#5e8a3a','#d9a441','#4a7fd4','#9b7bd4','#b9b3a8','#e2856a'];
+const sbd=[['Hiša na ključ ≈ 140 m²',310],['Breg, temelji, garaža',100],['Rezerva',55],['Okolica: dovoz, terasa, ograja',35],['Projekti, geodet, geomehanik, nadzor',35],['PV, baterija, kamin, klime',28.5],['Priključki, čistilna naprava, deževnica, komunalni prisp.',25],['Kuhinja, svetila, pametna hiša',22],['Zavarovanje, stroški kredita',3.5]];
+const sbt=sbd.reduce((a,b)=>a+b[1],0);
+document.getElementById('sb').innerHTML=sbd.map((d,i)=>`<i style="width:${(d[1]/sbt*100).toFixed(2)}%;background:${sbc[i]}" title="${d[0]}"></i>`).join('');
+document.getElementById('sbl').innerHTML=sbd.map((d,i)=>`<li><i style="background:${sbc[i]}"></i>${d[0]}<span>${String(d[1]).replace('.',',')} k€ · ${Math.round(d[1]/sbt*100)} %</span></li>`).join('');
+const eko=[['do 100.000 €','kredit Eko sklada po 2 %, do 20 let'],['90–170 €/m²','nepovratna spodbuda, do 150 m² in 30 % stroškov'],['≈ 11–16 tisoč €','manj obresti kot pri bančnem kreditu 3,1–3,5 %'],['12 mesecev','rok za dokončanje od podpisa pogodbe']];
+document.getElementById('eko').innerHTML=eko.map(e=>`<div><b>${e[0]}</b><span>${e[1]}</span></div>`).join('');
+const hid=[['Izkop, oporni zidovi, drenaža, plošča','40–90 tisoč €'],['Garaža v bregu','25–60 tisoč €'],['Okolica: dovoz, terasa, ograja','25–50 tisoč €'],['Komunalni prispevek','5–20 tisoč €'],['Nadzornik','6–15 tisoč €'],['Kuhinja in svetila (22 % DDV)','10–30 tisoč €'],['Priključki','3–10 tisoč €'],['Mala čistilna naprava, če ni kanalizacije','3–7 tisoč €']];
+document.getElementById('hid').innerHTML=hid.map(h=>`<li>${h[0]}<span>${h[1]}</span></li>`).join('');
+const trap=[['Risanje brez geodetskega načrta','Hiša se potem ne »usede« na teren in projekt je treba popravljati.'],['Prepozna odločitev za Eko sklad','Projekt za sNES+ mora biti tak od začetka, naknadno ne gre.'],['Brez zgornje meje proračuna','Arhitekt riše želje, ne denarja. Povejte mu številko na začetku.'],['Primerjava ponudb »na ključ« brez razčlenitve','Ena je lahko 40 tisoč € cenejša samo zato, ker nima plošče.'],['Rezerva porabljena za nadgradnje','Rezerva (10–15 %) je za skalo v izkopu in vodo v bregu, ne za lepše ploščice.'],['Avans brez bančne garancije in varčevanje pri nadzorniku','Nadzornik je najcenejše zavarovanje pred dragimi napakami.']];
+document.getElementById('trap').innerHTML=trap.map(t=>`<li><b>${t[0]}</b><span>${t[1]}</span></li>`).join('');
+const dt=[['Zgornja meja proračuna','pred IZ','arhitekt mora vedeti, koliko sme hiša stati'],['Varčna hiša sNES+ da ali ne','pred DGD','kredit 2 % in nepovratna spodbuda'],['Kako hiša sledi bregu','IZ','breg je največji neznani strošek'],['Spalnica in kopalnica na vhodni etaži','IZ','prilagodljiva stavba po GZ-1B'],['Izolacija in okna (les, les-alu, PVC)','DGD','vplivata na višino spodbude'],['En izvajalec na ključ ali več','pred ponudbami','odgovornost in primerljivost ponudb'],['Plačila po fazah in bančna garancija','pogodba','zaščita pred stečajem izvajalca']];
+document.getElementById('dt').innerHTML=dt.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
 }
 </script>
 </body>
