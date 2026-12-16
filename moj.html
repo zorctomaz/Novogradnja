@@ -43,6 +43,7 @@
           <button class="btn g w" type="submit" id="bPosljiPr">Pošlji kodo za prijavo</button>
         </form>
         <form id="fOtp" class="stack" hidden novalidate>
+          <p class="mut small">V e-mailu kliknite povezavo za prijavo ali spodaj vpišite kodo.</p>
           <label class="f">Koda iz e-maila <small id="otpZa"></small>
             <input type="text" id="prOtp" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" required></label>
           <button class="btn p w" type="submit" id="bPotrdi">Prijava</button>
@@ -137,8 +138,8 @@
 
   // ------------------------------------------------ koda iz povezave v e-mailu
   const qs = new URLSearchParams(location.search);
-  if (qs.get("koda")) { sessionStorage.setItem("ng-koda", qs.get("koda")); history.replaceState(null, "", location.pathname); }
-  const cakajocaKoda = () => sessionStorage.getItem("ng-koda");
+  if (qs.get("koda")) { localStorage.setItem("ng-koda", qs.get("koda")); history.replaceState(null, "", location.pathname); }
+  const cakajocaKoda = () => localStorage.getItem("ng-koda");
 
   // ------------------------------------------------ opis funkcij in polj
   const FUNKCIJE = [
@@ -216,7 +217,7 @@
     $("#uEmail").textContent = uporabnik.email || "";
     $("#uPon").textContent = { google: "Google", facebook: "Facebook", email: "e-mail" }[uporabnik.ponudnik] || uporabnik.ponudnik;
     const k = cakajocaKoda();
-    if (k) { sessionStorage.removeItem("ng-koda"); $("#koda").value = k; await aktiviraj(k); }
+    if (k) { localStorage.removeItem("ng-koda"); $("#koda").value = k; await aktiviraj(k); }
     else await naloziProjekte();
   }
 
