@@ -9,16 +9,33 @@ export const nacinPlacila = () => (env("NACIN_PLACILA", "simulacija") === "strip
 export const naslovStrani = () => env("NASLOV_STRANI", "https://novogradnja.fotra.net").replace(/\/$/, "");
 
 /**
+ * Skrivni ključ projekta. Supabase v funkcije vstavi nove ključe kot JSON v
+ * SUPABASE_SECRET_KEYS ({"default":"sb_secret_…"}); stari service_role (JWT)
+ * bo ukinjen v letu 2027 in ostaja le kot rezerva (npr. lokalni razvoj).
+ */
+function skrivniKljuc(): string {
+  const en = env("SUPABASE_SECRET_KEY");
+  if (en) return en;
+  try {
+    const vsi = JSON.parse(env("SUPABASE_SECRET_KEYS", "{}")) as Record<string, string>;
+    const k = vsi.default ?? Object.values(vsi)[0];
+    if (k) return k;
+  } catch { /* ni JSON */ }
+  return env("SUPABASE_SERVICE_ROLE_KEY");
+}
+
+/**
  * Klic PostgREST s ključem service_role (obide RLS, zato samo na strežniku).
  * Brez zunanjih knjižnic: funkcije nimajo odvisnosti, ki bi jih bilo treba
  * nalagati ali posodabljati.
  *   pot: npr. "narocila?id=eq.<uuid>&select=email" ali "rpc/potrdi_placilo"
  */
 export async function db<T = unknown>(pot: string, o: { method?: string; telo?: unknown; en?: boolean } = {}): Promise<T> {
-  const kljuc = env("SUPABASE_SERVICE_ROLE_KEY");
+  const kljuc = skrivniKljuc();
   const glave: Record<string, string> = {
     apikey: kljuc,
-    Authorization: `Bearer ${kljuc}`,
+    // novi ključi (sb_secret_…) gredo samo v apikey; stari (JWT) tudi v Authorization
+    ...(kljuc.startsWith("sb_") ? {} : { Authorization: `Bearer ${kljuc}` }),
     "Content-Type": "application/json",
     Prefer: "return=representation",
   };
