@@ -58,8 +58,8 @@ Predpogoj: Supabase iz `docs/placila-prijava.md` je že postavljen (migracija
    za brezplačni paket). Priporočam Budgets & alerts: opozorilo pri 5 €.
 2. **Nastavitev**: v Cloud Shell (ikona `>_` desno zgoraj) naloži
    `streznik/gcp-nastavitev.sh` in poženi `bash gcp-nastavitev.sh <ID-projekta>`.
-   Vprašal bo za **Supabase skrivni ključ** (Project Settings → API Keys → *secret*
-   ali *service_role*); ta gre v Google Secret Manager, ne v GitHub.
+   Vprašal bo za **Supabase skrivni ključ** (Project Settings → API Keys → Secret keys, `sb_secret_…`;
+   starejši *service_role* tudi deluje); ta gre v Google Secret Manager, ne v GitHub.
 3. **GitHub** → repo → Settings → Secrets and variables → Actions:
    - *Secret* `GCP_SA_KEY`: vsebina `gcp-kljuc.json`, ki ga je ustvaril skript
      (nato ga v Cloud Shell izbriši z `rm gcp-kljuc.json`).

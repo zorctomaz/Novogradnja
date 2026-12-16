@@ -42,7 +42,7 @@ done
 gcloud iam service-accounts add-iam-policy-binding "$TEK_SA" \
   --member "serviceAccount:$OBJAVA_SA" --role roles/iam.serviceAccountUser >/dev/null
 
-echo "› Supabase skrivni ključ (Supabase → Project Settings → API Keys → secret ali service_role)"
+echo "› Supabase skrivni ključ (Supabase → Project Settings → API Keys → Secret keys → default, sb_secret_…)"
 read -rsp "  Prilepi ključ in pritisni Enter: " KLJUC; echo
 if gcloud secrets describe supabase-service-role-key >/dev/null 2>&1; then
   printf %s "$KLJUC" | gcloud secrets versions add supabase-service-role-key --data-file - >/dev/null

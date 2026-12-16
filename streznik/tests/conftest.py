@@ -70,8 +70,10 @@ class LazniSupabase:
 
     def _uporabnik(self, req: httpx.Request) -> str | None:
         a = req.headers.get("authorization", "")[7:]
-        if a.startswith("sb_secret"):
+        if not a:
+            assert req.headers.get("apikey", "").startswith("sb_secret"), "brez žetona le s skrivnim ključem"
             return "service"
+        assert not a.startswith("sb_"), "sb_ ključ ne sme v Authorization"
         return jwt.decode(a, options={"verify_signature": False})["sub"]
 
     def rest(self, req: httpx.Request) -> httpx.Response:

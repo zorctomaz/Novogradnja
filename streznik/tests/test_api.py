@@ -125,3 +125,11 @@ def test_preizkus_smer_padanja():
     r = preizkus.obdelaj(preizkus.Vhod(tocke=t)).povzetek
     assert r["azimut_padanja"] == 135.0
     assert abs(r["naklon_odstotki"] - 42.43) < 0.01
+
+
+def test_glave_skrivnega_kljuca(nastavitve):
+    from dataclasses import replace
+    from app.baza import SupabaseBaza
+    assert SupabaseBaza(nastavitve, None)._glave(None) == {"apikey": "sb_secret_x"}
+    star = replace(nastavitve, supabase_skrivni_kljuc="eyJ.legacy.jwt")
+    assert SupabaseBaza(star, None)._glave(None)["Authorization"] == "Bearer eyJ.legacy.jwt"

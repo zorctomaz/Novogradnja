@@ -32,6 +32,10 @@ class SupabaseBaza:
         if zeton:
             return {"apikey": self.n.supabase_javni_kljuc, "Authorization": f"Bearer {zeton}"}
         k = self.n.supabase_skrivni_kljuc
+        # novi skrivni ključi (sb_secret_…) niso JWT: gredo samo v glavo apikey;
+        # starejši service_role JWT pa tudi v Authorization
+        if k.startswith("sb_"):
+            return {"apikey": k}
         return {"apikey": k, "Authorization": f"Bearer {k}"}
 
     async def _rest(self, metoda: str, pot: str, *, zeton: str | None = None, telo: Any = None,
