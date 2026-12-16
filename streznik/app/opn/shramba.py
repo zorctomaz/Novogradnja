@@ -52,7 +52,10 @@ class SupabaseShramba:
 
     def __init__(self, url: str, skrivni_kljuc: str, http: httpx.Client):
         self.url = url.rstrip("/")
-        self.h = {"apikey": skrivni_kljuc, "Authorization": f"Bearer {skrivni_kljuc}"}
+        # novi skrivni ključi (sb_secret_…) niso JWT: samo glava apikey
+        self.h = {"apikey": skrivni_kljuc}
+        if not skrivni_kljuc.startswith("sb_"):
+            self.h["Authorization"] = f"Bearer {skrivni_kljuc}"
         self.http = http
 
     def _rest(self, metoda: str, pot: str, telo: Any = None, glave: dict | None = None) -> Any:
