@@ -25,10 +25,10 @@ jobs:
           version: latest
 
       - name: Povezava s projektom
-        run: supabase link --project-ref "$PROJEKT" --password "$SUPABASE_DB_PASSWORD"
+        run: supabase link --project-ref "$PROJEKT"
 
       - name: Baza (migracije)
-        run: supabase db push --password "$SUPABASE_DB_PASSWORD"
+        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
 
       - name: Skrivnosti funkcij
         env:
@@ -44,7 +44,7 @@ jobs:
           for k in NACIN_PLACILA NASLOV_STRANI POSILJATELJ DOVOLJENI_IZVORI RESEND_API_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET; do
             if [ -n "${!k}" ]; then args+=("$k=${!k}"); fi
           done
-          if [ ${#args[@]} -gt 0 ]; then supabase secrets set --project-ref "$PROJEKT" "${args[@]}"; fi
+          if [ ${#args[@]} -gt 0 ]; then supabase secrets set --remote "${args[@]}" --yes; fi
 
       - name: Strežniške funkcije
-        run: supabase functions deploy --project-ref "$PROJEKT" --use-api
+        run: supabase functions deploy --remote --use-api --yes
