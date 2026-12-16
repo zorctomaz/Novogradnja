@@ -17,7 +17,7 @@ export async function poslji(s: Sporocilo): Promise<void> {
     const port = Number(env("SMTP_PORT", "465"));
     await posljiSmtp(
       { host: smtp, port, tls: env("SMTP_TLS", port === 465 ? "da" : "ne") === "da",
-        uporabnik: env("SMTP_UPORABNIK") || undefined, geslo: env("SMTP_GESLO") || undefined },
+        uporabnik: env("SMTP_UPORABNIK") || undefined, geslo: env("SMTP_GESLO").replace(/\s+/g, "") || undefined },
       { odEmail: m ? m[2] : posiljatelj, odIme: m ? m[1] : undefined, za: s.za, zadeva: s.zadeva, html: s.html, besedilo: s.besedilo },
     );
     return;
