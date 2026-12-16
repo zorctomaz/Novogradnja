@@ -1,12 +1,27 @@
-// Pošiljanje e-mailov. Produkcija: Resend (RESEND_API_KEY, POSILJATELJ z
-// overjeno domeno fotra.net). Lokalni razvoj: Mailpit (MAILPIT_URL), kjer se
-// sporočila samo prikažejo in nikamor ne odidejo.
+// Pošiljanje e-mailov, po vrsti, kar je nastavljeno:
+//   1. SMTP (npr. Google Workspace: SMTP_HOST=smtp.gmail.com, SMTP_PORT=465,
+//      SMTP_UPORABNIK=projekt@fotra.net, SMTP_GESLO=geslo za aplikacijo)
+//   2. Resend (RESEND_API_KEY)
+//   3. Mailpit (MAILPIT_URL), samo lokalni razvoj: sporočila nikamor ne odidejo.
+// Pošiljatelj: POSILJATELJ, npr. »Od parcele do ključa <projekt@fotra.net>«.
 import { env } from "./okolje.ts";
+import { posljiSmtp } from "./smtp.ts";
 
 export interface Sporocilo { za: string; zadeva: string; html: string; besedilo: string }
 
 export async function poslji(s: Sporocilo): Promise<void> {
   const posiljatelj = env("POSILJATELJ", "Od parcele do ključa <projekt@fotra.net>");
+  const smtp = env("SMTP_HOST");
+  if (smtp) {
+    const m = posiljatelj.match(/^(.*?)\s*<(.+)>$/);
+    const port = Number(env("SMTP_PORT", "465"));
+    await posljiSmtp(
+      { host: smtp, port, tls: env("SMTP_TLS", port === 465 ? "da" : "ne") === "da",
+        uporabnik: env("SMTP_UPORABNIK") || undefined, geslo: env("SMTP_GESLO") || undefined },
+      { odEmail: m ? m[2] : posiljatelj, odIme: m ? m[1] : undefined, za: s.za, zadeva: s.zadeva, html: s.html, besedilo: s.besedilo },
+    );
+    return;
+  }
   const resend = env("RESEND_API_KEY");
   if (resend) {
     const r = await fetch("https://api.resend.com/emails", {
@@ -32,7 +47,7 @@ export async function poslji(s: Sporocilo): Promise<void> {
     if (!r.ok) throw new Error(`Mailpit ${r.status}: ${(await r.text()).slice(0, 300)}`);
     return;
   }
-  throw new Error("E-pošta ni nastavljena: manjka RESEND_API_KEY (ali MAILPIT_URL za lokalni razvoj).");
+  throw new Error("E-pošta ni nastavljena: manjka SMTP_HOST ali RESEND_API_KEY (ali MAILPIT_URL za lokalni razvoj).");
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));

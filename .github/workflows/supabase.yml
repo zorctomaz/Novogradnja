@@ -36,12 +36,16 @@ jobs:
           NASLOV_STRANI: ${{ vars.NASLOV_STRANI }}
           POSILJATELJ: ${{ vars.POSILJATELJ }}
           DOVOLJENI_IZVORI: ${{ vars.DOVOLJENI_IZVORI }}
+          SMTP_HOST: ${{ vars.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT }}
+          SMTP_UPORABNIK: ${{ vars.SMTP_UPORABNIK }}
+          SMTP_GESLO: ${{ secrets.SMTP_GESLO }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
         run: |
           args=()
-          for k in NACIN_PLACILA NASLOV_STRANI POSILJATELJ DOVOLJENI_IZVORI RESEND_API_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET; do
+          for k in NACIN_PLACILA NASLOV_STRANI POSILJATELJ DOVOLJENI_IZVORI SMTP_HOST SMTP_PORT SMTP_UPORABNIK SMTP_GESLO RESEND_API_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET; do
             if [ -n "${!k}" ]; then args+=("$k=${!k}"); fi
           done
           if [ ${#args[@]} -gt 0 ]; then supabase secrets set --remote "${args[@]}" --yes; fi
