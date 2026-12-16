@@ -52,3 +52,14 @@ jobs:
 
       - name: Strežniške funkcije
         run: supabase functions deploy --remote --use-api --yes
+
+      - name: Predloge e-mailov za prijavo
+        run: |
+          T=supabase/templates/prijava.html
+          Z="Koda za prijavo: Od parcele do ključa"
+          jq -n --rawfile t "$T" --arg z "$Z" '{
+            mailer_subjects_magic_link: $z, mailer_templates_magic_link_content: $t,
+            mailer_subjects_confirmation: $z, mailer_templates_confirmation_content: $t }' > /tmp/predloge.json
+          curl -fsS -X PATCH "https://api.supabase.com/v1/projects/$PROJEKT/config/auth" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+            --data @/tmp/predloge.json -o /dev/null -w "HTTP %{http_code}\n"
