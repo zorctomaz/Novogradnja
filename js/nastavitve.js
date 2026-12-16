@@ -7,6 +7,6 @@
 // Dokler sta prazna, stran deluje v PREDSTAVITVENEM načinu: plačilo, e-mail in
 // prijava se samo simulirajo v brskalniku (nič ne odide nikamor), da se tok vidi.
 window.NG_NASTAVITVE = {
-  supabaseUrl: "",
-  supabaseKljuc: "",
+  supabaseUrl: "https://otgoolgshdbpsalqnnzc.supabase.co",
+  supabaseKljuc: "sb_publishable_YPXQRcCRTjO_eNmysmwmgA_jgNWZjGE",
 };
