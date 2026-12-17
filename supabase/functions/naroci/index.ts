@@ -52,8 +52,7 @@ Deno.serve(async (req) => {
     locale: "sl",
     success_url: `${stran}/narocilo.html?placano=1&narocilo=${n.id}`,
     cancel_url: `${stran}/narocilo.html?preklicano=1&izdelek=${izd.id}`,
-    // obvezno soglasje s pogoji na strani Stripe (nastavi URL pogojev v Stripe Dashboard)
-    "consent_collection[terms_of_service]": "required",
+    // soglasje s pogoji in odstopom kupec da že na naši strani (shranjeno v narocila)
   });
   const r = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",

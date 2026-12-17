@@ -67,7 +67,7 @@ Varnost: naročil in kod stranka ne more brati. Projekt bere in ureja le lastnik
 
 ### 5. Stripe (ko je odločeno)
 1. [stripe.com](https://stripe.com) → račun za Slovenijo, podatki s.p., bančni račun.
-2. Settings → Public details: URL splošnih pogojev (`https://novogradnja.fotra.net/pogoji.html`), ker ga Checkout zahteva v soglasju.
+2. Soglasje s pogoji kupec da na naši strani (narocilo.html), zato v Stripe URL pogojev ni obvezen.
 3. Developers → API keys → Secret key → GitHub secret `STRIPE_SECRET_KEY`.
 4. Developers → Webhooks → Add endpoint `https://<ref>.supabase.co/functions/v1/stripe-webhook`, dogodka `checkout.session.completed` in `checkout.session.async_payment_succeeded`. Signing secret → `STRIPE_WEBHOOK_SECRET`.
 5. Variable `NACIN_PLACILA=stripe` → znova poženi workflow. Najprej preizkusi s testnimi ključi (`sk_test_…`).
