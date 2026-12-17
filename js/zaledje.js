@@ -121,14 +121,28 @@
           return d;
         };
         const { id } = await klic("/opravila", { method: "POST", body: JSON.stringify({ projekt_id: projektId, vrsta, vhod }) });
-        for (let i = 0; i < 200; i++) {
+        for (let i = 0; i < 270; i++) {
           await new Promise((ok) => setTimeout(ok, i < 10 ? 2000 : 4000));
           const o = await klic(`/opravila/${id}`);
           if (obNapredku) obNapredku(o.stanje);
-          if (o.stanje === "koncano") return o.rezultat;
+          if (o.stanje === "koncano") return Object.assign({}, o.rezultat, { _id: o.id, _datoteke: o.datoteke || [] });
           if (o.stanje === "napaka") throw new Napaka(o.napaka || "Obdelava ni uspela.");
         }
         throw new Napaka("Obdelava traja predolgo. Poskusite znova kasneje.");
+      },
+      // zadnja uspešna obdelava izbrane vrste za projekt (RLS: samo lastnik)
+      async zadnjaObdelava(projektId, vrsta) {
+        const { data, error } = await (await c()).from("obdelave").select("id,rezultat,datoteke,konec")
+          .eq("projekt_id", projektId).eq("vrsta", vrsta).eq("stanje", "koncano")
+          .order("konec", { ascending: false }).limit(1);
+        if (error) throw new Napaka(prevod(error));
+        return data && data[0] ? Object.assign({}, data[0].rezultat, { _id: data[0].id, _datoteke: data[0].datoteke || [], _konec: data[0].konec }) : null;
+      },
+      // besedilo datoteke rezultata iz zasebnega vedra (pot: <projekt>/<obdelava>/<ime>)
+      async datotekaRezultata(pot) {
+        const { data, error } = await (await c()).storage.from("rezultati").download(pot);
+        if (error || !data) throw new Napaka("Datoteke ni bilo mogoče prenesti. Prijavite se znova in poskusite še enkrat.");
+        return data.text();
       },
       async zgodovina(id) {
         const { data, error } = await (await c()).from("projekt_spremembe").select("id,naziv,nastavitve,cas")
@@ -239,12 +253,15 @@
       nabiralnik() { return st.posta.slice(0, 20); },
       // predstavitveni način: vrne primer za parcelo 861 k. o. 1432 Korita (Trebnje)
       async opravilo(_projektId, vrsta, _vhod, obNapredku) {
+        if (vrsta === "zgradi") throw new Napaka("V predstavitvenem načinu 3D modela ne gradimo. Primer: model.html");
         if (vrsta !== "opn") throw new Napaka("V predstavitvenem načinu je na voljo le primer pogojev OPN.");
         if (obNapredku) obNapredku("v_teku");
         if (!window.NG_PRIMER_OPN) await nalozi("js/primer-opn.js");
         await new Promise((ok) => setTimeout(ok, 1200));
         return window.NG_PRIMER_OPN;
       },
+      async zadnjaObdelava() { return null; },
+      async datotekaRezultata() { throw new Napaka("V predstavitvenem načinu ni shranjenih rezultatov."); },
       ponastavi() { localStorage.removeItem(K); location.reload(); },
     };
   }

@@ -93,3 +93,19 @@ SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_PUBLISHABLE_KEY=... SUPABASE_SERVIC
 `obdelaj(vhod) -> Rezultat`, nato vrstica v `VRSTE` v `app/vrste/__init__.py` z
 imenom funkcije naročila (npr. `"parcela"`). Za GIS klice na `ipi.eprostor.gov.si`
 pošlji brskalniški `User-Agent`, sicer vrne 403/407.
+
+## Vrsta »zgradi«: 3D stran, ki jo napiše Claude (postopek /zgradi1)
+
+Gumb »Zgradi 3D model« v `moj.html` (funkcija `model3d`) požene opravilo `zgradi`:
+
+1. koda pripravi teren parcele (`app/gis/teren.py`, kot vrsta `parcela`) in pogoje OPN (vrsta `opn`, predpomnjeni);
+2. Claude (`ZGRADI_MODEL`, privzeto `claude-opus-5-5`, napor `ZGRADI_NAPOR` = `medium`) dobi navodila
+   `app/zgradi/navodila.md` (prenesen postopek /zgradi1), vzorec `app/zgradi/primer.html` (zidanica 861 brez terena,
+   v predpomnilniku pozivov) in podatke parcele, OPN in želje; napiše celotno stran;
+3. koda preveri stran, vstavi teren na mesto `/*TEREN*/null` in v zgornji desni kot zapiše strošek
+   (USD po ceniku v `app/opn/branje.py`, žetoni, model, čas); isti strošek je v povzetku obdelave in v `moj.html`;
+4. `model.html` in `teren.json` gresta v vedro `rezultati/<projekt>/<obdelava>/`. »Odpri 3D model« odpre
+   `ogled.html?pot=…`, ki datoteko prenese s prijavo lastnika in jo pokaže v izoliranem okvirju (`sandbox`).
+
+Omejitev: največ 5 zagonov `zgradi` na projekt v 24 urah (`najvec_na_dan` v `app/vrste/__init__.py`).
+Ko se `model.html` bistveno spremeni, osveži vzorec: `python3 streznik/orodja/primer_zgradi.py`.

@@ -31,11 +31,14 @@ class Nastavitve:
     zakup_s: int = 900
     najvec_poskusov: int = 3
     # najdaljše trajanje enega opravila
-    casovna_omejitev_s: int = 600
+    casovna_omejitev_s: int = 840
     # Claude API za branje odlokov OPN (faza 2); brez ključa deluje le predpomnilnik
     anthropic_kljuc: str = ""
     opn_model: str = "claude-opus-5-5"
     opn_napor: str = "medium"
+    # vrsta »zgradi«: Claude napiše 3D stran po postopku /zgradi1
+    zgradi_model: str = "claude-opus-5-5"
+    zgradi_napor: str = "medium"
 
     @property
     def izdajatelj(self) -> str:
@@ -57,10 +60,12 @@ class Nastavitve:
             najvec_na_uro=int(e("NAJVEC_NA_URO", "30")),
             zakup_s=int(e("ZAKUP_S", "900")),
             najvec_poskusov=int(e("NAJVEC_POSKUSOV", "3")),
-            casovna_omejitev_s=int(e("CASOVNA_OMEJITEV_S", "600")),
+            casovna_omejitev_s=int(e("CASOVNA_OMEJITEV_S", "840")),
             anthropic_kljuc=e("ANTHROPIC_API_KEY", ""),
             opn_model=e("OPN_MODEL", "claude-opus-5-5"),
             opn_napor=e("OPN_NAPOR", "medium"),
+            zgradi_model=e("ZGRADI_MODEL", "claude-opus-5-5"),
+            zgradi_napor=e("ZGRADI_NAPOR", "medium"),
         )
 
     def manjkajoce(self) -> list[str]:

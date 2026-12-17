@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>3D model · Od parcele do ključa</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d2124">
+<style>
+  html,body{height:100%;margin:0;background:#1d2124;color:#f3efe8;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+  iframe{display:block;border:0;width:100%;height:100%;background:#1d2124}
+  #sporocilo{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+  #sporocilo a{color:#f0b49f}
+</style>
+</head>
+<body>
+<div id="sporocilo" role="status">Nalagam 3D model …</div>
+<script src="js/nastavitve.js?v=20261217b"></script>
+<script src="js/zaledje.js?v=20261217b"></script>
+<script>
+// Prikaz strani, ki jo je za projekt napisal Claude (vrsta »zgradi«). Datoteka je v zasebnem
+// vedru, zato jo prenesemo s prijavo lastnika in prikažemo v izoliranem okvirju (sandbox brez
+// dostopa do prijave in podatkov te strani).
+(async () => {
+  const sp = document.getElementById("sporocilo");
+  const pot = new URLSearchParams(location.search).get("pot") || "";
+  if (!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/model\.html$/.test(pot)) { sp.innerHTML = 'Povezava ni veljavna. <a href="moj.html">Nazaj na projekt</a>'; return; }
+  try {
+    const html = await window.NG.datotekaRezultata(pot);
+    const f = document.createElement("iframe");
+    f.setAttribute("sandbox", "allow-scripts allow-popups");
+    f.setAttribute("allow", "fullscreen");
+    f.title = "3D model objekta";
+    f.srcdoc = html;
+    document.body.appendChild(f);
+    sp.remove();
+    const m = html.match(/<title>([^<]{1,80})<\/title>/i);
+    if (m) document.title = m[1] + " · Od parcele do ključa";
+  } catch (e) {
+    sp.innerHTML = (e && e.message ? e.message.replace(/[<>&]/g, "") : "Modela ni bilo mogoče naložiti.") + ' <a href="moj.html">Nazaj na projekt</a>';
+  }
+})();
+</script>
+</body>
+</html>

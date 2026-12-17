@@ -114,9 +114,12 @@ def ustvari_aplikacijo(n: Nastavitve | None = None, http: httpx.AsyncClient | No
         if v.funkcija and v.funkcija not in (p.get("funkcije") or []):
             raise HTTPException(403, {"napaka": "Ta funkcija ni vključena v naročilo."})
 
-        aktivne, na_uro = await baza.stevilo_obdelav(z.projekt_id)
+        aktivne, na_uro, na_dan = await baza.stevilo_obdelav(z.projekt_id)
         if aktivne >= n.najvec_aktivnih or na_uro >= n.najvec_na_uro:
             raise HTTPException(429, {"napaka": "Preveč obdelav hkrati. Počakajte, da se prejšnje končajo."})
+        if v.najvec_na_dan is not None and na_dan.get(z.vrsta, 0) >= v.najvec_na_dan:
+            raise HTTPException(429, {"napaka": f"Danes ste to obdelavo zagnali že {v.najvec_na_dan}-krat. "
+                                                "Poskusite znova jutri."})
 
         o = await baza.ustvari_obdelavo(z.projekt_id, u.id, z.vrsta, vhod)
         request.app.state.izvajalec.zbudi()
