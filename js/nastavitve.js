@@ -10,5 +10,5 @@ window.NG_NASTAVITVE = {
   supabaseUrl: "https://otgoolgshdbpsalqnnzc.supabase.co",
   supabaseKljuc: "sb_publishable_YPXQRcCRTjO_eNmysmwmgA_jgNWZjGE",
   // vklopljeni ponudniki prijave (Supabase → Authentication → Providers): "google", "facebook"
-  ponudniki: [],
+  ponudniki: ["google"],
 };
