@@ -13,7 +13,7 @@ from typing import Callable
 
 from pydantic import BaseModel
 
-from . import opn, preizkus
+from . import opn, parcela, preizkus
 
 
 @dataclass
@@ -35,4 +35,5 @@ class Vrsta:
 VRSTE: dict[str, Vrsta] = {
     "preizkus": Vrsta(preizkus.Vhod, preizkus.obdelaj, None),
     "opn": Vrsta(opn.Vhod, opn.obdelaj, "opn"),
+    "parcela": Vrsta(parcela.Vhod, parcela.obdelaj, "parcela"),
 }
