@@ -105,7 +105,7 @@ Oblika lekcije: primerjava iz poklica uporabnika, razlaga, »kaj to pomeni za va
 
 - Etape krajše (≈ 1–1,5 leta): lokacijska informacija → IZ/DGD → GD → izvajalec izkopa in prijava → izkop, zidana klet, lesena etaža → PID, kataster.
 - Groba ocena (zidana klet + lesena etaža ≈ 77 m² neto, naklon 45 %): ≈ 150–300 k€, srednje ≈ 220 k€; skupine: objekt 125, izkop/oporni zidovi/drenaža 25, projekti in nadzor 11, elektrika/voda/odpadne vode 10, oprema kleti 10, dostop in okolica 10, komunalni prispevek 3, rezerva 15 %. Ni ponudba.
-- Pogoji OPN (Trebnje): vinograd/trajni nasad > 1.000 m², ≤ 60 m², razmerje ≥ 1 : 1,25, dvokapnica 30–45°, sleme vzdolž daljše stranice, K+P+M (kolenčni zid 80 cm) ali K+M, odmik ≥ 2,5 m. Zidanica ni za stalno bivanje.
+- Pogoji OPN (Trebnje, NPB 108. člen, velja tudi po SD OPN 8 iz 29. 4. 2026): vinograd/trajni nasad > 600 m² na K2 (> 3.000 m² na K1), ≤ 60 m², razmerje ≥ 1 : 1,25, dvokapnica 30–45°, sleme vzdolž daljše stranice, K+P+M (kolenčni zid 80 cm) ali K+M, odmik ≥ 2,5 m. Zidanica ni za stalno bivanje.
 - Eko sklad sNES+ (kredit in spodbuda) je za stanovanjske stavbe, za zidanico praviloma ne; smiselna otočna PV in zbiralnik deževnice.
 - Specifična opozorila: dostop strojev po ozki poti, voda v vkopani kleti, izkop iz 3D modela (hMod − hNat) kot vhod za stroškovnik.
 

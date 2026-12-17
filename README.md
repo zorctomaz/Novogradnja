@@ -6,7 +6,7 @@ Predstavitvena stran novogradnje z interaktivnima 3D modeloma (Three.js):
 - `model.html` – 3D zidanica na parceli 861, k.o. Korita (etaže, notranjost, prerez, sprehod)
 - `sadovnjak.html` – 3D načrt gozdnega sadovnjaka na istem LiDAR terenu
 - `narocilo.html`, `moj.html`, `pogoji.html` – naročilo s plačilom (zaenkrat simulirano), aktivacijska koda po e-mailu, prijava (Google, Facebook, e-mail koda) in nastavitve projekta; zaledje v `supabase/`, navodila v `docs/placila-prijava.md`
-- `streznik/` – Python strežnik za obdelavo parcel (Cloud Run): opravila, prijava s Supabase žetonom, rezultati v projekt; navodila v `docs/streznik.md`
+- `streznik/` – Python strežnik za obdelavo parcel (Cloud Run): opravila, prijava s Supabase žetonom, rezultati v projekt; navodila v `docs/streznik.md`; samodejni pogoji OPN za parcelo v `docs/opn.md`
 - `src/` – `plan.py` (izračun zasaditve), `build.py`, `sadovnjak.src.html`
 
 Objava: Settings → Pages → Deploy from a branch → `main` / root.

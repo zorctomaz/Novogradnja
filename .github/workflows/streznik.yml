@@ -78,7 +78,11 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           DOVOLJENI_IZVORI: ${{ vars.DOVOLJENI_IZVORI || 'https://novogradnja.fotra.net' }}
+          # ime skrivnosti s ključem Claude API v Secret Manager (streznik/opn-kljuc.sh); prazno = brez branja OPN
+          ANTHROPIC_SKRIVNOST: ${{ vars.ANTHROPIC_SKRIVNOST }}
         run: |
+          SKRIVNOSTI="SUPABASE_SERVICE_ROLE_KEY=supabase-service-role-key:latest"
+          if [ -n "$ANTHROPIC_SKRIVNOST" ]; then SKRIVNOSTI="$SKRIVNOSTI,ANTHROPIC_API_KEY=$ANTHROPIC_SKRIVNOST:latest"; fi
           # --no-invoker-iam-check: javen dostop brez allUsers (organizacija prepoveduje allUsers v IAM);
           # prijavo preveri strežnik sam (Supabase JWT). Ločilo ^@^, ker DOVOLJENI_IZVORI vsebuje vejice.
           gcloud run deploy "$STORITEV" \
@@ -89,7 +93,7 @@ jobs:
             --min-instances 0 --max-instances 3 --timeout 900 \
             --no-cpu-throttling \
             --set-env-vars "^@^SUPABASE_URL=$SUPABASE_URL@SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY@DOVOLJENI_IZVORI=$DOVOLJENI_IZVORI@VERZIJA=${GITHUB_SHA::12}" \
-            --set-secrets "SUPABASE_SERVICE_ROLE_KEY=supabase-service-role-key:latest" \
+            --set-secrets "$SKRIVNOSTI" \
             --quiet
 
       - name: Preverjanje

@@ -11,4 +11,6 @@ window.NG_NASTAVITVE = {
   supabaseKljuc: "sb_publishable_YPXQRcCRTjO_eNmysmwmgA_jgNWZjGE",
   // vklopljeni ponudniki prijave (Supabase → Authentication → Providers): "google", "facebook"
   ponudniki: ["google"],
+  // naslov strežnika za obdelavo parcel (Cloud Run), npr. https://obdelava-parcel-….run.app
+  streznikUrl: "",
 };

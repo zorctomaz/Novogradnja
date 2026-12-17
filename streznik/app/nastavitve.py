@@ -32,6 +32,10 @@ class Nastavitve:
     najvec_poskusov: int = 3
     # najdaljše trajanje enega opravila
     casovna_omejitev_s: int = 600
+    # Claude API za branje odlokov OPN (faza 2); brez ključa deluje le predpomnilnik
+    anthropic_kljuc: str = ""
+    opn_model: str = "claude-opus-5-5"
+    opn_napor: str = "medium"
 
     @property
     def izdajatelj(self) -> str:
@@ -54,6 +58,9 @@ class Nastavitve:
             zakup_s=int(e("ZAKUP_S", "900")),
             najvec_poskusov=int(e("NAJVEC_POSKUSOV", "3")),
             casovna_omejitev_s=int(e("CASOVNA_OMEJITEV_S", "600")),
+            anthropic_kljuc=e("ANTHROPIC_API_KEY", ""),
+            opn_model=e("OPN_MODEL", "claude-opus-5-5"),
+            opn_napor=e("OPN_NAPOR", "medium"),
         )
 
     def manjkajoce(self) -> list[str]:
