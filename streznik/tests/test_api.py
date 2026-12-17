@@ -133,3 +133,23 @@ def test_glave_skrivnega_kljuca(nastavitve):
     assert SupabaseBaza(nastavitve, None)._glave(None) == {"apikey": "sb_secret_x"}
     star = replace(nastavitve, supabase_skrivni_kljuc="eyJ.legacy.jwt")
     assert SupabaseBaza(star, None)._glave(None)["Authorization"] == "Bearer eyJ.legacy.jwt"
+
+
+def test_izgradnja_3d_le_ena_dokler_ni_odobrena(odjemalec, supabase, zeton, monkeypatch):
+    from app import vrste
+    monkeypatch.setitem(vrste.VRSTE, "drago", vrste.Vrsta(vrste.preizkus.Vhod, vrste.preizkus.obdelaj, None,
+                                                         dovoljenje="izgradnje_3d"))
+    projekt(supabase)
+    glava = {"Authorization": f"Bearer {zeton('u-1')}"}
+    telo = {"projekt_id": P1, "vrsta": "drago", "vhod": {"tocke": TOCKE}}
+    assert odjemalec.post("/opravila", headers=glava, json=telo).status_code == 202
+    r = odjemalec.post("/opravila", headers=glava, json=telo)
+    assert r.status_code == 403 and r.json()["koda"] == "porabljeno"
+    # neuspela obdelava se ne šteje
+    for o in supabase.obdelave:
+        o["stanje"] = "napaka"
+    assert odjemalec.post("/opravila", headers=glava, json=telo).status_code == 202
+    # skrbnik odobri še eno
+    supabase.projekti[0]["izgradnje_3d"] = 2
+    assert odjemalec.post("/opravila", headers=glava, json=telo).status_code == 202
+    assert odjemalec.post("/opravila", headers=glava, json=telo).status_code == 403
