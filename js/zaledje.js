@@ -78,7 +78,11 @@
         if (error) throw new Napaka(prevod(error));
       },
       async posljiPrijavnoKodo(email) {
-        const { error } = await (await c()).auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+        const { error } = await (await c()).auth.signInWithOtp({
+          email,
+          // e-mail vsebuje kodo (lastna predloga) ali povezavo (privzeta predloga Supabase); oboje deluje
+          options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname },
+        });
         if (error) throw new Napaka(prevod(error));
       },
       async potrdiPrijavnoKodo(email, koda) {

@@ -7,8 +7,10 @@
 // Dokler sta prazna, stran deluje v PREDSTAVITVENEM načinu: plačilo, e-mail in
 // prijava se samo simulirajo v brskalniku (nič ne odide nikamor), da se tok vidi.
 window.NG_NASTAVITVE = {
-  supabaseUrl: "",
-  supabaseKljuc: "",
+  supabaseUrl: "https://otgoolgshdbpsalqnnzc.supabase.co",
+  supabaseKljuc: "sb_publishable_YPXQRcCRTjO_eNmysmwmgA_jgNWZjGE",
+  // vklopljeni ponudniki prijave (Supabase → Authentication → Providers): "google", "facebook"
+  ponudniki: ["google"],
   // naslov strežnika za obdelavo parcel (Cloud Run), npr. https://obdelava-parcel-….run.app
   streznikUrl: "",
 };
