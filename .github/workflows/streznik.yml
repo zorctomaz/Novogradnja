@@ -83,11 +83,12 @@ jobs:
         run: |
           SKRIVNOSTI="SUPABASE_SERVICE_ROLE_KEY=supabase-service-role-key:latest"
           if [ -n "$ANTHROPIC_SKRIVNOST" ]; then SKRIVNOSTI="$SKRIVNOSTI,ANTHROPIC_API_KEY=$ANTHROPIC_SKRIVNOST:latest"; fi
-          # ločilo ^@^, ker DOVOLJENI_IZVORI vsebuje vejice
+          # --no-invoker-iam-check: javen dostop brez allUsers (organizacija prepoveduje allUsers v IAM);
+          # prijavo preveri strežnik sam (Supabase JWT). Ločilo ^@^, ker DOVOLJENI_IZVORI vsebuje vejice.
           gcloud run deploy "$STORITEV" \
             --project "$PROJEKT" --region "$REGIJA" --image "$SLIKA" \
             --service-account "obdelava-parcel@$PROJEKT.iam.gserviceaccount.com" \
-            --allow-unauthenticated \
+            --no-invoker-iam-check \
             --cpu 1 --memory 1Gi --concurrency 8 \
             --min-instances 0 --max-instances 3 --timeout 900 \
             --no-cpu-throttling \
