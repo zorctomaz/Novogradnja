@@ -1,0 +1,103 @@
+"""Vrsta »zgradi«: priprava sporočila, preverba strani, vstavljanje terena in stroška (brez pravega klica)."""
+
+from types import SimpleNamespace
+
+import pytest
+
+from app import zgradi
+from app.vrste import VRSTE
+from app.vrste import zgradi as vrsta
+
+T = {
+    "ko": 1432, "st": "861", "area": 2179.1, "naklon": 44.5, "az": 149.8, "floor": 369.7, "zone_m2": 115.1,
+    "raba": [{"raba": "A", "eup": "SM015", "m2": 115.1}], "hmin": 342.3, "hmax": 414.2,
+    "grid": {"x0": -10, "z0": 10, "nx": 21, "ny": 21, "h": [(10 - j) * 50 for j in range(21) for _ in range(21)]},
+    "parcel": [[-8, -8], [8, -8], [8, 8], [-8, 8]], "zone": [[-3, -3], [3, -3], [3, 3], [-3, 3]],
+    "bld": [], "roads": [],
+}
+
+STRAN = """<!DOCTYPE html><html><head><title>Hiša</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head><body><canvas></canvas><script type="module">
+const TEREN=/*TEREN*/null; console.log(TEREN.st);
+</script></body></html>"""
+
+
+class LazniTok:
+    def __init__(self, odg):
+        self.odg = odg
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def get_final_message(self):
+        return self.odg
+
+
+class LazniClaude:
+    def __init__(self, besedilo, stop="end_turn"):
+        self.klici = []
+        odg = SimpleNamespace(
+            stop_reason=stop, model="claude-opus-5-5",
+            content=[SimpleNamespace(type="thinking", thinking=""), SimpleNamespace(type="text", text=besedilo)],
+            usage=SimpleNamespace(input_tokens=1000, output_tokens=40000, cache_creation_input_tokens=30000,
+                                  cache_read_input_tokens=0, server_tool_use=None),
+        )
+        self.beta = SimpleNamespace(messages=SimpleNamespace(stream=lambda **kw: (self.klici.append(kw), LazniTok(odg))[1]))
+
+
+def test_vrsta_je_registrirana():
+    assert VRSTE["zgradi"].funkcija == "model3d"
+
+
+def test_sporocilo_brez_mreze_terena():
+    s = zgradi.sporocilo(T, None, {"zelje": ["vinska klet"]})
+    assert '"h"' not in s and "vinska klet" in s and "visine_m_nm" in s
+
+
+def test_napisi_vstavi_teren_in_strosek():
+    c = LazniClaude("Tukaj je stran:\n```html\n" + STRAN + "\n```")
+    html, s = zgradi.napisi(c, T, None, {"zelje": []}, model="claude-opus-5-5", napor="medium")
+    # 1000*4 + 40000*20 + 30000*5 = 954000 / 1e6
+    assert s["skupaj_usd"] == pytest.approx(0.954)
+    assert s["vhod"] == 31000 and s["izhod"] == 40000
+    kw = c.klici[0]
+    assert kw["system"][1]["cache_control"] == {"type": "ephemeral"} and "TEREN" in kw["system"][0]["text"]
+    koncna = zgradi.vstavi(html, T, s)
+    assert zgradi.MESTO not in koncna and '"st":"861"' in koncna
+    assert "0.95 USD" in koncna and koncna.index('id="ng-cena"') < koncna.index("</body>")
+
+
+@pytest.mark.parametrize("besedilo,napaka", [
+    ("ni html", "ne vsebuje"),
+    (STRAN.replace("/*TEREN*/null", "null"), "mesto za teren"),
+    (STRAN.split("</script></body>")[0], "ni zaključen"),
+])
+def test_slaba_stran(besedilo, napaka):
+    with pytest.raises(zgradi.NapakaZgradi, match=napaka):
+        zgradi.napisi(LazniClaude(besedilo), T, None, {}, model="claude-opus-5-5", napor="medium")
+
+
+def test_stran_brez_zakljucnih_oznak():
+    stran = STRAN.replace("</body></html>", "")
+    html, _ = zgradi.napisi(LazniClaude(stran), T, None, {}, model="claude-opus-5-5", napor="medium")
+    assert html.endswith("</script>") and 'id="ng-cena"' in zgradi.vstavi(html, T, {"skupaj_usd": 1, "vhod": 1, "izhod": 1, "model": "m", "cas_s": 1})
+
+
+def test_nedokoncana_stran_pove_strosek():
+    with pytest.raises(zgradi.NapakaZgradi, match="USD"):
+        zgradi.napisi(LazniClaude(STRAN, stop="max_tokens"), T, None, {}, model="claude-opus-5-5", napor="medium")
+
+
+def test_obdelaj(monkeypatch):
+    monkeypatch.setattr(vrsta, "teren_parcele", lambda http, ko, st: dict(T))
+    monkeypatch.setattr(vrsta, "_opn_za_claude", lambda v, n, c: ({"povzetek": "A: dovoljena zidanica"}, 0.25, ""))
+    from app.nastavitve import Nastavitve
+    n = Nastavitve(supabase_url="", supabase_javni_kljuc="", supabase_skrivni_kljuc="", anthropic_kljuc="x")
+    r = vrsta.obdelaj(vrsta.Vhod(ko="1432", st="861", zelje=["klet za vino"]), nastavitve=n, claude=LazniClaude(STRAN))
+    assert set(r.datoteke) == {"model.html", "teren.json"}
+    assert r.povzetek["stroski"]["skupaj_usd"] == pytest.approx(0.954 + 0.25)
+    assert b"1.20 USD" in r.datoteke["model.html"][0]

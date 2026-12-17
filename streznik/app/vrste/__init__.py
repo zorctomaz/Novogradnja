@@ -13,7 +13,7 @@ from typing import Callable
 
 from pydantic import BaseModel
 
-from . import opn, preizkus
+from . import opn, parcela, preizkus, zgradi
 
 
 @dataclass
@@ -30,9 +30,13 @@ class Vrsta:
     obdelaj: Callable[[BaseModel], Rezultat]
     # funkcija iz projekti.funkcije, ki jo naročilo mora vsebovati (None = katerikoli projekt)
     funkcija: str | None
+    # največ zagonov v 24 urah na projekt (None = brez omejitve); za drage vrste s Claude API
+    najvec_na_dan: int | None = None
 
 
 VRSTE: dict[str, Vrsta] = {
     "preizkus": Vrsta(preizkus.Vhod, preizkus.obdelaj, None),
     "opn": Vrsta(opn.Vhod, opn.obdelaj, "opn"),
+    "parcela": Vrsta(parcela.Vhod, parcela.obdelaj, "parcela"),
+    "zgradi": Vrsta(zgradi.Vhod, zgradi.obdelaj, "model3d", najvec_na_dan=5),
 }

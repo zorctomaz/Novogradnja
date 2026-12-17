@@ -57,18 +57,29 @@ class SupabaseBaza:
         return v[0] if v else None
 
     # ------------------------------------------------------------ obdelave
-    async def stevilo_obdelav(self, projekt_id: str) -> tuple[int, int]:
-        """(aktivne, ustvarjene v zadnji uri) za projekt."""
-        pred_uro = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    async def stevilo_obdelav(self, projekt_id: str) -> tuple[int, int, dict[str, int]]:
+        """(aktivne, ustvarjene v zadnji uri, ustvarjene v zadnjih 24 urah po vrstah) za projekt."""
+        zdaj = datetime.now(timezone.utc)
+        pred_dnem = (zdaj - timedelta(hours=24)).isoformat()
         v = await self._rest(
             "GET",
-            f"obdelave?projekt_id=eq.{quote(projekt_id)}&ustvarjeno=gte.{quote(pred_uro)}&select=stanje"
-            f"&limit=1000",
+            f"obdelave?projekt_id=eq.{quote(projekt_id)}&ustvarjeno=gte.{quote(pred_dnem)}"
+            f"&select=stanje,vrsta,ustvarjeno&limit=2000",
         )
         vse = await self._rest(
             "GET", f"obdelave?projekt_id=eq.{quote(projekt_id)}&stanje=in.({','.join(AKTIVNA)})&select=id"
         )
-        return len(vse), len(v)
+        pred_uro = zdaj - timedelta(hours=1)
+        na_uro, na_dan = 0, {}
+        for o in v:
+            try:
+                t = datetime.fromisoformat(str(o.get("ustvarjeno", "")).replace("Z", "+00:00"))
+            except ValueError:
+                t = zdaj
+            if t >= pred_uro:
+                na_uro += 1
+            na_dan[o.get("vrsta", "")] = na_dan.get(o.get("vrsta", ""), 0) + 1
+        return len(vse), na_uro, na_dan
 
     async def ustvari_obdelavo(self, projekt_id: str, lastnik: str, vrsta: str, vhod: dict) -> dict:
         v = await self._rest("POST", "obdelave", telo={

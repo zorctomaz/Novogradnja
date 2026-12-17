@@ -16,6 +16,7 @@ import uuid
 from pydantic import ValidationError
 
 from .baza import SupabaseBaza
+from .napake import NapakaObdelave
 from .nastavitve import Nastavitve
 from .vrste import VRSTE
 
@@ -71,6 +72,8 @@ class Izvajalec:
                 poti.append(pot)
             await self.baza.zakljuci(oid, self.ime, rezultat=rez.povzetek, datoteke=poti)
             log.info("opravilo %s končano", oid)
+        except NapakaObdelave as e:
+            await self._napaka(oid, str(e))
         except (ValidationError, ValueError) as e:
             await self._napaka(oid, f"Neveljavni podatki: {e}")
         except asyncio.TimeoutError:

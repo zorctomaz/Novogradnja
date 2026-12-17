@@ -148,6 +148,20 @@
       <div id="opnRezultat"></div>
     </section>
 
+    <!-- ===================== 3D model (Claude po postopku /zgradi1) ===================== -->
+    <section class="card" id="kart3d" hidden aria-labelledby="h3d" style="margin-top:20px">
+      <div class="glava" style="margin-bottom:0">
+        <div>
+          <h2 id="h3d">3D model objekta</h2>
+          <p class="mut small" style="margin-top:6px">Iz vaše parcele, želja in pogojev OPN Claude zasnuje objekt in pripravi interaktivni 3D ogled na dejanskem terenu. Traja nekaj minut; stran lahko medtem pustite odprto.</p>
+        </div>
+        <button class="btn p" type="button" id="b3d">Zgradi 3D model</button>
+      </div>
+      <p id="m3dStanje" class="mut small" role="status" style="margin-top:10px"></p>
+      <div id="m3dNapaka" class="obv err" role="alert" hidden></div>
+      <div id="m3dRezultat"></div>
+    </section>
+
     </div>
   </section>
 
@@ -161,8 +175,8 @@
 
 <footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
 
-<script src="js/nastavitve.js?v=20261217"></script>
-<script src="js/zaledje.js?v=20261217"></script>
+<script src="js/nastavitve.js?v=20261217b"></script>
+<script src="js/zaledje.js?v=20261217b"></script>
 <script>
 (async () => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -413,7 +427,7 @@
 
   function izberiProjekt(p) {
     izbran = p;
-    $("#urejevalnik").hidden = !p; $("#kartFunkcije").hidden = !p; $("#kartZgod").hidden = !p; $("#kartOpn").hidden = !p;
+    $("#urejevalnik").hidden = !p; $("#kartFunkcije").hidden = !p; $("#kartZgod").hidden = !p; $("#kartOpn").hidden = !p; $("#kart3d").hidden = !p;
     document.querySelectorAll("#projekti button").forEach((b) => b.setAttribute("aria-pressed", String(!!p && b.dataset.id === p.id)));
     if (!p) return;
     $("#pNaziv").value = p.naziv;
@@ -428,6 +442,9 @@
         : `<li class="zak"><span aria-hidden="true">🔒</span><span>${o}<br><span class="small">ni v tem naročilu</span></span><a href="narocilo.html?izdelek=paket">Paket</a></li>`;
     }).join("");
     $("#kartOpn").hidden = !p.funkcije.includes("opn");
+    $("#kart3d").hidden = !p.funkcije.includes("model3d");
+    obvesti($("#m3dNapaka"), ""); $("#m3dStanje").textContent = ""; izrisi3d(null);
+    if (p.funkcije.includes("model3d") && NG.nacin !== "demo") NG.zadnjaObdelava(p.id, "zgradi").then((r) => { if (izbran && izbran.id === p.id) izrisi3d(r); }).catch(() => {});
     obvesti($("#opnNapaka"), ""); $("#opnStanje").textContent = "";
     try { izrisiOpn(JSON.parse(sessionStorage.getItem("ng-opn-" + p.id) || "null")); } catch { izrisiOpn(null); }
     osnova = trenutno(); oznaciSpremembo();
@@ -475,6 +492,49 @@
       izrisiOpn(r);
       $("#opnStanje").textContent = `Preverjeno ${new Date().toLocaleString("sl-SI", { dateStyle: "short", timeStyle: "short" })}.`;
     } catch (e) { $("#opnStanje").textContent = ""; obvesti($("#opnNapaka"), e.message); }
+    finally { b.disabled = false; }
+  }
+
+  // ------------------------------------------------ 3D model (vrsta »zgradi«)
+  const usd = (x) => (Number(x) || 0).toLocaleString("sl-SI", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " USD";
+  function izrisi3d(r) {
+    const pot = r && (r._datoteke || []).find((d) => d.endsWith("/model.html"));
+    if (!pot) { $("#m3dRezultat").innerHTML = ""; return; }
+    const s = r.stroski || {};
+    const kdaj = r._konec ? new Date(r._konec).toLocaleString("sl-SI", { dateStyle: "short", timeStyle: "short" }) : "";
+    $("#m3dRezultat").innerHTML = `
+      <p style="margin-top:12px"><a class="btn p" href="ogled.html?pot=${encodeURIComponent(pot)}" target="_blank" rel="noopener">Odpri 3D model</a></p>
+      <p class="mut small" style="margin-top:8px">${kdaj ? "Izdelano " + esc(kdaj) + " · " : ""}parcela ${esc(r.parcela && r.parcela.st)}, k. o. ${esc(r.parcela && r.parcela.ko)}${r.opn ? "" : " · pogoji OPN niso bili najdeni"}</p>
+      <p class="mut small">Strošek izdelave: <b>${usd(s.skupaj_usd)}</b> (Claude ${usd(s.izdelava_usd)}${s.opn_usd ? ", OPN " + usd(s.opn_usd) : ""}) · ${(s.vhod || 0).toLocaleString("sl-SI")} vhodnih in ${(s.izhod || 0).toLocaleString("sl-SI")} izhodnih žetonov · ${Math.round(s.cas_s || 0)} s · ${esc(s.model || "")}</p>`;
+  }
+  async function zgradi3d() {
+    const n = preberiObrazec();
+    const par = n.parcela || {}, obj = n.objekt || {};
+    obvesti($("#m3dNapaka"), "");
+    if (NG.nacin === "demo") { obvesti($("#m3dNapaka"), "V predstavitvenem načinu modela ne gradimo. Primer si oglejte na model.html.", "ok"); return; }
+    if (!par.ko || !par.st) { obvesti($("#m3dNapaka"), "Najprej vpišite in shranite katastrsko občino in številko parcele."); return; }
+    const b = $("#b3d"); b.disabled = true;
+    const t0 = Date.now();
+    let tik;
+    const st = (s) => {
+      clearInterval(tik);
+      const opis = { cakajoce: "V vrsti za obdelavo …", v_teku: "Pripravljam teren in pogoje OPN, Claude piše stran …" }[s] || "";
+      const izpis = () => { $("#m3dStanje").textContent = opis ? `${opis} (${Math.round((Date.now() - t0) / 1000)} s)` : ""; };
+      izpis(); if (opis) tik = setInterval(izpis, 1000);
+    };
+    st("cakajoce");
+    try {
+      const objekt = Object.fromEntries(Object.entries({ vrsta: obj.vrsta || "enodružinska hiša", dolzina: obj.dolzina, sirina: obj.sirina, etaze: obj.etaze, naklon: obj.naklon, streha: obj.streha, kritina: obj.kritina, sleme: obj.sleme }).filter(([, v]) => v !== undefined && v !== ""));
+      const drugo = Object.fromEntries(Object.entries(n).filter(([k]) => !["zelje", "parcela"].includes(k)));
+      let projekt = drugo;
+      if (JSON.stringify(projekt).length > 8000) projekt = {};
+      const vhod = { ko: String(par.ko), st: String(par.st), objekt, zelje: zelje.map((z) => String(z.besedilo).slice(0, 400)).slice(-40), projekt };
+      const r = await NG.opravilo(izbran.id, "zgradi", vhod, st);
+      st("");
+      r._konec = new Date().toISOString();
+      izrisi3d(r);
+      $("#m3dStanje").textContent = "3D model je pripravljen.";
+    } catch (e) { st(""); obvesti($("#m3dNapaka"), e.message); }
     finally { b.disabled = false; }
   }
 
@@ -561,6 +621,7 @@
   $("#zgod").addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b) { const z = zgod[Number(b.dataset.i)]; shrani({ naziv: z.naziv, nastavitve: z.nastavitve }, "Različica je obnovljena."); } });
   $("#bPonastavi").addEventListener("click", () => NG.ponastavi());
   $("#bOpn").addEventListener("click", preveriOpn);
+  $("#b3d").addEventListener("click", zgradi3d);
   addEventListener("beforeunload", (e) => { if (izbran && !$("#delo").hidden && trenutno() !== osnova) e.preventDefault(); });
 
   uporabnik = await NG.uporabnik();
