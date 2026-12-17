@@ -119,8 +119,32 @@ Podrobno v `docs/streznik.md` (veja PR 8). Na kratko:
 3. GitHub secret `GCP_SA_KEY` (ali Workload Identity Federation, če organizacija prepoveduje ključe),
    vars `GCP_PROJEKT`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`; objava z workflowom »Strežnik«.
 
-## 7. Pred prodajo (produkcija)
+## 7. Prijava z Googlom (narejeno 17. 12. 2026)
+
+Enako za test in produkcijo (isti odjemalec).
+
+1. [Google Auth Platform](https://console.cloud.google.com/auth/overview?project=novogradnja-517614) → Get started:
+   App name `Od parcele do ključa`, support e-mail (ponudi le tvoj naslov), Audience **External**, kontakt.
+2. **Branding**: Authorized domains samo `fotra.net` (`supabase.co` Google zavrne, ni potreben);
+   home page, privacy in terms URL strani.
+3. **Audience → Publish app** (sicer se prijavijo le testni uporabniki).
+4. **Clients → Create client** → Web application: origin `https://novogradnja.fotra.net`,
+   redirect URI `https://<ref>.supabase.co/auth/v1/callback`.
+5. Supabase → Authentication → Sign In / Providers → **Google**: vklopi, Client ID + Client secret, Save.
+6. `js/nastavitve.js`: `ponudniki: ["google"]` (gumbi za nevklopljene ponudnike so skriti).
+
+## 8. Prijava s Facebookom (še ni narejeno)
+
+1. [developers.facebook.com/apps](https://developers.facebook.com/apps) → Create app, use case
+   *Authenticate and request data from users with Facebook Login*, dovoljenje `email`.
+2. Facebook Login → Settings → Valid OAuth Redirect URIs: `https://<ref>.supabase.co/auth/v1/callback`.
+3. App settings → Basic: App domains `fotra.net`, Privacy in Terms URL, kategorija; App ID in App secret.
+4. Za javno uporabo aplikacijo preklopi v **Live** (zahteva Privacy URL in morda preverjanje podjetja).
+5. Supabase → Providers → **Facebook**: App ID + secret, Save.
+6. `js/nastavitve.js`: `ponudniki: ["google", "facebook"]`.
+
+## 9. Pred prodajo (produkcija)
 
 - `pogoji.html`: dopolni naslov, matično in davčno številko, kontakt.
 - Račun za vsako plačilo in **davčno potrjevanje (FURS)**: plačilo s kartico šteje za gotovinsko; preveri z računovodjo.
-- Google in Facebook prijava (Supabase → Authentication → Providers) še nista nastavljena.
+- **Prijava s Facebookom: še ni narejeno** (odloženo 17. 12. 2026), koraki v razdelku 8.
