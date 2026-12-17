@@ -1,0 +1,95 @@
+# Strežnik za obdelavo parcel (faza 1.1)
+
+Python strežnik, ki za katerokoli parcelo naredi tisto, kar je navadna koda: zajem iz
+GURS in PIS, teren, izkop, izohipse, iskalnik in izvoz. Claude prek API-ja bo kasneje
+delal le presojo (OPN, zasnova, glas). Ta korak je **ogrodje**: prijava, opravila,
+zapis rezultatov, objava. Prave vrste opravil (`parcela`, `teren`, `iskalnik`) pridejo v
+fazah 1.2–1.4.
+
+## Kako deluje
+
+1. Stran (`moj.html`) pošlje `POST /opravila` z žetonom prijavljenega uporabnika:
+   `{ "projekt_id": "...", "vrsta": "preizkus", "vhod": { ... } }`.
+2. Strežnik preveri žeton (Supabase JWKS), prebere projekt **z uporabnikovim žetonom**
+   (RLS: vidi ga le lastnik), preveri, ali naročilo vsebuje potrebno funkcijo, in
+   omejitve (največ 2 hkrati, 30 na uro na projekt).
+3. Opravilo zapiše v tabelo `obdelave` (stanje `cakajoce`) in vrne `202 {id}`.
+4. Delavec v ozadju ga atomarno prevzame (`prevzemi_obdelavo`, zakup 15 min), izvede v
+   ločeni niti (numpy/scipy) in zapiše `rezultat` (povzetek JSON) ter datoteke v zasebno
+   vedro `rezultati/<projekt>/<obdelava>/`.
+5. Stran bere stanje z `GET /opravila/{id}` ali neposredno iz Supabase (`obdelave`,
+   `storage.from('rezultati')`); oboje vidi le lastnik.
+
+Če se instanca ustavi sredi dela, zakup poteče in opravilo prevzame naslednja instanca
+(največ 3 poskusi, nato `napaka`). Nič se ne izgubi, ker je opravilo najprej v bazi.
+
+| Pot | Opis |
+|---|---|
+| `GET /zdravje` | `{"stanje":"ok"}`; `ni_nastavljeno` + seznam manjkajočih nastavitev |
+| `GET /vrste` | vrste opravil in JSON shema vhoda |
+| `POST /opravila` | novo opravilo (prijava obvezna) → `202` |
+| `GET /opravila/{id}` | stanje, rezultat, poti datotek, napaka |
+
+Napake vrne kot `{"napaka": "..."}` v slovenščini (401, 403, 404, 422, 429, 503).
+
+## Zakaj Google Cloud Run
+
+| | Cloud Run | Fly.io | Render |
+|---|---|---|---|
+| Mirovanje brez stroška | da (0 instanc) | da, a brez brezplačnega paketa | brezplačno se uspava, zagon ~1 min |
+| Brezplačno mesečno | 240.000 vCPU-s, 450.000 GiB-s | ne | 512 MB, počasno |
+| Regija ob Supabase (Frankfurt) | `europe-west3` | `fra` | `frankfurt` |
+| Več RAM za velike rastre | do 32 GiB brez menjave paketa | da | višji paket |
+
+Cloud Run je izbran, ker nič ne stane, ko nihče ne naroča, teče v Frankfurtu ob bazi,
+vzame katerokoli Docker sliko (kasneje tudi GDAL) in se sam razširi na več instanc.
+Nastavljen je z `--no-cpu-throttling`, da opravila v ozadju dobijo procesor tudi po
+odgovoru. Okvirno: ena obdelava z 1 vCPU in 15 min mirovanja instance porabi ~900 vCPU-s,
+torej je ~250 obdelav na mesec v brezplačnem paketu, vsaka naslednja nekaj centov.
+Cene preveri na [cloud.google.com/run/pricing](https://cloud.google.com/run/pricing).
+
+## Kaj moraš narediti ti (enkrat, ≈ 30 min)
+
+Predpogoj: Supabase iz `docs/placila-prijava.md` je že postavljen (migracija
+`20261213150000_obdelave.sql` se objavi z istim workflowom »Supabase«).
+
+1. **Google Cloud račun**: [console.cloud.google.com](https://console.cloud.google.com) →
+   nov projekt (npr. `novogradnja`) → Billing: poveži plačilno kartico (zahtevano tudi
+   za brezplačni paket). Priporočam Budgets & alerts: opozorilo pri 5 €.
+2. **Nastavitev**: v Cloud Shell (ikona `>_` desno zgoraj) naloži
+   `streznik/gcp-nastavitev.sh` in poženi `bash gcp-nastavitev.sh <ID-projekta>`.
+   Vprašal bo za **Supabase skrivni ključ** (Project Settings → API Keys → Secret keys, `sb_secret_…`;
+   starejši *service_role* tudi deluje); ta gre v Google Secret Manager, ne v GitHub.
+3. **GitHub** → repo → Settings → Secrets and variables → Actions:
+   - *Secret* `GCP_SA_KEY`: vsebina `gcp-kljuc.json`, ki ga je ustvaril skript
+     (nato ga v Cloud Shell izbriši z `rm gcp-kljuc.json`).
+   - *Variables*: `GCP_PROJEKT` (ID projekta), `SUPABASE_URL`
+     (`https://<ref>.supabase.co`), `SUPABASE_PUBLISHABLE_KEY` (javni ključ, enak kot v
+     `js/nastavitve.js`). Neobvezno: `GCP_REGIJA` (privzeto `europe-west3`),
+     `DOVOLJENI_IZVORI` (privzeto `https://novogradnja.fotra.net`).
+4. **Actions → Strežnik → Run workflow**. Na koncu izpiše naslov strežnika
+   (`https://obdelava-parcel-….run.app`) in odgovor `/zdravje`.
+5. Naslov mi pošlji, da ga v naslednjem koraku vpišem v `js/nastavitve.js`.
+
+Če Google ne dovoli ustvariti ključa (politika organizacije
+`iam.disableServiceAccountKeyCreation`), uporabi Workload Identity Federation: nastavi
+spremenljivki `GCP_WIF_PROVIDER` in `GCP_SA_EMAIL` (`github-objava@<projekt>.iam.gserviceaccount.com`),
+`GCP_SA_KEY` pa izpusti. Workflow to podpira.
+
+## Lokalni razvoj
+
+```
+cd streznik
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements-dev.txt
+python -m pytest -q                      # testi z lažnim Supabase, brez omrežja
+SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_PUBLISHABLE_KEY=... SUPABASE_SERVICE_ROLE_KEY=... \
+  uvicorn app.main:app --reload --port 8090
+```
+
+## Nova vrsta opravila
+
+`streznik/app/vrste/<ime>.py` z razredom `Vhod` (pydantic) in funkcijo
+`obdelaj(vhod) -> Rezultat`, nato vrstica v `VRSTE` v `app/vrste/__init__.py` z
+imenom funkcije naročila (npr. `"parcela"`). Za GIS klice na `ipi.eprostor.gov.si`
+pošlji brskalniški `User-Agent`, sicer vrne 403/407.

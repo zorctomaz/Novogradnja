@@ -1,0 +1,98 @@
+# Strežnik za obdelavo parcel (streznik/): testi ob vsakem PR, objava na Google Cloud Run
+# ob spremembi na main. Objava deluje šele, ko so nastavljene spremenljivke in skrivnosti
+# (glej docs/streznik.md); do takrat tečejo samo testi.
+name: Strežnik
+
+on:
+  push:
+    branches: [main]
+    paths: ["streznik/**", ".github/workflows/streznik.yml"]
+  pull_request:
+    paths: ["streznik/**", ".github/workflows/streznik.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: streznik-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  testi:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: streznik
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: streznik/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  objava:
+    needs: testi
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.GCP_PROJEKT != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # za prijavo brez ključa (Workload Identity Federation), če je nastavljena
+    env:
+      PROJEKT: ${{ vars.GCP_PROJEKT }}
+      REGIJA: ${{ vars.GCP_REGIJA || 'europe-west3' }}
+      STORITEV: ${{ vars.GCP_STORITEV || 'obdelava-parcel' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prijava v Google Cloud (Workload Identity)
+        if: ${{ vars.GCP_WIF_PROVIDER != '' }}
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SA_EMAIL }}
+
+      - name: Prijava v Google Cloud (ključ servisnega računa)
+        if: ${{ vars.GCP_WIF_PROVIDER == '' }}
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Slika (Docker → Artifact Registry)
+        id: slika
+        run: |
+          SLIKA="$REGIJA-docker.pkg.dev/$PROJEKT/novogradnja/$STORITEV:${GITHUB_SHA::12}"
+          gcloud auth configure-docker "$REGIJA-docker.pkg.dev" --quiet
+          docker build -t "$SLIKA" streznik
+          docker push "$SLIKA"
+          echo "slika=$SLIKA" >> "$GITHUB_OUTPUT"
+
+      - name: Objava na Cloud Run
+        env:
+          SLIKA: ${{ steps.slika.outputs.slika }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          DOVOLJENI_IZVORI: ${{ vars.DOVOLJENI_IZVORI || 'https://novogradnja.fotra.net' }}
+        run: |
+          # ločilo ^@^, ker DOVOLJENI_IZVORI vsebuje vejice
+          gcloud run deploy "$STORITEV" \
+            --project "$PROJEKT" --region "$REGIJA" --image "$SLIKA" \
+            --service-account "obdelava-parcel@$PROJEKT.iam.gserviceaccount.com" \
+            --allow-unauthenticated \
+            --cpu 1 --memory 1Gi --concurrency 8 \
+            --min-instances 0 --max-instances 3 --timeout 900 \
+            --no-cpu-throttling \
+            --set-env-vars "^@^SUPABASE_URL=$SUPABASE_URL@SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY@DOVOLJENI_IZVORI=$DOVOLJENI_IZVORI@VERZIJA=${GITHUB_SHA::12}" \
+            --set-secrets "SUPABASE_SERVICE_ROLE_KEY=supabase-service-role-key:latest" \
+            --quiet
+
+      - name: Preverjanje
+        run: |
+          URL=$(gcloud run services describe "$STORITEV" --project "$PROJEKT" --region "$REGIJA" --format 'value(status.url)')
+          echo "Strežnik: $URL"
+          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "$URL/zdravje"
