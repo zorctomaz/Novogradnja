@@ -360,6 +360,12 @@
   }
 
   // ------------------------------------------------ dogodki
+  // prijava prek Googla/Facebooka le, če je ponudnik vklopljen (js/nastavitve.js: ponudniki)
+  const ponudniki = (window.NG_NASTAVITVE || {}).ponudniki;
+  if (NG.nacin !== "demo" && Array.isArray(ponudniki)) {
+    document.querySelectorAll("[data-ponudnik]").forEach((b) => { b.hidden = !ponudniki.includes(b.dataset.ponudnik); });
+    if (!ponudniki.length) { const l = document.querySelector(".locilo"); if (l) l.textContent = "s kodo po e-mailu"; }
+  }
   document.querySelectorAll("[data-ponudnik]").forEach((b) => b.addEventListener("click", async () => {
     obvesti($("#napakaPr"), ""); b.disabled = true;
     try { await NG.prijavaPonudnik(b.dataset.ponudnik, location.origin + location.pathname); }
