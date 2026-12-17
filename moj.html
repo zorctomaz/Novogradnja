@@ -176,8 +176,8 @@
 
 <footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
 
-<script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261217c"></script>
+<script src="js/nastavitve.js?v=20261217d"></script>
+<script src="js/zaledje.js?v=20261217d"></script>
 <script>
 (async () => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -513,10 +513,27 @@
       <p class="mut small">Strošek izdelave: <b>${usd(s.skupaj_usd)}</b> (Claude ${usd(s.izdelava_usd)}${s.opn_usd ? ", OPN " + usd(s.opn_usd) : ""}) · ${(s.vhod || 0).toLocaleString("sl-SI")} vhodnih in ${(s.izhod || 0).toLocaleString("sl-SI")} izhodnih žetonov · ${Math.round(s.cas_s || 0)} s · ${esc(s.model || "")}</p>`;
   }
   // projekt ima izgradnje_3d dovoljenih izgradenj (privzeto 1); naslednjo odobri skrbnik
+  let tek3d = null, gradim3d = false;
   async function osveziKvoto3d(p) {
+    clearTimeout(tek3d);
     try {
-      const upor = await NG.porabljeneObdelave(p.id, "zgradi");
+      const [upor, zadnja] = await Promise.all([NG.porabljeneObdelave(p.id, "zgradi"), NG.zadnjeStanje(p.id, "zgradi")]);
       if (!izbran || izbran.id !== p.id) return;
+      if (zadnja && (zadnja.stanje === "cakajoce" || zadnja.stanje === "v_teku")) {
+        // izdelava še teče (npr. po osvežitvi strani): pokaži stanje in preverjaj, dokler ne konča
+        $("#b3d").disabled = true;
+        const od = new Date(zadnja.zacetek || zadnja.ustvarjeno);
+        const min = Math.max(0, Math.round((Date.now() - od) / 60000));
+        if (!gradim3d) $("#m3dStanje").textContent = `Izdelava 3D modela poteka (začeta ob ${od.toLocaleTimeString("sl-SI", { hour: "2-digit", minute: "2-digit" })}, pred ${min} min). Ko bo končana, se tu pokaže gumb »Odpri 3D model«.`;
+        $("#m3dKvota").textContent = "";
+        tek3d = setTimeout(() => osveziKvoto3d(p), 15000);
+        return;
+      }
+      if (!gradim3d && zadnja && zadnja.konec && Date.now() - new Date(zadnja.konec) < 3600e3) {
+        $("#m3dStanje").textContent = "";
+        if (zadnja.stanje === "koncano") NG.zadnjaObdelava(p.id, "zgradi").then((r) => { if (izbran && izbran.id === p.id) izrisi3d(r); }).catch(() => {});
+        if (zadnja.stanje === "napaka") obvesti($("#m3dNapaka"), "Zadnja izdelava ni uspela (izgradnja ni porabljena): " + (zadnja.napaka || "neznana napaka"));
+      }
       const dovol = p.izgradnje_3d ?? 1, ostane = Math.max(0, dovol - upor);
       $("#b3d").disabled = ostane === 0;
       $("#m3dKvota").textContent = ostane
@@ -530,7 +547,7 @@
     obvesti($("#m3dNapaka"), "");
     if (NG.nacin === "demo") { obvesti($("#m3dNapaka"), "V predstavitvenem načinu modela ne gradimo. Primer si oglejte na model.html.", "ok"); return; }
     if (!par.ko || !par.st) { obvesti($("#m3dNapaka"), "Najprej vpišite in shranite katastrsko občino in številko parcele."); return; }
-    const b = $("#b3d"); b.disabled = true;
+    const b = $("#b3d"); b.disabled = true; gradim3d = true;
     const t0 = Date.now();
     let tik;
     const st = (s) => {
@@ -553,7 +570,7 @@
       $("#m3dStanje").textContent = "3D model je pripravljen.";
       osveziKvoto3d(izbran);
     } catch (e) { st(""); obvesti($("#m3dNapaka"), e.message); }
-    finally { b.disabled = false; osveziKvoto3d(izbran); }
+    finally { gradim3d = false; b.disabled = false; osveziKvoto3d(izbran); }
   }
 
   async function naloziZgodovino() {
