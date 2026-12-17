@@ -46,7 +46,8 @@ class SupabaseBaza:
         r = await self.http.request(metoda, f"{self.n.supabase_url}/rest/v1/{pot}", headers=h,
                                     json=telo, timeout=20)
         if r.status_code >= 400:
-            raise NapakaBaze(f"{metoda} {pot.split('?')[0]} {r.status_code}: {r.text[:300]}")
+            kljuc = "uporabnik" if zeton else "skrivni ključ"
+            raise NapakaBaze(f"{metoda} {pot.split('?')[0]} {r.status_code} ({kljuc}): {r.text[:300]}")
         return r.json() if r.content else None
 
     # ------------------------------------------------------------ projekti
@@ -80,6 +81,10 @@ class SupabaseBaza:
                 na_uro += 1
             na_dan[o.get("vrsta", "")] = na_dan.get(o.get("vrsta", ""), 0) + 1
         return len(vse), na_uro, na_dan
+
+    async def preveri_dostop(self) -> None:
+        """En lahek klic s skrivnim ključem; NapakaBaze, če ključ ne deluje."""
+        await self._rest("GET", "obdelave?select=id&limit=1")
 
     async def porabljene(self, projekt_id: str, vrsta: str) -> int:
         """Obdelave vrste za projekt, ki niso končale z napako (čakajoče, v teku, končane)."""

@@ -87,9 +87,17 @@ def ustvari_aplikacijo(n: Nastavitve | None = None, http: httpx.AsyncClient | No
             raise HTTPException(503, {"napaka": "Preverjanje prijave trenutno ni mogoče."})
 
     @app.get("/zdravje")
-    async def zdravje():
+    async def zdravje(request: Request, baza_preveri: int = 0):
         m = n.manjkajoce()
-        return {"stanje": "ok" if not m else "ni_nastavljeno", "verzija": VERZIJA, "manjka": m}
+        odg = {"stanje": "ok" if not m else "ni_nastavljeno", "verzija": VERZIJA, "manjka": m}
+        if baza_preveri and not m:
+            # ali skrivni ključ deluje (objava ga preveri, da napačen ključ ne ostane neopažen)
+            try:
+                await request.app.state.baza.preveri_dostop()
+                odg["baza"] = "ok"
+            except (NapakaBaze, httpx.HTTPError) as e:
+                return JSONResponse(odg | {"stanje": "baza_napaka", "baza": str(e)[:200]}, status_code=503)
+        return odg
 
     @app.get("/vrste")
     async def vrste():

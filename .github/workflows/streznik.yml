@@ -100,4 +100,4 @@ jobs:
         run: |
           URL=$(gcloud run services describe "$STORITEV" --project "$PROJEKT" --region "$REGIJA" --format 'value(status.url)')
           echo "Strežnik: $URL"
-          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "$URL/zdravje"
+          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "$URL/zdravje?baza_preveri=1"
