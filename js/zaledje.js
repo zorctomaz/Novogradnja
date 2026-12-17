@@ -138,6 +138,13 @@
         if (error) throw new Napaka(prevod(error));
         return data && data[0] ? Object.assign({}, data[0].rezultat, { _id: data[0].id, _datoteke: data[0].datoteke || [], _konec: data[0].konec }) : null;
       },
+      // zadnja obdelava vrste ne glede na stanje (za prikaz izdelave, ki še teče, ali napake)
+      async zadnjeStanje(projektId, vrsta) {
+        const { data, error } = await (await c()).from("obdelave").select("id,stanje,napaka,ustvarjeno,zacetek,konec")
+          .eq("projekt_id", projektId).eq("vrsta", vrsta).order("ustvarjeno", { ascending: false }).limit(1);
+        if (error) throw new Napaka(prevod(error));
+        return data && data[0] ? data[0] : null;
+      },
       // število obdelav vrste, ki niso končale z napako (za omejitev izgradenj 3D)
       async porabljeneObdelave(projektId, vrsta) {
         const { count, error } = await (await c()).from("obdelave").select("id", { count: "exact", head: true })
@@ -269,6 +276,7 @@
       },
       async zadnjaObdelava() { return null; },
       async porabljeneObdelave() { return 0; },
+      async zadnjeStanje() { return null; },
       async datotekaRezultata() { throw new Napaka("V predstavitvenem načinu ni shranjenih rezultatov."); },
       ponastavi() { localStorage.removeItem(K); location.reload(); },
     };
