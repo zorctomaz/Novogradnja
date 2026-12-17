@@ -23,6 +23,11 @@ def test_zdravje(odjemalec):
     assert r.status_code == 200 and r.json()["stanje"] == "ok"
 
 
+def test_zdravje_s_preverbo_baze(odjemalec, supabase):
+    r = odjemalec.get("/zdravje?baza_preveri=1")
+    assert r.status_code == 200 and r.json()["baza"] == "ok"
+
+
 def test_zdravje_brez_nastavitev(supabase):
     from fastapi.testclient import TestClient
     from app.main import ustvari_aplikacijo
