@@ -114,6 +114,12 @@ def ustvari_aplikacijo(n: Nastavitve | None = None, http: httpx.AsyncClient | No
         if v.funkcija and v.funkcija not in (p.get("funkcije") or []):
             raise HTTPException(403, {"napaka": "Ta funkcija ni vključena v naročilo."})
 
+        if v.dovoljenje:
+            dovoljeno = int(p.get(v.dovoljenje, 1) or 0)
+            if await baza.porabljene(z.projekt_id, z.vrsta) >= dovoljeno:
+                raise HTTPException(403, {"napaka": "Izgradnja za ta projekt je že porabljena. Za novo nam pišite "
+                                                    "na novogradnja@fotra.net in jo bomo odobrili.",
+                                          "koda": "porabljeno"})
         aktivne, na_uro, na_dan = await baza.stevilo_obdelav(z.projekt_id)
         if aktivne >= n.najvec_aktivnih or na_uro >= n.najvec_na_uro:
             raise HTTPException(429, {"napaka": "Preveč obdelav hkrati. Počakajte, da se prejšnje končajo."})

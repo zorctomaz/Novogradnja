@@ -107,5 +107,6 @@ Gumb »Zgradi 3D model« v `moj.html` (funkcija `model3d`) požene opravilo `zgr
 4. `model.html` in `teren.json` gresta v vedro `rezultati/<projekt>/<obdelava>/`. »Odpri 3D model« odpre
    `ogled.html?pot=…`, ki datoteko prenese s prijavo lastnika in jo pokaže v izoliranem okvirju (`sandbox`).
 
-Omejitev: največ 5 zagonov `zgradi` na projekt v 24 urah (`najvec_na_dan` v `app/vrste/__init__.py`).
+Omejitev: projekt ima `projekti.izgradnje_3d` dovoljenih izgradenj (privzeto 1). Obdelave, ki so končale z napako,
+se ne štejejo. Naslednjo izgradnjo odobriš v Supabase → Table Editor → projekti: stolpec `izgradnje_3d` povečaj za 1.
 Ko se `model.html` bistveno spremeni, osveži vzorec: `python3 streznik/orodja/primer_zgradi.py`.

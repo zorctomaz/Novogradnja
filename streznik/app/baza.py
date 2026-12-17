@@ -52,7 +52,7 @@ class SupabaseBaza:
     # ------------------------------------------------------------ projekti
     async def projekt_uporabnika(self, projekt_id: str, zeton: str) -> dict | None:
         """Projekt, če ga uporabnik sme brati (RLS: samo lastnik)."""
-        v = await self._rest("GET", f"projekti?id=eq.{quote(projekt_id)}&select=id,lastnik,funkcije,stanje",
+        v = await self._rest("GET", f"projekti?id=eq.{quote(projekt_id)}&select=*",
                              zeton=zeton)
         return v[0] if v else None
 
@@ -80,6 +80,13 @@ class SupabaseBaza:
                 na_uro += 1
             na_dan[o.get("vrsta", "")] = na_dan.get(o.get("vrsta", ""), 0) + 1
         return len(vse), na_uro, na_dan
+
+    async def porabljene(self, projekt_id: str, vrsta: str) -> int:
+        """Obdelave vrste za projekt, ki niso končale z napako (čakajoče, v teku, končane)."""
+        v = await self._rest(
+            "GET", f"obdelave?projekt_id=eq.{quote(projekt_id)}&vrsta=eq.{quote(vrsta)}"
+                   f"&stanje=neq.napaka&select=id&limit=1000")
+        return len(v)
 
     async def ustvari_obdelavo(self, projekt_id: str, lastnik: str, vrsta: str, vhod: dict) -> dict:
         v = await self._rest("POST", "obdelave", telo={

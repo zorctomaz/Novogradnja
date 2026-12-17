@@ -32,11 +32,13 @@ class Vrsta:
     funkcija: str | None
     # največ zagonov v 24 urah na projekt (None = brez omejitve); za drage vrste s Claude API
     najvec_na_dan: int | None = None
+    # stolpec v projekti z dovoljenim številom zagonov (privzeto 1); naslednjega odobri skrbnik
+    dovoljenje: str | None = None
 
 
 VRSTE: dict[str, Vrsta] = {
     "preizkus": Vrsta(preizkus.Vhod, preizkus.obdelaj, None),
     "opn": Vrsta(opn.Vhod, opn.obdelaj, "opn"),
     "parcela": Vrsta(parcela.Vhod, parcela.obdelaj, "parcela"),
-    "zgradi": Vrsta(zgradi.Vhod, zgradi.obdelaj, "model3d", najvec_na_dan=5),
+    "zgradi": Vrsta(zgradi.Vhod, zgradi.obdelaj, "model3d", dovoljenje="izgradnje_3d"),
 }

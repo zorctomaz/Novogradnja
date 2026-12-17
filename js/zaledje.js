@@ -138,6 +138,13 @@
         if (error) throw new Napaka(prevod(error));
         return data && data[0] ? Object.assign({}, data[0].rezultat, { _id: data[0].id, _datoteke: data[0].datoteke || [], _konec: data[0].konec }) : null;
       },
+      // število obdelav vrste, ki niso končale z napako (za omejitev izgradenj 3D)
+      async porabljeneObdelave(projektId, vrsta) {
+        const { count, error } = await (await c()).from("obdelave").select("id", { count: "exact", head: true })
+          .eq("projekt_id", projektId).eq("vrsta", vrsta).neq("stanje", "napaka");
+        if (error) throw new Napaka(prevod(error));
+        return count || 0;
+      },
       // besedilo datoteke rezultata iz zasebnega vedra (pot: <projekt>/<obdelava>/<ime>)
       async datotekaRezultata(pot) {
         const { data, error } = await (await c()).storage.from("rezultati").download(pot);
@@ -261,6 +268,7 @@
         return window.NG_PRIMER_OPN;
       },
       async zadnjaObdelava() { return null; },
+      async porabljeneObdelave() { return 0; },
       async datotekaRezultata() { throw new Napaka("V predstavitvenem načinu ni shranjenih rezultatov."); },
       ponastavi() { localStorage.removeItem(K); location.reload(); },
     };

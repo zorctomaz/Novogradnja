@@ -53,6 +53,8 @@ def _ujema(vrstica: dict, q: dict[str, list[str]]) -> bool:
             return False
         if op == "in" and str(x) not in vr.strip("()").split(","):
             return False
+        if op == "neq" and str(x) == vr:
+            return False
         if op == "gte" and str(x) < vr:
             return False
     return True
