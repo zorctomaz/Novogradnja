@@ -59,7 +59,7 @@ html.inpage:not(.fs) #c{touch-action:pan-y!important}
 <main>
 <div id="stage"><canvas id="c" aria-label="3D model zasaditve na terenu parcele"></canvas><div id="err"></div>
 <div id="card" role="status"><button type="button" id="cx" aria-label="Zapri">×</button><b id="cn"></b><span id="cs"></span><p id="cw"></p></div>
-<div id="legend">Zeleno: parcela. Rumeno: stavbni del parcele. Rdeče: meja parcele. Modre črte: jarki z nasipi po plastnicah. Kliknite rastlino za razlog, zakaj stoji tam. LiDAR DMR 1 m (ARSO) · meja parcele: GURS · zasaditev je idejni načrt.</div>
+<div id="legend">Zeleno: parcela. Rumeno: stavbni del parcele (mesto objekta). Rdeče: meja parcele. Modre črte: jarki z nasipi po plastnicah. Kliknite rastlino za razlog, zakaj stoji tam. LiDAR DMR 1 m (ARSO) · meja parcele: GURS · zasaditev je idejni načrt.</div>
 </div>
 <aside id="side" aria-label="Seznam rastlin"><div id="opis"></div><h2>Kaj je kje · izberi, kaj vidiš</h2><div class="all"><button class="t" type="button" id="aOn">Pokaži vse</button><button class="t" type="button" id="aOff">Skrij vse</button></div><div id="list"></div></aside>
 </main>
@@ -311,7 +311,7 @@ camera.position.set(...VIEWS.bird[1]);controls.target.set(...VIEWS.bird[2]);
 // toggles
 const bLab=document.getElementById('bLab'),bTer=document.getElementById('bTer');
 bLab.onclick=()=>{labelsOn=!labelsOn;bLab.setAttribute('aria-pressed',labelsOn);applyVis();};
-bTer.onclick=()=>{terrainOnly=!terrainOnly;bTer.setAttribute('aria-pressed',terrainOnly);document.getElementById('legend').textContent=terrainOnly?`Samo teren: izohipse na 1 m, vsakih 5 m poudarjene. Višine ${st.hmin.toFixed(0)}–${st.hmax.toFixed(0)} m n. m. na parceli · LiDAR DMR 1 m (ARSO).`:'Zeleno: parcela. Rumeno: stavbni del parcele. Rdeče: meja parcele. Modre črte: jarki z nasipi po plastnicah. Kliknite rastlino za razlog, zakaj stoji tam. LiDAR DMR 1 m (ARSO) · meja parcele: GURS · zasaditev je idejni načrt.';if(terrainOnly)fly('bird');applyVis();};
+bTer.onclick=()=>{terrainOnly=!terrainOnly;bTer.setAttribute('aria-pressed',terrainOnly);document.getElementById('legend').textContent=terrainOnly?`Samo teren: izohipse na 1 m, vsakih 5 m poudarjene. Višine ${st.hmin.toFixed(0)}–${st.hmax.toFixed(0)} m n. m. na parceli · LiDAR DMR 1 m (ARSO).`:'Zeleno: parcela. Rumeno: stavbni del parcele (mesto objekta). Rdeče: meja parcele. Modre črte: jarki z nasipi po plastnicah. Kliknite rastlino za razlog, zakaj stoji tam. LiDAR DMR 1 m (ARSO) · meja parcele: GURS · zasaditev je idejni načrt.';if(terrainOnly)fly('bird');applyVis();};
 const bIso=document.getElementById('bIso');bIso.onclick=()=>{isoOn=!isoOn;bIso.setAttribute('aria-pressed',isoOn);applyVis();};
 const rY=document.getElementById('rY'),oY=document.getElementById('oY');rY.oninput=()=>{year=+rY.value;oY.textContent=year;applyVis();};
 // sun ≈ 46° s. š., sredi maja
