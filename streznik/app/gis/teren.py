@@ -9,6 +9,7 @@ Viri (javni, brez ključa; ipi.eprostor.gov.si zahteva brskalniški User-Agent):
   - meja: pis-common-api select2
   - plastnice 5 m in višinske točke: WMS SI.GURS.DTM GetFeatureInfo (WFS za DTM ni)
   - stavbe: WFS SI.GURS.KN:STAVBE_OBRIS
+  - ceste (osi s širino SIRCES): WMS SI.GURS.DTM:TN_CESTE_L GetFeatureInfo
   - namenska raba: WFS SI.MNVP.PA:NRP_OPN
 Interpolacija: scipy RBF thin-plate (enako kot ročni izračun za 861).
 """
@@ -20,7 +21,7 @@ import math
 import httpx
 import numpy as np
 from scipy.interpolate import RBFInterpolator
-from shapely.geometry import LineString, Point, Polygon, shape
+from shapely.geometry import LineString, Point, Polygon, box, shape
 from shapely.ops import unary_union
 from shapely.validation import make_valid
 
@@ -28,7 +29,7 @@ from ..opn.pis import UA, WFS_PA, NapakaPIS, _wfs, ko_sifra, meja_parcele
 
 WMS_DTM = "https://ipi.eprostor.gov.si/wms-si-gurs-dtm/wms"
 WFS_KN = "https://ipi.eprostor.gov.si/wfs-si-gurs-kn/ows"
-ROB_M = 25          # okolica okoli parcele
+ROB_M = 60          # okolica okoli parcele (sosednje stavbe in ceste za merilo)
 PLOSCICA_M = 200    # en klic GetFeatureInfo pokrije največ toliko
 NAJVEC_CELIC = 400_000  # zaščita pred ogromnimi parcelami (npr. 600 × 600 m)
 
@@ -70,6 +71,40 @@ def _plastnice(http: httpx.Client, bbox) -> tuple[list[tuple[list, float]], list
                         if z is not None:
                             tocke.append((g["coordinates"][0], g["coordinates"][1], float(z)))
     return crte, tocke
+
+
+def _ceste(http: httpx.Client, bbox) -> list[tuple[LineString, float]]:
+    """Osi cest (GURS DTM TN_CESTE_L) v bbox s širino v m; ceste niso obvezne, ob napaki []."""
+    okvir = box(*bbox)
+    ceste, videne = [], set()
+    x0, y0, x1, y1 = bbox
+    for tx in np.arange(x0, x1, PLOSCICA_M):
+        for ty in np.arange(y0, y1, PLOSCICA_M):
+            b = (tx, ty, min(tx + PLOSCICA_M, x1), min(ty + PLOSCICA_M, y1))
+            w, h = max(2, int(b[2] - b[0])), max(2, int(b[3] - b[1]))
+            p = {"service": "WMS", "version": "1.3.0", "request": "GetFeatureInfo",
+                 "layers": "SI.GURS.DTM:TN_CESTE_L", "query_layers": "SI.GURS.DTM:TN_CESTE_L",
+                 "crs": "EPSG:3794", "bbox": ",".join(f"{v:.2f}" for v in b), "width": w, "height": h,
+                 "i": w // 2, "j": h // 2, "info_format": "application/json", "feature_count": 500,
+                 "buffer": max(w, h)}
+            try:
+                r = http.get(WMS_DTM, params=p, headers=UA, timeout=60)
+                vse = r.json().get("features", []) if r.status_code == 200 else []
+            except Exception:  # noqa: BLE001
+                continue
+            for f in vse:
+                if f.get("id") in videne:
+                    continue
+                videne.add(f.get("id"))
+                try:
+                    g = shape(f["geometry"]).intersection(okvir)
+                except Exception:  # noqa: BLE001
+                    continue
+                sir = float((f.get("properties") or {}).get("SIRCES") or 3) or 3.0
+                for d in getattr(g, "geoms", [g]):
+                    if isinstance(d, LineString) and d.length > 1:
+                        ceste.append((d, min(max(sir, 2.0), 20.0)))
+    return ceste
 
 
 def _mreza(crte, tocke, x0, y0, nx, ny) -> np.ndarray:
@@ -136,6 +171,8 @@ def teren_parcele(http: httpx.Client, ko: str | int, st: str) -> dict:
             if isinstance(g, Polygon) and g.area > 4:
                 stavbe.append(g)
 
+    ceste = _ceste(http, (x0, y0, x1, y1))
+
     # zazidljivi del: presek parcele s stavbnimi zemljišči po OPN
     stavbna = []
     raba_deli = []
@@ -201,7 +238,7 @@ def teren_parcele(http: httpx.Client, ko: str | int, st: str) -> dict:
         "zone": obris(zona) if zona is not None and not zona.is_empty else [],
         "zone_m2": round(zona.area, 1) if zona is not None else 0.0,
         "bld": bld,
-        "roads": [],
+        "roads": [{"p": [lok(x, y) for x, y, *_ in c.coords], "w": round(w, 1)} for c, w in ceste],
         "raba": raba_deli,
         "hmin": round(float(H.min()), 1), "hmax": round(float(H.max()), 1),
         "plastnic": len(crte),

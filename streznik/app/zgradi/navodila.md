@@ -30,7 +30,7 @@ Teren (mreža višin) NI v tem sporočilu: strežnik ga po tvojem odgovoru vstav
   grid: { x0, z0, nx, ny, h: [cm nad floor, vrstica za vrstico] },
   parcel: [[x,z],...], zone: [[x,z],...] (zazidljivi del, lahko prazen), zone_m2,
   bld: [{p:[[x,z],...], tem, kap, slem}]  (okoliške stavbe, višine v m nad floor),
-  roads: [], raba: [{raba, eup, m2}], hmin, hmax (m n. m.) }
+  roads: [{p:[[x,z],...], w}] (osi cest, širina w v m; lahko prazno), raba: [{raba, eup, m2}], hmin, hmax (m n. m.) }
 ```
 Koordinate so metri, izhodišče (0,0) je sredina zazidljivega dela, x = vzhod, z = jug
 (z = −(N − N0)). Višino naravnega terena v točki daj funkcija `hNat(x,z)` iz primera
@@ -86,7 +86,7 @@ Primer vsebuje tudi nalaganje prek `?teren=` za vzorec 861; tega v tvoji strani 
   `BufferGeometry` iz mreže; pozor na obrnjeno os: trikotnike indeksiraj `(a, b, c, b, d, c)`.
   Zazidljivi del obarvaj rumenkasto, mejo parcele nariši kot rdečo črto na višini
   `max(urejen, naraven) + 0,08 m`.
-- Okolica za merilo: okoliške stavbe iz `bld`, nasadi samo znotraj parcele in le, če ustrezajo rabi
+- Okolica za merilo: VEDNO nariši okoliške stavbe iz `bld` in ceste iz `roads` (kot v primeru), nasadi samo znotraj parcele in le, če ustrezajo rabi
   (vinograd pri zidanici, sicer trata ali sadovnjak), drevesa zunaj parcele, človek (kapsula 1,8 m).
 - Kontrole v spodnji vrstici (gumbi z `aria-pressed`), kot v primeru: pripravljeni pogledi z mehkim
   prehodom (prekine ga vrtenje z miško), Etaža, Notranjost, Teren prosojen, Prerez, Izohipse
