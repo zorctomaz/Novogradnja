@@ -38,7 +38,7 @@ class Nastavitve:
     opn_napor: str = "medium"
     # vrsta »zgradi«: Claude napiše 3D stran po postopku /zgradi1
     zgradi_model: str = "claude-opus-5-5"
-    zgradi_napor: str = "medium"
+    zgradi_napor: str = "low"
 
     @property
     def izdajatelj(self) -> str:
@@ -65,7 +65,7 @@ class Nastavitve:
             opn_model=e("OPN_MODEL", "claude-opus-5-5"),
             opn_napor=e("OPN_NAPOR", "medium"),
             zgradi_model=e("ZGRADI_MODEL", "claude-opus-5-5"),
-            zgradi_napor=e("ZGRADI_NAPOR", "medium"),
+            zgradi_napor=e("ZGRADI_NAPOR", "low"),
         )
 
     def manjkajoce(self) -> list[str]:

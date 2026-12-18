@@ -88,8 +88,14 @@ def test_stran_brez_zakljucnih_oznak():
 
 
 def test_nedokoncana_stran_pove_strosek():
-    with pytest.raises(zgradi.NapakaZgradi, match="USD"):
-        zgradi.napisi(LazniClaude(STRAN, stop="max_tokens"), T, None, {}, model="claude-opus-5-5", napor="medium")
+    with pytest.raises(zgradi.NapakaZgradi, match="razmišljanje.*USD"):
+        zgradi.napisi(LazniClaude(STRAN[: len(STRAN) // 2], stop="max_tokens"), T, None, {},
+                      model="claude-opus-5-5", napor="medium")
+
+
+def test_cela_stran_ob_max_tokens_obvelja():
+    html, _ = zgradi.napisi(LazniClaude(STRAN, stop="max_tokens"), T, None, {}, model="claude-opus-5-5", napor="medium")
+    assert "</html>" in html.lower()
 
 
 def test_obdelaj(monkeypatch):

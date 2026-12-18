@@ -157,9 +157,13 @@ def napisi(claude, T: dict, opn: dict | None, vhod: dict, *, model: str, napor: 
     }
     if odg.stop_reason == "refusal":
         raise NapakaZgradi("Izdelava strani je bila zavrnjena.")
-    if odg.stop_reason == "max_tokens":
-        raise NapakaZgradi(f"Stran ni bila dokončana (zmanjkalo žetonov, strošek {strosek['skupaj_usd']:.2f} USD).")
     besedilo = "".join(b.text for b in odg.content if getattr(b, "type", "") == "text")
+    if odg.stop_reason == "max_tokens" and "</html>" not in besedilo.lower():
+        # koliko izhoda je šlo za stran (≈ 3,5 znaka na žeton); ostalo je porabilo razmišljanje
+        stran_z = round(len(besedilo) / 3.5)
+        raise NapakaZgradi(
+            f"Stran ni bila dokončana (zmanjkalo žetonov: {strosek['izhod']} izhodnih, od tega stran "
+            f"≈ {stran_z}, razmišljanje ≈ {max(0, strosek['izhod'] - stran_z)}; strošek {strosek['skupaj_usd']:.2f} USD).")
     html = _izlusci_html(besedilo)
     tezave = preveri_stran(html)
     if tezave:
