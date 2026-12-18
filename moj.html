@@ -159,6 +159,7 @@
       </div>
       <p id="m3dKvota" class="mut small" style="margin-top:10px"></p>
       <p id="m3dStanje" class="mut small" role="status" style="margin-top:6px"></p>
+      <p id="m3dNapake" class="small" style="margin-top:6px;color:#b42318" hidden></p>
       <div id="m3dNapaka" class="obv err" role="alert" hidden></div>
       <div id="m3dRezultat"></div>
     </section>
@@ -445,7 +446,7 @@
     $("#kartOpn").hidden = !p.funkcije.includes("opn");
     $("#kart3d").hidden = !p.funkcije.includes("model3d");
     obvesti($("#m3dNapaka"), ""); $("#m3dStanje").textContent = ""; izrisi3d(null);
-    $("#b3d").disabled = false; $("#m3dKvota").textContent = "";
+    $("#b3d").disabled = false; $("#m3dKvota").textContent = ""; $("#m3dNapake").hidden = true;
     if (p.funkcije.includes("model3d") && NG.nacin !== "demo") {
       NG.zadnjaObdelava(p.id, "zgradi").then((r) => { if (izbran && izbran.id === p.id) izrisi3d(r); }).catch(() => {});
       osveziKvoto3d(p);
@@ -523,6 +524,21 @@
         ? `Na voljo: ${ostane} ${ostane === 1 ? "izgradnja" : "izgradnje"} 3D modela.`
         : "Izgradnja 3D modela za ta projekt je porabljena. Za novo nam pišite na novogradnja@fotra.net in jo bomo odobrili.";
     } catch { /* kvoto preveri tudi strežnik */ }
+    osveziNapake3d(p);
+  }
+  // vrstica z zadnjimi napakami obdelave (napake se ne štejejo v porabljene izgradnje)
+  async function osveziNapake3d(p) {
+    const el = $("#m3dNapake");
+    try {
+      const v = await NG.napakeObdelav(p.id);
+      if (!izbran || izbran.id !== p.id) return;
+      const ime = { zgradi: "3D model", opn: "OPN", parcela: "parcela" };
+      el.innerHTML = v.length ? "<b>Napake:</b> " + v.map((o) => {
+        const t = new Date(o.konec || o.ustvarjeno).toLocaleString("sl-SI", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+        return `${esc(t)} · ${esc(ime[o.vrsta] || o.vrsta)}: ${esc(o.napaka || "neznana napaka")}`;
+      }).join("<br>") : "";
+      el.hidden = !v.length;
+    } catch { el.hidden = true; }
   }
   async function zgradi3d() {
     const n = preberiObrazec();
