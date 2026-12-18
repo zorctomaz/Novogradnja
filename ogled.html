@@ -14,7 +14,7 @@
 </style>
 </head>
 <body>
-<div id="sporocilo" role="status">Nalagam 3D model …</div>
+<div id="sporocilo" role="status">Nalagam 3D ogled …</div>
 <script src="js/nastavitve.js?v=20261217c"></script>
 <script src="js/zaledje.js?v=20261217c"></script>
 <script>
@@ -24,13 +24,13 @@
 (async () => {
   const sp = document.getElementById("sporocilo");
   const pot = new URLSearchParams(location.search).get("pot") || "";
-  if (!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/model\.html$/.test(pot)) { sp.innerHTML = 'Povezava ni veljavna. <a href="moj.html">Nazaj na projekt</a>'; return; }
+  if (!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/(model|sadovnjak)\.html$/.test(pot)) { sp.innerHTML = 'Povezava ni veljavna. <a href="moj.html">Nazaj na projekt</a>'; return; }
   try {
     const html = await window.NG.datotekaRezultata(pot);
     const f = document.createElement("iframe");
     f.setAttribute("sandbox", "allow-scripts allow-popups");
     f.setAttribute("allow", "fullscreen");
-    f.title = "3D model objekta";
+    f.title = /sadovnjak\.html$/.test(pot) ? "3D zasnova gozdnega vrta" : "3D model objekta";
     f.srcdoc = html;
     document.body.appendChild(f);
     sp.remove();
