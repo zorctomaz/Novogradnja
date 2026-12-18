@@ -13,7 +13,7 @@ from typing import Callable
 
 from pydantic import BaseModel
 
-from . import opn, parcela, preizkus, zgradi
+from . import opn, parcela, preizkus, sadovnjak, zgradi
 
 
 @dataclass
@@ -46,4 +46,6 @@ VRSTE: dict[str, Vrsta] = {
     "zgradi": Vrsta(zgradi.Vhod, zgradi.obdelaj, "model3d", dovoljenje="izgradnje_3d",
                     # Claude piše celo stran (~90 kB): Opus za to rabi 15–25 min
                     casovna_omejitev_s=1800),
+    # Claude izbere le vrste (kratek JSON), razporeditev in stran naredi koda: ~0,10 USD, < 2 min
+    "sadovnjak": Vrsta(sadovnjak.Vhod, sadovnjak.obdelaj, "sadovnjak", dovoljenje="zasnove_vrta"),
 }

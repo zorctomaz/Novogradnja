@@ -39,6 +39,9 @@ class Nastavitve:
     # vrsta »zgradi«: Claude napiše 3D stran po postopku /zgradi1
     zgradi_model: str = "claude-opus-5-5"
     zgradi_napor: str = "low"
+    # vrsta »sadovnjak«: Claude izbere vrste za gozdni vrt (kratek odgovor)
+    sadovnjak_model: str = "claude-opus-5-5"
+    sadovnjak_napor: str = "low"
 
     @property
     def izdajatelj(self) -> str:
@@ -66,6 +69,8 @@ class Nastavitve:
             opn_napor=e("OPN_NAPOR", "medium"),
             zgradi_model=e("ZGRADI_MODEL", "claude-opus-5-5"),
             zgradi_napor=e("ZGRADI_NAPOR", "low"),
+            sadovnjak_model=e("SADOVNJAK_MODEL", "claude-opus-5-5"),
+            sadovnjak_napor=e("SADOVNJAK_NAPOR", "low"),
         )
 
     def manjkajoce(self) -> list[str]:

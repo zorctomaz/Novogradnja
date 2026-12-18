@@ -1,0 +1,64 @@
+"""Opravilo »sadovnjak«: zasnova gozdnega vrta na parceli stranke po postopku /zasaditev.
+
+Koda pripravi teren (kot vrsta parcela), Claude izbere vrste po višinskih pasovih (kratek JSON),
+koda razporedi rastline in napiše 3D stran iz predloge. Rezultat: sadovnjak.html in plan.json.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+
+import httpx
+from pydantic import BaseModel, Field
+
+from .. import sadovnjak
+from ..gis.teren import teren_parcele
+from ..nastavitve import Nastavitve
+from ..napake import NapakaObdelave
+from ..opn.pis import NapakaPIS
+from . import opn
+
+log = logging.getLogger(__name__)
+
+
+class Vhod(BaseModel):
+    ko: str = Field(min_length=1, max_length=60)
+    st: str = Field(min_length=1, max_length=20, pattern=r"^[0-9]+(/[0-9]+)?$")
+    zelje: list[str] = Field(default_factory=list, max_length=40)
+    projekt: dict = Field(default_factory=dict)
+
+
+def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None):
+    from . import Rezultat
+
+    n = nastavitve or Nastavitve.iz_okolja()
+    claude = claude if claude is not None else opn._claude(n)
+    if claude is None:
+        raise NapakaObdelave("Zasnova gozdnega vrta ni nastavljena (manjka ključ Claude API na strežniku).")
+    try:
+        with httpx.Client() as http:
+            T = teren_parcele(http, vhod.ko, vhod.st)
+    except NapakaPIS as e:
+        raise NapakaObdelave(str(e)) from e
+    if T.get("area", 0) > sadovnjak.NAJVEC_M2:
+        raise NapakaObdelave(f"Parcela je prevelika za samodejno zasnovo (največ {sadovnjak.NAJVEC_M2:,} m²).".replace(",", "."))
+
+    stats = sadovnjak.statistika(T)
+    izbor, strosek = sadovnjak.izberi(claude, T, stats, vhod.zelje, vhod.projekt,
+                                      model=n.sadovnjak_model, napor=n.sadovnjak_napor)
+    plan = sadovnjak.razporedi(T, izbor, stats)
+    html = sadovnjak.stran(T, plan, izbor, strosek)
+
+    povzetek = {
+        "parcela": {k: T.get(k) for k in ("ko", "st", "area", "naklon", "az", "zone_m2", "raba")},
+        "stevilo": plan["stats"]["count"] | {"gilde": plan["stats"]["guild"], "jarki": plan["stats"]["swales"]},
+        "izbor": izbor.model_dump(),
+        "stroski": {k: strosek[k] for k in ("model", "vhod", "izhod", "skupaj_usd", "cas_s")} | {"poraba": strosek["poraba"]},
+        "velikost_kb": round(len(html.encode()) / 1024),
+    }
+    log.info("sadovnjak %s/%s: %s", vhod.ko, vhod.st, json.dumps(povzetek["stroski"]))
+    return Rezultat(povzetek, {
+        "sadovnjak.html": (html.encode(), "text/html; charset=utf-8"),
+        "plan.json": (json.dumps(plan, ensure_ascii=False, separators=(",", ":")).encode(), "application/json"),
+    })
