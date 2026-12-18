@@ -28,7 +28,7 @@ class Nastavitve:
     najvec_aktivnih: int = 2
     najvec_na_uro: int = 30
     # koliko časa ima delavec opravilo zase; po tem ga lahko prevzame druga instanca
-    zakup_s: int = 900
+    zakup_s: int = 1900
     najvec_poskusov: int = 3
     # najdaljše trajanje enega opravila
     casovna_omejitev_s: int = 840
@@ -58,7 +58,7 @@ class Nastavitve:
             vedro_rezultatov=e("VEDRO_REZULTATOV", "rezultati"),
             najvec_aktivnih=int(e("NAJVEC_AKTIVNIH", "2")),
             najvec_na_uro=int(e("NAJVEC_NA_URO", "30")),
-            zakup_s=int(e("ZAKUP_S", "900")),
+            zakup_s=int(e("ZAKUP_S", "1900")),
             najvec_poskusov=int(e("NAJVEC_POSKUSOV", "3")),
             casovna_omejitev_s=int(e("CASOVNA_OMEJITEV_S", "840")),
             anthropic_kljuc=e("ANTHROPIC_API_KEY", ""),

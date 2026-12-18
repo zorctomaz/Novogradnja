@@ -64,7 +64,8 @@ class Izvajalec:
             if v is None:
                 raise ValueError(f"Neznana vrsta opravila: {vrsta}")
             vhod = v.vhod.model_validate(o.get("vhod") or {})
-            rez = await asyncio.wait_for(asyncio.to_thread(v.obdelaj, vhod), self.n.casovna_omejitev_s)
+            omejitev = v.casovna_omejitev_s or self.n.casovna_omejitev_s
+            rez = await asyncio.wait_for(asyncio.to_thread(v.obdelaj, vhod), omejitev)
             poti = []
             for ime, (vsebina, mime) in rez.datoteke.items():
                 pot = f"{o['projekt_id']}/{oid}/{ime}"
