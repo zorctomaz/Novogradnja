@@ -138,6 +138,14 @@
         if (error) throw new Napaka(prevod(error));
         return data && data[0] ? Object.assign({}, data[0].rezultat, { _id: data[0].id, _datoteke: data[0].datoteke || [], _konec: data[0].konec }) : null;
       },
+      // zadnje obdelave, ki so končale z napako (za vrstico »Napake« v moj.html)
+      async napakeObdelav(projektId, n = 3) {
+        const { data, error } = await (await c()).from("obdelave").select("vrsta,napaka,konec,ustvarjeno")
+          .eq("projekt_id", projektId).eq("stanje", "napaka")
+          .order("ustvarjeno", { ascending: false }).limit(n);
+        if (error) throw new Napaka(prevod(error));
+        return data || [];
+      },
       // število obdelav vrste, ki niso končale z napako (za omejitev izgradenj 3D)
       async porabljeneObdelave(projektId, vrsta) {
         const { count, error } = await (await c()).from("obdelave").select("id", { count: "exact", head: true })
