@@ -26,7 +26,21 @@
   const pot = new URLSearchParams(location.search).get("pot") || "";
   if (!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/(model|sadovnjak)\.html$/.test(pot)) { sp.innerHTML = 'Povezava ni veljavna. <a href="moj.html">Nazaj na projekt</a>'; return; }
   try {
-    const html = await window.NG.datotekaRezultata(pot);
+    let html = await window.NG.datotekaRezultata(pot);
+    // ?vrt=<projekt>/<obdelava>/plan.json: gozdni vrt v istem prizoru kot 3D objekt
+    const vrt = new URLSearchParams(location.search).get("vrt") || "";
+    if (/model\.html$/.test(pot) && /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/plan\.json$/.test(vrt)) {
+      try {
+        const [plan, koda] = await Promise.all([
+          window.NG.datotekaRezultata(vrt).then(JSON.parse),
+          fetch("js/vrt-v-prizoru.js?v=20261218").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
+        ]);
+        const podatki = JSON.stringify({ plants: plan.plants, guild: plan.guild, swales: plan.swales, stats: plan.stats }).replace(/</g, "\\u003c");
+        const vstavek = `<script>window.__NG_VRT=${podatki};<\/script><script type="module">${koda.replace(/<\/script/gi, "<\\/script")}<\/script>`;
+        const i = html.toLowerCase().lastIndexOf("</body>");
+        html = i >= 0 ? html.slice(0, i) + vstavek + html.slice(i) : html + vstavek;
+      } catch { /* brez vrta prikažemo samo objekt */ }
+    }
     const f = document.createElement("iframe");
     f.setAttribute("sandbox", "allow-scripts allow-popups");
     f.setAttribute("allow", "fullscreen");
