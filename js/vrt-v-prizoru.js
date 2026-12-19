@@ -183,6 +183,36 @@ function zgradiRastline(vrt, vse, dy) {
 function nasadi(scene, vrt) {
   const n = new Set(Array.isArray(window.__vine) ? window.__vine : []);
   scene.traverse((o) => { if (/vinograd|vine|trte|nasad/i.test(o.name || '')) n.add(o); });
+  if (!n.size) {
+    // starejši modeli brez window.__vine: vinograd prepoznamo po obliki (vrste zelenih kvadrov in kolov)
+    const zelen = (m) => { const c = m && m.color; return c && c.g > c.r * 1.1 && c.g > c.b * 1.1; };
+    const kvader = (o) => o.isMesh && o.geometry && o.geometry.type === 'BoxGeometry';
+    const vrste = [], koli = [];
+    scene.traverse((o) => {
+      if (o === vrt || !kvader(o)) return;
+      for (let p = o.parent; p; p = p.parent) if (p === vrt) return;
+      if (o.isInstancedMesh && o.count >= 10) (zelen(o.material) ? vrste : koli).push(o);
+    });
+    // skupine z ≥ 10 zelenimi kvadri (vinograd iz posameznih mrež)
+    scene.traverse((g) => {
+      if (g === vrt || g.isMesh || !g.children) return;
+      const k = g.children.filter((o) => kvader(o) && !o.isInstancedMesh);
+      if (k.length >= 10 && k.filter((o) => zelen(o.material)).length >= k.length / 2) n.add(g);
+    });
+    for (const o of vrste) n.add(o);
+    if (vrste.length) {
+      // koli: tanki kvadri v istem območju kot vrste
+      const b = new THREE.Box3();
+      for (const o of vrste) { o.computeBoundingBox && o.computeBoundingBox(); b.union(o.boundingBox ? o.boundingBox.clone().applyMatrix4(o.matrixWorld) : new THREE.Box3().setFromObject(o)); }
+      for (const o of koli) {
+        const pg = o.geometry.parameters || {};
+        if (!(pg.height > 4 * Math.max(pg.width || 0, pg.depth || 0))) continue;
+        o.computeBoundingBox && o.computeBoundingBox();
+        const ob = o.boundingBox ? o.boundingBox.clone().applyMatrix4(o.matrixWorld) : new THREE.Box3().setFromObject(o);
+        if (b.intersectsBox(ob)) n.add(o);
+      }
+    }
+  }
   return [...n].filter((o) => o && o !== vrt);
 }
 
