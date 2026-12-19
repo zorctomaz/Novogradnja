@@ -19,6 +19,8 @@ if (plan && Array.isArray(plan.plants)) {
     return prej.apply(this, arguments);
   };
 }
+// stran objekta riše le ob spremembi: zbudimo jo, da prvo sliko naredi takoj
+for (const t of ['pointermove', 'input']) { try { window.dispatchEvent(new Event(t)); document.dispatchEvent(new Event(t)); } catch { /* ni pomembno */ } }
 
 // velikosti v 10. letu (kot v sadovnjak.html)
 const VRSTA = {
@@ -102,7 +104,7 @@ function dodaj(renderer, scene, camera) {
   const [gumb, kart] = c.children;
   kart.textContent = `${st.canopy || 0} visokih, ${st.low || 0} nizkih dreves, ${st.shrub || 0} grmovnic, ${st.hedge || 0} v živi meji, ${st.herb || 0} gredic začimb. Kliknite rastlino.`;
   gumb.addEventListener('click', () => { vrt.visible = !vrt.visible; gumb.setAttribute('aria-pressed', vrt.visible); gumb.style.background = vrt.visible ? '#c4512b' : '#555'; risi(); });
-  document.body.appendChild(c);
+  if (!document.documentElement.classList.contains('tour')) document.body.appendChild(c);
   let dol0 = null;
   const cv = renderer.domElement;
   cv.addEventListener('pointerdown', (e) => { dol0 = [e.clientX, e.clientY]; });
