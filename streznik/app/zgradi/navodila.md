@@ -88,6 +88,8 @@ Primer vsebuje tudi nalaganje prek `?teren=` za vzorec 861; tega v tvoji strani 
   `max(urejen, naraven) + 0,08 m`.
 - Okolica za merilo: VEDNO nariši okoliške stavbe iz `bld` in ceste iz `roads` (kot v primeru), nasadi samo znotraj parcele in le, če ustrezajo rabi
   (vinograd pri zidanici, sicer trata ali sadovnjak), drevesa zunaj parcele, človek (kapsula 1,8 m).
+  Mreže nasada (vinograd ipd.) shrani v `window.__vine = [...]` kot v primeru: ko projekt dobi gozdni vrt,
+  ga ogled pokaže namesto nasada.
 - Kontrole v spodnji vrstici (gumbi z `aria-pressed`), kot v primeru: pripravljeni pogledi z mehkim
   prehodom (prekine ga vrtenje z miško), Etaža, Notranjost, Teren prosojen, Prerez, Izohipse
   (1 m, vsakih 5 m poudarjene, oznake višin; privzeto vklopljene), Samo teren (skrije objekt in nasade,
