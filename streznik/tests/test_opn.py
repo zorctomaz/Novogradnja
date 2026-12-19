@@ -248,3 +248,19 @@ def test_vrsta_opn_registrirana():
     assert VRSTE["opn"].funkcija == "opn"
     with pytest.raises(ValueError):
         opn.Vhod(ko="1432", st="861; drop")
+
+
+def test_cenik_sonnet_in_nadomestni():
+    p = {"input_tokens": 10_000, "output_tokens": 4_000, "cache_read_input_tokens": 100_000}
+    assert strosek_usd("claude-sonnet-5-5", p) == round((10_000 * 2 + 4_000 * 10 + 100_000 * 0.10) / 1e6, 4)
+    assert strosek_usd("claude-opus-4-8", p) == round((10_000 * 5 + 4_000 * 25 + 100_000 * 0.50) / 1e6, 4)
+
+
+def test_privzeti_modeli(monkeypatch):
+    from app.nastavitve import Nastavitve
+    for k in ("OPN_MODEL", "ZGRADI_MODEL", "SADOVNJAK_MODEL"):
+        monkeypatch.delenv(k, raising=False)
+    n = Nastavitve.iz_okolja()
+    assert (n.opn_model, n.zgradi_model, n.sadovnjak_model) == ("claude-opus-5-5", "claude-opus-5-5", "claude-sonnet-5-5")
+    monkeypatch.setenv("ZGRADI_MODEL", "claude-sonnet-5-5")
+    assert Nastavitve.iz_okolja().zgradi_model == "claude-sonnet-5-5"

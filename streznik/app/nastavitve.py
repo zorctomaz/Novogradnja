@@ -37,10 +37,11 @@ class Nastavitve:
     opn_model: str = "claude-opus-5-5"
     opn_napor: str = "medium"
     # vrsta »zgradi«: Claude napiše 3D stran po postopku /zgradi1
+    # (preklop na Sonnet: GitHub spremenljivka ZGRADI_MODEL=claude-sonnet-5-5 in ponovna objava)
     zgradi_model: str = "claude-opus-5-5"
     zgradi_napor: str = "low"
-    # vrsta »sadovnjak«: Claude izbere vrste za gozdni vrt (kratek odgovor)
-    sadovnjak_model: str = "claude-opus-5-5"
+    # vrsta »sadovnjak«: Claude izbere vrste za gozdni vrt (kratek odgovor); Sonnet zadošča in je pol cenejši
+    sadovnjak_model: str = "claude-sonnet-5-5"
     sadovnjak_napor: str = "low"
 
     @property
@@ -69,7 +70,7 @@ class Nastavitve:
             opn_napor=e("OPN_NAPOR", "medium"),
             zgradi_model=e("ZGRADI_MODEL", "claude-opus-5-5"),
             zgradi_napor=e("ZGRADI_NAPOR", "low"),
-            sadovnjak_model=e("SADOVNJAK_MODEL", "claude-opus-5-5"),
+            sadovnjak_model=e("SADOVNJAK_MODEL", "claude-sonnet-5-5"),
             sadovnjak_napor=e("SADOVNJAK_NAPOR", "low"),
         )
 
