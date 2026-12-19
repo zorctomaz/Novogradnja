@@ -80,8 +80,16 @@ jobs:
           DOVOLJENI_IZVORI: ${{ vars.DOVOLJENI_IZVORI || 'https://novogradnja.fotra.net' }}
           # ime skrivnosti s ključem Claude API v Secret Manager (streznik/opn-kljuc.sh); prazno = brez branja OPN
           ANTHROPIC_SKRIVNOST: ${{ vars.ANTHROPIC_SKRIVNOST }}
+          # model po vrsti obdelave (neobvezno; prazno = privzeto iz app/nastavitve.py)
+          OPN_MODEL: ${{ vars.OPN_MODEL }}
+          ZGRADI_MODEL: ${{ vars.ZGRADI_MODEL }}
+          SADOVNJAK_MODEL: ${{ vars.SADOVNJAK_MODEL }}
         run: |
           SKRIVNOSTI="SUPABASE_SERVICE_ROLE_KEY=supabase-service-role-key:latest"
+          MODELI=""
+          for v in OPN_MODEL ZGRADI_MODEL SADOVNJAK_MODEL; do
+            if [ -n "${!v}" ]; then MODELI="$MODELI@$v=${!v}"; fi
+          done
           if [ -n "$ANTHROPIC_SKRIVNOST" ]; then SKRIVNOSTI="$SKRIVNOSTI,ANTHROPIC_API_KEY=$ANTHROPIC_SKRIVNOST:latest"; fi
           # --no-invoker-iam-check: javen dostop brez allUsers (organizacija prepoveduje allUsers v IAM);
           # prijavo preveri strežnik sam (Supabase JWT). Ločilo ^@^, ker DOVOLJENI_IZVORI vsebuje vejice.
@@ -92,7 +100,7 @@ jobs:
             --cpu 1 --memory 1Gi --concurrency 8 \
             --min-instances 0 --max-instances 3 --timeout 900 \
             --no-cpu-throttling \
-            --set-env-vars "^@^SUPABASE_URL=$SUPABASE_URL@SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY@DOVOLJENI_IZVORI=$DOVOLJENI_IZVORI@VERZIJA=${GITHUB_SHA::12}" \
+            --set-env-vars "^@^SUPABASE_URL=$SUPABASE_URL@SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY@DOVOLJENI_IZVORI=$DOVOLJENI_IZVORI@VERZIJA=${GITHUB_SHA::12}$MODELI" \
             --set-secrets "$SKRIVNOSTI" \
             --quiet
 

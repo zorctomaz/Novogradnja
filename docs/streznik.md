@@ -94,12 +94,26 @@ SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_PUBLISHABLE_KEY=... SUPABASE_SERVIC
 imenom funkcije naročila (npr. `"parcela"`). Za GIS klice na `ipi.eprostor.gov.si`
 pošlji brskalniški `User-Agent`, sicer vrne 403/407.
 
+## Model Claude po vrsti obdelave
+
+| Vrsta | Spremenljivka | Privzeto | Napor |
+|---|---|---|---|
+| `opn` (branje odloka) | `OPN_MODEL` | `claude-opus-5-5` | `OPN_NAPOR` = `medium` |
+| `zgradi` (3D stran) | `ZGRADI_MODEL` | `claude-opus-5-5` | `ZGRADI_NAPOR` = `low` |
+| `sadovnjak` (izbor vrst) | `SADOVNJAK_MODEL` | `claude-sonnet-5-5` | `SADOVNJAK_NAPOR` = `low` |
+
+Preklop: v GitHubu (Settings → Secrets and variables → Actions → Variables) dodaj npr. `ZGRADI_MODEL` =
+`claude-sonnet-5-5` in ponovno poženi workflow »Strežnik«. Prazna spremenljivka = privzeto iz `app/nastavitve.py`.
+Ročna sprememba v Cloud Run ne zdrži, ker objava z `--set-env-vars` zamenja vse spremenljivke.
+Strošek v USD se računa po modelu, ki je dejansko odgovoril (cenik `CENIK` v `app/opn/branje.py`, tudi za nadomestne
+modele ob zavrnitvi). Oba modela podpirata `thinking: adaptive`, `effort` in `fallbacks: "default"`.
+
 ## Vrsta »zgradi«: 3D stran, ki jo napiše Claude (postopek /zgradi1)
 
 Gumb »Zgradi 3D model« v `moj.html` (funkcija `model3d`) požene opravilo `zgradi`:
 
 1. koda pripravi teren parcele (`app/gis/teren.py`, kot vrsta `parcela`) in pogoje OPN (vrsta `opn`, predpomnjeni);
-2. Claude (`ZGRADI_MODEL`, privzeto `claude-opus-5-5`, napor `ZGRADI_NAPOR` = `medium`) dobi navodila
+2. Claude (`ZGRADI_MODEL`, privzeto `claude-opus-5-5`, napor `ZGRADI_NAPOR` = `low`) dobi navodila
    `app/zgradi/navodila.md` (prenesen postopek /zgradi1), vzorec `app/zgradi/primer.html` (zidanica 861 brez terena,
    v predpomnilniku pozivov) in podatke parcele, OPN in želje; napiše celotno stran;
 3. koda preveri stran, vstavi teren na mesto `/*TEREN*/null` in v zgornji desni kot zapiše strošek
