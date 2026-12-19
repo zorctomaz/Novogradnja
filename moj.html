@@ -580,6 +580,11 @@
     const v = zadnjiVrt && (zadnjiVrt._datoteke || []).find((d) => d.endsWith("/plan.json"));
     const html = m && v ? `<p style="margin-top:10px"><a class="btn" href="ogled.html?pot=${encodeURIComponent(m)}&amp;vrt=${encodeURIComponent(v)}" target="_blank" rel="noopener">Objekt in gozdni vrt skupaj</a></p>` : "";
     for (const id of ["#m3dSkupaj", "#vrtSkupaj"]) { const el = $(id); if (el) el.innerHTML = html; }
+    // glavni gumb 3D modela odpre objekt skupaj z vrtom, če je vrt zasnovan
+    const g = $("#m3dOdpri");
+    if (g && m) g.href = "ogled.html?pot=" + encodeURIComponent(m) + (v ? "&vrt=" + encodeURIComponent(v) : "");
+    const n = $("#m3dBrezVrta");
+    if (n) n.hidden = !!v || !izbran || !(izbran.funkcije || []).includes("sadovnjak");
   }
   function izrisi3d(r) {
     const pot = r && (r._datoteke || []).find((d) => d.endsWith("/model.html"));
@@ -588,7 +593,8 @@
     const s = r.stroski || {};
     const kdaj = r._konec ? new Date(r._konec).toLocaleString("sl-SI", { dateStyle: "short", timeStyle: "short" }) : "";
     $("#m3dRezultat").innerHTML = `
-      <p style="margin-top:12px"><a class="btn p" href="ogled.html?pot=${encodeURIComponent(pot)}" target="_blank" rel="noopener">Odpri 3D model</a></p><div id="m3dSkupaj"></div>
+      <p style="margin-top:12px"><a class="btn p" id="m3dOdpri" href="ogled.html?pot=${encodeURIComponent(pot)}" target="_blank" rel="noopener">Odpri 3D model</a></p><div id="m3dSkupaj"></div>
+      <p class="mut small" id="m3dBrezVrta" hidden>Gozdni vrt še ni zasnovan. Ko spodaj kliknete »Zasnuj gozdni vrt«, se pokaže tudi na tem 3D modelu.</p>
       <p class="mut small" style="margin-top:8px">${kdaj ? "Izdelano " + esc(kdaj) + " · " : ""}parcela ${esc(r.parcela && r.parcela.st)}, k. o. ${esc(r.parcela && r.parcela.ko)}${r.opn ? "" : " · pogoji OPN niso bili najdeni"}</p>
       <p class="mut small">Strošek izdelave: <b>${usd(s.skupaj_usd)}</b> (Claude ${usd(s.izdelava_usd)}${s.opn_usd ? ", OPN " + usd(s.opn_usd) : ""}) · ${(s.vhod || 0).toLocaleString("sl-SI")} vhodnih in ${(s.izhod || 0).toLocaleString("sl-SI")} izhodnih žetonov · ${Math.round(s.cas_s || 0)} s · ${esc(s.model || "")}</p>`;
     povezavaSkupaj();
