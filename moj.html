@@ -205,6 +205,19 @@
       <div id="vrtRezultat"></div>
     </section>
 
+    <!-- ===================== Izvoz projekta v en HTML dokument (za PDF) ===================== -->
+    <section class="card" id="kartIzvoz" hidden aria-labelledby="hIzvoz" style="margin-top:20px">
+      <div class="glava" style="margin-bottom:0">
+        <div>
+          <h2 id="hIzvoz">Izvoz projekta</h2>
+          <p class="mut small" style="margin-top:6px">Vse na enem mestu: podatki o parceli, pogoji OPN, zasnova objekta, slike 3D pogledov, gozdni vrt in seznam rastlin s cenami. Dobite en HTML dokument, ki ga odprete v brskalniku in z »Natisni → Shrani kot PDF« shranite kot PDF.</p>
+        </div>
+        <button class="btn p" type="button" id="bIzvoz">Izvozi projekt</button>
+      </div>
+      <p id="izvozStanje" class="mut small" role="status" style="margin-top:10px"></p>
+      <div id="izvozNapaka" class="obv err" role="alert" hidden></div>
+    </section>
+
     </div>
   </section>
 
@@ -241,6 +254,7 @@
 
 <script src="js/nastavitve.js?v=20261217c"></script>
 <script src="js/zaledje.js?v=20261217c"></script>
+<script src="js/izvoz.js?v=20261220a"></script>
 <script>
 (async () => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -492,6 +506,7 @@
 
   function izberiProjekt(p) {
     izbran = p;
+    $("#kartIzvoz").hidden = !p;
     $("#urejevalnik").hidden = !p; $("#kartFunkcije").hidden = !p; $("#kartZgod").hidden = !p; $("#kartOpn").hidden = !p; $("#kart3d").hidden = !p;
     document.querySelectorAll("#projekti button").forEach((b) => b.setAttribute("aria-pressed", String(!!p && b.dataset.id === p.id)));
     if (!p) return;
@@ -514,6 +529,7 @@
       NG.zadnjaObdelava(p.id, "zgradi").then((r) => { if (izbran && izbran.id === p.id) izrisi3d(r); }).catch(() => {});
       osveziKvoto3d(p);
     }
+    $("#kartIzvoz").hidden = false; obvesti($("#izvozNapaka"), ""); $("#izvozStanje").textContent = "";
     $("#kartVrt").hidden = !p.funkcije.includes("sadovnjak");
     obvesti($("#vrtNapaka"), ""); $("#vrtStanje").textContent = ""; izrisiVrt(null);
     $("#bVrt").disabled = false; $("#vrtKvota").textContent = ""; $("#vrtNapake").hidden = true;
@@ -568,6 +584,45 @@
       izrisiOpn(r);
       $("#opnStanje").textContent = `Preverjeno ${new Date().toLocaleString("sl-SI", { dateStyle: "short", timeStyle: "short" })}.`;
     } catch (e) { $("#opnStanje").textContent = ""; obvesti($("#opnNapaka"), e.message); }
+    finally { b.disabled = false; }
+  }
+
+  // ------------------------------------------------ izvoz projekta (en HTML dokument za PDF, js/izvoz.js)
+  async function izvoziProjekt() {
+    const b = $("#bIzvoz"), st = $("#izvozStanje");
+    obvesti($("#izvozNapaka"), "");
+    if (izbran && trenutno() !== osnova) { obvesti($("#izvozNapaka"), "Najprej shranite spremembe, da bo izvoz vseboval zadnje podatke."); return; }
+    b.disabled = true;
+    const p = izbran, demo = NG.nacin === "demo";
+    try {
+      st.textContent = "Zbiram podatke projekta …";
+      let opn = null;
+      try { opn = JSON.parse(sessionStorage.getItem("ng-opn-" + p.id) || "null"); } catch { opn = null; }
+      if (!opn && demo && p.funkcije.includes("opn")) opn = await NG.opravilo(p.id, "opn", {});
+      const besedilo = (pot) => demo ? fetch(pot).then((r) => { if (!r.ok) throw new Error(); return r.text(); }) : NG.datotekaRezultata(pot);
+      const najdi = (r, ime) => r && (r._datoteke || []).find((d) => d.endsWith("/" + ime));
+      // v predstavitvenem načinu uporabimo primer parcele 861 (model.html, sadovnjak.html, src/plan.json)
+      const potModel = demo ? (p.funkcije.includes("model3d") ? "model.html" : null) : najdi(zadnji3d, "model.html");
+      const potPlan = demo ? (p.funkcije.includes("sadovnjak") ? "src/plan.json" : null) : najdi(zadnjiVrt, "plan.json");
+      const potVrt = demo ? (p.funkcije.includes("sadovnjak") ? "sadovnjak.html" : null) : najdi(zadnjiVrt, "sadovnjak.html");
+      const [modelHtml, plan] = await Promise.all([
+        potModel ? besedilo(potModel).catch(() => null) : null,
+        potPlan ? besedilo(potPlan).then(JSON.parse).catch(() => null) : null,
+      ]);
+      const vrtPrizor = plan ? { plants: plan.plants, guild: plan.guild, swales: plan.swales, stats: plan.stats } : null;
+      let slike = [], html3d = modelHtml;
+      if (!html3d && potVrt) html3d = await besedilo(potVrt).catch(() => null);
+      if (html3d) slike = await NGIzvoz.slikaj3d(html3d, modelHtml && !demo ? vrtPrizor : null, (t) => { st.textContent = t; });
+      st.textContent = "Sestavljam dokument …";
+      const html = NGIzvoz.dokument({ projekt: p, opn, z3d: demo ? (modelHtml ? {} : null) : zadnji3d, modelHtml: html3d,
+        vrt: plan ? { rezultat: demo ? null : zadnjiVrt, plan } : null, slike, primer: demo });
+      const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+      const a = document.createElement("a"); a.href = url; a.download = NGIzvoz.imeDatoteke(p.naziv);
+      document.body.appendChild(a); a.click(); a.remove();
+      window.open(url, "_blank", "noopener");
+      setTimeout(() => URL.revokeObjectURL(url), 120000);
+      st.textContent = `Dokument je shranjen (${a.download}, ${Math.round(html.length / 1024).toLocaleString("sl-SI")} kB)${slike.length ? `, ${slike.length} slik 3D pogledov` : ""}. Odprite ga in izberite »Natisni ali shrani kot PDF«.`;
+    } catch (e) { st.textContent = ""; obvesti($("#izvozNapaka"), (e && e.message) || "Izvoz ni uspel."); }
     finally { b.disabled = false; }
   }
 
@@ -802,6 +857,7 @@
   $("#bOpn").addEventListener("click", preveriOpn);
   $("#b3d").addEventListener("click", zgradi3d);
   $("#bVrt").addEventListener("click", zasnujVrt);
+  $("#bIzvoz").addEventListener("click", izvoziProjekt);
   addEventListener("beforeunload", (e) => { if (izbran && !$("#delo").hidden && trenutno() !== osnova) e.preventDefault(); });
 
   // ------------------------------------------------ izbira parcele iz iskalnika (vzorec Trebnje)
