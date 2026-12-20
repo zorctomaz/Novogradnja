@@ -27,6 +27,42 @@ for (const t of ['pointermove', 'input']) { try { window.dispatchEvent(new Event
 
 // imena vrst za kartico ob kliku
 const IME = { canopy: 'Visoko drevo', low: 'Nizko drevo', hedge: 'Živa meja', shrub: 'Grmovnica', herb: 'Začimbnica', guild: 'Gilda pod drevesom' };
+// cenik: okvirne cene na kos (vir streznik/app/sadovnjak/cenik.json, kopijo tu osveži src/cenik.py)
+const CENIK = /*CENIK*/{"opomba":"Okvirne maloprodajne cene slovenskih drevesnic in vrtnih centrov (december 2026), brez dostave in sajenja. Pred nakupom preveri pri drevesnici.","valuta":"EUR","vrste":{"Jablana bobovec":["Malus domestica 'Bobovec'",28,"drevo"],"Jablana boskop":["Malus domestica 'Schöner aus Boskoop'",28,"drevo"],"Jablana carjevič":["Malus domestica 'Carjevič'",28,"drevo"],"Jablana jonatan":["Malus domestica 'Jonathan'",28,"drevo"],"Jablana kanadka":["Malus domestica 'Kanadska reneta'",28,"drevo"],"Jablana krivopecelj":["Malus domestica 'Krivopecelj'",28,"drevo"],"Hruška tepka":["Pyrus communis 'Tepka'",30,"drevo"],"Hruška viljamovka":["Pyrus communis 'Williams'",30,"drevo"],"Češnja":["Prunus avium",32,"drevo"],"Češplja":["Prunus domestica",26,"drevo"],"Renkloda":["Prunus domestica subsp. italica",26,"drevo"],"Kutina":["Cydonia oblonga",26,"drevo"],"Vinogradniška breskev":["Prunus persica",22,"drevo"],"Marelica":["Prunus armeniaca",28,"drevo"],"Mušmula":["Mespilus germanica",25,"sadika v loncu"],"Goumi":["Elaeagnus multiflora",18,"sadika v loncu"],"Kovačnik":["Lonicera caerulea (užitno kosteničevje)",12,"sadika v loncu"],"Sibirska akacija":["Caragana arborescens",10,"sadika"],"Aronija":["Aronia melanocarpa",9,"sadika v loncu"],"Črni ribez":["Ribes nigrum",7,"sadika v loncu"],"Rdeči ribez":["Ribes rubrum",7,"sadika v loncu"],"Josta":["Ribes × nidigrolaria",9,"sadika v loncu"],"Kosmulja":["Ribes uva-crispa",8,"sadika v loncu"],"Malina":["Rubus idaeus",4,"sadika"],"Robida brez trnov":["Rubus fruticosus 'Thornless'",8,"sadika v loncu"],"Črni bezeg":["Sambucus nigra",6,"sadika"],"Dren":["Cornus mas",7,"sadika"],"Leska":["Corylus avellana",6,"sadika"],"Rakitovec":["Hippophae rhamnoides",9,"sadika"],"Šipek":["Rosa canina",4,"sadika"],"Vinska trta":["Vitis vinifera",6,"cepljenka"],"Drobnjak":["Allium schoenoprasum",3,"lonček"],"Koper":["Anethum graveolens",2,"lonček"],"Luštrek":["Levisticum officinale",4,"lonček"],"Melisa":["Melissa officinalis",3.5,"lonček"],"Meta (v koritu)":["Mentha × piperita",3.5,"lonček"],"Meta":["Mentha × piperita",3.5,"lonček"],"Origano":["Origanum vulgare",3.5,"lonček"],"Peteršilj":["Petroselinum crispum",2,"lonček"],"Rožmarin":["Salvia rosmarinus",5,"lonček"],"Sivka":["Lavandula angustifolia",4,"lonček"],"Šetraj":["Satureja montana",3.5,"lonček"],"Timijan":["Thymus vulgaris",3.5,"lonček"],"Žajbelj":["Salvia officinalis",4,"lonček"],"Gabez":["Symphytum officinale",6,"sadika"],"Česen":["Allium sativum",0.4,"strok"],"Narcise":["Narcissus",0.5,"čebulica"],"Bela detelja":["Trifolium repens",0.5,"seme za krog"],"Boraga":["Borago officinalis",0.5,"seme za krog"],"Rman":["Achillea millefolium",3.5,"lonček"],"Gozdna jagoda":["Fragaria vesca",2.5,"lonček"],"Rabarbara":["Rheum rhabarbarum",8,"sadika"],"Ognjič":["Calendula officinalis",0.3,"seme za krog"],"Kapucinka":["Tropaeolum majus",0.3,"seme za krog"],"Topinambur":["Helianthus tuberosus",1,"gomolj"]},"sloj":{"canopy":28,"low":18,"shrub":8,"hedge":6,"herb":3.5,"guild":1}}/*KONEC*/;
+const SLOJ = [['canopy', 'Visoka drevesa'], ['low', 'Nizka drevesa in dušikovci'], ['shrub', 'Grmovnice'], ['hedge', 'Živa meja'], ['herb', 'Začimbnice'], ['guild', 'Gilde pod drevesi']];
+const evri = (v) => v.toLocaleString('sl-SI', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €';
+function cenaVrste(sp, k) { const v = CENIK.vrste[sp]; return v ? { c: v[1], e: v[2], lat: v[0], oc: false } : { c: CENIK.sloj[k] || 0, e: 'kos', lat: '', oc: true }; }
+// seznam rastlin po slojih: [[sloj, ime sloja, [[vrsta, kosov, cena], …], vsota], …] in skupni znesek
+function seznamCen(vse) {
+  const po = {};
+  for (const p of vse) { const m = (po[p.k] ??= new Map()); m.set(p.sp, (m.get(p.sp) || 0) + 1); }
+  let n = 0, z = 0;
+  const sloji = SLOJ.filter(([k]) => po[k]).map(([k, ime]) => {
+    const vr = [...po[k]].sort((a, b) => b[1] - a[1]).map(([sp, kos]) => [sp, kos, cenaVrste(sp, k)]);
+    const v = vr.reduce((a, [, kos, c]) => a + kos * c.c, 0);
+    n += vr.reduce((a, [, kos]) => a + kos, 0); z += v;
+    return [k, ime, vr, v];
+  });
+  return { sloji, n, z };
+}
+// plošča s cenikom (samo textContent: imena vrst so lahko od Clauda)
+function ploscaCen(cen) {
+  const el = (t, css, txt) => { const e = document.createElement(t); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+  const pl = el('div', 'background:rgba(20,22,24,.92);color:#fff;border-radius:10px;padding:10px 12px;max-height:min(62vh,520px);overflow:auto;width:min(320px,70vw);box-sizing:border-box;overscroll-behavior:contain');
+  pl.hidden = true;
+  const vrsta = (l, d, css) => { const r = el('div', 'display:flex;justify-content:space-between;gap:10px;' + (css || '')); r.append(el('span', '', l), el('span', 'white-space:nowrap;font-variant-numeric:tabular-nums', d)); return r; };
+  pl.append(vrsta(`${cen.n} rastlin`, evri(Math.round(cen.z)), 'font-weight:700;font-size:15px;margin-bottom:2px'));
+  pl.append(el('div', 'font-size:11.5px;opacity:.7;margin-bottom:6px', CENIK.opomba));
+  for (const [, ime, vr, v] of cen.sloji) {
+    pl.append(vrsta(ime, evri(v), 'font-weight:600;border-top:1px solid rgba(255,255,255,.18);padding-top:6px;margin-top:6px'));
+    for (const [sp, kos, c] of vr) {
+      const r = vrsta(sp, `${kos} × ${c.oc ? '≈ ' : ''}${evri(c.c)} = ${evri(kos * c.c)}`, 'opacity:.85;font-size:12.5px;padding:1px 0');
+      r.title = [c.lat, c.oc ? 'cena ocenjena po sloju' : 'cena za ' + c.e].filter(Boolean).join(' · ');
+      pl.append(r);
+    }
+  }
+  return pl;
+}
 
 // ---------------- rastline v polni ločljivosti (iz predloga.html, nespremenjeno) ----------------
 const lowP = matchMedia('(pointer:coarse)').matches;
@@ -255,9 +291,14 @@ function dodaj(renderer, scene, camera) {
   c.style.cssText = 'position:fixed;right:8px;top:40px;z-index:2147483646;font:13px/1.35 system-ui,sans-serif;display:flex;flex-direction:column;gap:6px;align-items:flex-end;max-width:min(320px,70vw)';
   const st = plan.stats && plan.stats.count ? plan.stats.count : {};
   c.innerHTML = '<button type="button" aria-pressed="true" style="min-height:36px;padding:0 12px;border-radius:999px;border:0;background:#c4512b;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer">Gozdni vrt</button>'
+    + '<button type="button" aria-pressed="false" aria-expanded="false" style="min-height:36px;padding:0 12px;border-radius:999px;border:0;background:#555;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer">Rastline in cene</button>'
     + '<div role="status" style="background:rgba(20,22,24,.85);color:#fff;border-radius:10px;padding:6px 10px"></div>';
-  const [gumb, kart] = c.children;
-  kart.textContent = `${st.canopy || 0} visokih, ${st.low || 0} nizkih dreves, ${st.shrub || 0} grmovnic, ${st.hedge || 0} v živi meji, ${st.herb || 0} gredic začimb. Kliknite rastlino.`;
+  const [gumb, gCen, kart] = c.children;
+  const cen = seznamCen(vse);
+  const pl = ploscaCen(cen);
+  c.insertBefore(pl, kart);
+  gCen.addEventListener('click', () => { pl.hidden = !pl.hidden; gCen.setAttribute('aria-pressed', !pl.hidden); gCen.setAttribute('aria-expanded', !pl.hidden); gCen.style.background = pl.hidden ? '#555' : '#c4512b'; });
+  kart.textContent = `${st.canopy || 0} visokih, ${st.low || 0} nizkih dreves, ${st.shrub || 0} grmovnic, ${st.hedge || 0} v živi meji, ${st.herb || 0} gredic začimb · okvirno ${evri(Math.round(cen.z))}. Kliknite rastlino.`;
   gumb.addEventListener('click', () => { prikazi(!vrt.visible); gumb.setAttribute('aria-pressed', vrt.visible); gumb.style.background = vrt.visible ? '#c4512b' : '#555'; risi(); });
   if (!document.documentElement.classList.contains('tour')) document.body.appendChild(c);
   let dol0 = null;
@@ -270,7 +311,8 @@ function dodaj(renderer, scene, camera) {
     const h = ray.intersectObjects(klik, false)[0];
     if (!h) return;
     const p = h.object.userData.rastline[h.instanceId];
-    kart.textContent = `${p.sp} · ${IME[p.k]}${p.z ? ' · ' + p.z.toFixed(1) + ' m n. m.' : ''}${p.w ? ' · ' + p.w : ''}`;
+    const cv_ = cenaVrste(p.sp, p.k);
+    kart.textContent = `${p.sp} · ${IME[p.k]} · ${cv_.oc ? '≈ ' : ''}${evri(cv_.c)}/${cv_.e}${p.z ? ' · ' + p.z.toFixed(1) + ' m n. m.' : ''}${p.w ? ' · ' + p.w : ''}`;
   });
   risi();
 }
