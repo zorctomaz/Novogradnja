@@ -578,8 +578,13 @@
   function povezavaSkupaj() {
     const m = zadnji3d && (zadnji3d._datoteke || []).find((d) => d.endsWith("/model.html"));
     const v = zadnjiVrt && (zadnjiVrt._datoteke || []).find((d) => d.endsWith("/plan.json"));
-    const html = m && v ? `<p style="margin-top:10px"><a class="btn" href="ogled.html?pot=${encodeURIComponent(m)}&amp;vrt=${encodeURIComponent(v)}" target="_blank" rel="noopener">Objekt in gozdni vrt skupaj</a></p>` : "";
-    for (const id of ["#m3dSkupaj", "#vrtSkupaj"]) { const el = $(id); if (el) el.innerHTML = html; }
+    // gumb »Odpri gozdni vrt« pokaže vrt v prizoru 3D objekta, če objekt obstaja; sam vrt ostane kot dodatna povezava
+    const sv = zadnjiVrt && (zadnjiVrt._datoteke || []).find((d) => d.endsWith("/sadovnjak.html"));
+    const o = $("#vrtOdpri");
+    if (o && sv) o.href = "ogled.html?pot=" + encodeURIComponent(m && v ? m : sv) + (m && v ? "&vrt=" + encodeURIComponent(v) : "");
+    const el = $("#vrtSkupaj");
+    if (el) el.innerHTML = m && v && sv ? `<p class="small" style="margin-top:8px"><a href="ogled.html?pot=${encodeURIComponent(sv)}" target="_blank" rel="noopener">Samo gozdni vrt (brez objekta)</a></p>` : "";
+    const ms = $("#m3dSkupaj"); if (ms) ms.innerHTML = "";
     // glavni gumb 3D modela odpre objekt skupaj z vrtom, če je vrt zasnovan
     const g = $("#m3dOdpri");
     if (g && m) g.href = "ogled.html?pot=" + encodeURIComponent(m) + (v ? "&vrt=" + encodeURIComponent(v) : "");
@@ -665,7 +670,7 @@
     const s = r.stroski || {}, c = r.stevilo || {};
     const kdaj = r._konec ? new Date(r._konec).toLocaleString("sl-SI", { dateStyle: "short", timeStyle: "short" }) : "";
     $("#vrtRezultat").innerHTML = `
-      <p style="margin-top:12px"><a class="btn p" href="ogled.html?pot=${encodeURIComponent(pot)}" target="_blank" rel="noopener">Odpri gozdni vrt</a></p><div id="vrtSkupaj"></div>
+      <p style="margin-top:12px"><a class="btn p" id="vrtOdpri" href="ogled.html?pot=${encodeURIComponent(pot)}" target="_blank" rel="noopener">Odpri gozdni vrt</a></p><div id="vrtSkupaj"></div>
       ${r.izbor && r.izbor.povzetek ? `<p class="small" style="margin-top:8px">${esc(r.izbor.povzetek)}</p>` : ""}
       <p class="mut small" style="margin-top:8px">${kdaj ? "Zasnovano " + esc(kdaj) + " · " : ""}${c.canopy || 0} visokih, ${c.low || 0} nizkih dreves, ${c.shrub || 0} grmovnic, ${c.hedge || 0} v živi meji, ${c.herb || 0} gredic začimb, ${c.jarki || 0} jarkov</p>
       <p class="mut small">Strošek zasnove: <b>${usd(s.skupaj_usd)}</b> · ${(s.vhod || 0).toLocaleString("sl-SI")} vhodnih in ${(s.izhod || 0).toLocaleString("sl-SI")} izhodnih žetonov · ${Math.round(s.cas_s || 0)} s · ${esc(s.model || "")}</p>`;
