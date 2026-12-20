@@ -19,7 +19,7 @@ def test_znane_vrste_in_gilde_imajo_ceno():
 
 
 def test_kopije_cenika_so_enake_viru():
-    for c in ["src/sadovnjak.src.html", "sadovnjak.html", "streznik/app/sadovnjak/predloga.html", "js/vrt-v-prizoru.js"]:
+    for c in ["src/sadovnjak.src.html", "sadovnjak.html", "streznik/app/sadovnjak/predloga.html", "js/vrt-v-prizoru.js", "js/izvoz.js"]:
         s = (KOREN / c).read_text(encoding="utf-8")
         m = re.findall(r"/\*CENIK\*/(.*?)/\*KONEC\*/", s, re.S)
         assert len(m) == 1 and json.loads(m[0]) == CENIK, f"{c}: zaženi python3 src/cenik.py"

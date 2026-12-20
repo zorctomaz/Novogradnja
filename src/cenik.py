@@ -10,7 +10,7 @@ import re
 
 KOREN = pathlib.Path(__file__).resolve().parent.parent
 VIR = KOREN / "streznik/app/sadovnjak/cenik.json"
-CILJI = ["src/sadovnjak.src.html", "sadovnjak.html", "streznik/app/sadovnjak/predloga.html", "js/vrt-v-prizoru.js"]
+CILJI = ["src/sadovnjak.src.html", "sadovnjak.html", "streznik/app/sadovnjak/predloga.html", "js/vrt-v-prizoru.js", "js/izvoz.js"]
 OZN = re.compile(r"/\*CENIK\*/.*?/\*KONEC\*/", re.S)
 
 
