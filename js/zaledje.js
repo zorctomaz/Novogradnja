@@ -17,6 +17,17 @@
   const normKoda = (k) => { const n = String(k || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); return n.startsWith("NG") ? n : "NG" + n; };
 
   class Napaka extends Error {}
+  // starejše napake obdelav (pred razumljivimi sporočili strežnika) prevede v besedilo za stranko
+  const ZACASNO = "To je začasna težava zunanjega strežnika, ne vaših podatkov. Poskusite znova čez nekaj minut; neuspela obdelava se ne šteje v kvoto.";
+  function razloziNapako(t) {
+    const m = /^Napaka pri obdelavi \((\w+)\)\.?$/.exec(t || "");
+    if (!m) return t;
+    if (/^(Connect|Read|Write|Pool|Remote|Network)\w*(Error|Timeout)$|^(ConnectTimeout|ReadTimeout|APIConnectionError|APITimeoutError)$/.test(m[1]))
+      return `Povezava do zunanjega vira (državni strežnik GURS/PIS ali Claude API) ni uspela (${m[1]}). ${ZACASNO}`;
+    if (/^(RateLimitError|OverloadedError|InternalServerError)$/.test(m[1]))
+      return `Claude API je bil preobremenjen (${m[1]}). ${ZACASNO}`;
+    return `Nepričakovana napaka na strežniku (${m[1]}). Poskusite znova; če se ponovi, nam pišite na novogradnja@fotra.net.`;
+  }
 
   // ------------------------------------------------------------------ Supabase
   function nalozi(src) {
@@ -132,7 +143,7 @@
           const o = await klic(`/opravila/${id}`);
           if (obNapredku) obNapredku(o.stanje);
           if (o.stanje === "koncano") return Object.assign({}, o.rezultat, { _id: o.id, _datoteke: o.datoteke || [] });
-          if (o.stanje === "napaka") throw new Napaka(o.napaka || "Obdelava ni uspela.");
+          if (o.stanje === "napaka") throw new Napaka(razloziNapako(o.napaka) || "Obdelava ni uspela.");
         }
         throw new Napaka("Obdelava traja predolgo. Poskusite znova kasneje.");
       },
@@ -155,7 +166,7 @@
           .eq("projekt_id", projektId).eq("stanje", "napaka")
           .order("ustvarjeno", { ascending: false }).limit(n);
         if (error) throw new Napaka(prevod(error));
-        return data || [];
+        return (data || []).map((o) => Object.assign(o, { napaka: razloziNapako(o.napaka) }));
       },
       // število obdelav vrste, ki niso končale z napako (za omejitev izgradenj 3D)
       async porabljeneObdelave(projektId, vrsta) {

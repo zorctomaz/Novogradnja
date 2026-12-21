@@ -174,6 +174,7 @@
       </div>
       <ul class="pg-faze" id="paketFaze" hidden></ul>
       <div id="paketNapaka" class="obv err" role="alert" hidden></div>
+      <p id="paketNapake" class="small" style="margin-top:6px;color:#b42318" hidden></p>
       <div id="paketRezultat"></div>
     </section>
 
@@ -661,7 +662,9 @@
   async function pripraviPaket(p) {
     $("#kartPaket").hidden = !imaPaket(p);
     obvesti($("#paketNapaka"), ""); $("#paketFaze").hidden = true; $("#paketRezultat").innerHTML = "";
+    $("#paketNapake").hidden = true;
     if (!imaPaket(p) || NG.nacin === "demo") return;
+    osveziNapake3d(p, $("#paketNapake"));
     try {
       const [o, z, v] = await Promise.all(["opn", "zgradi", "sadovnjak"].map((x) => NG.zadnjaObdelava(p.id, x).catch(() => null)));
       if (izbran && izbran.id === p.id && (o || z || v)) izrisiPaket({ opn: o, zgradi: z, sadovnjak: v });
@@ -728,6 +731,7 @@
       if (rez.sadovnjak) izrisiVrt(rez.sadovnjak);
       localStorage.setItem("ng-paket-" + p.id, JSON.stringify({ cas: new Date().toISOString(), casi }));
       izrisiPaket(rez, casi);
+      osveziNapake3d(p, $("#paketNapake"));
       if (Object.values(stanje).some(([z]) => z === "✗")) obvesti($("#paketNapaka"), "Del paketa ni uspel. Podrobnosti so ob fazi zgoraj; ostale faze so shranjene.");
     } finally {
       clearInterval(tik); izpis();

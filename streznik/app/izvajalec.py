@@ -13,11 +13,10 @@ import os
 import socket
 import uuid
 
-import httpx
 from pydantic import ValidationError
 
 from .baza import SupabaseBaza
-from .napake import NapakaObdelave
+from .napake import NapakaObdelave, opis_napake
 from .nastavitve import Nastavitve
 from .vrste import VRSTE
 
@@ -79,18 +78,11 @@ class Izvajalec:
         except (ValidationError, ValueError) as e:
             await self._napaka(oid, f"Neveljavni podatki: {e}")
         except asyncio.TimeoutError:
-            await self._napaka(oid, "Obdelava je trajala predolgo.")
-        except httpx.TransportError as e:
-            log.exception("opravilo %s: vir ni dosegljiv", oid)
-            try:
-                gostitelj = e.request.url.host
-            except RuntimeError:  # napaka brez zahteve
-                gostitelj = "zunanjega vira"
-            await self._napaka(oid, f"Povezava do {gostitelj} ni uspela ({type(e).__name__}). "
-                                    "Poskusi znova čez nekaj minut.")
+            await self._napaka(oid, f"Obdelava je trajala predolgo (več kot {round(omejitev / 60)} min). "
+                                    "Poskusite znova; neuspela obdelava se ne šteje v kvoto.")
         except Exception as e:  # noqa: BLE001 — opravilo mora vedno dobiti končno stanje
             log.exception("opravilo %s ni uspelo", oid)
-            await self._napaka(oid, f"Napaka pri obdelavi ({type(e).__name__}).")
+            await self._napaka(oid, opis_napake(e))
 
     async def _napaka(self, oid: str, sporocilo: str) -> None:
         try:
