@@ -2,7 +2,7 @@
 // slike 3D pogledov) zapakira v en samostojen HTML dokument s tiskalnim slogom (@media print),
 // ki ga brskalnik shrani kot PDF (Natisni → Shrani kot PDF). Uporablja ga moj.html (gumb »Izvozi projekt«).
 //   NGIzvoz.slikaj3d(html, vrtPlan?) → [{naslov, src}]   slike pogledov iz 3D strani (model.html ali sadovnjak.html)
-//   NGIzvoz.dokument({...})          → besedilo HTML dokumenta
+//   NGIzvoz.dokument({...})          → besedilo HTML dokumenta (z vodnikom za gradnjo iz js/vodnik.js, če je naložen)
 // Slike naredimo v izoliranem okvirju (sandbox brez dostopa do prijave): vanj vstavimo kratek modul,
 // ki prestreže renderer strani (kot js/vrt-v-prizoru.js), kamero zavrti okoli točke, v katero gleda,
 // in vrne posnetke platna. Če stran ne uporablja Three.js prek uvoza 'three', vrnemo vsaj privzeti pogled.
@@ -255,7 +255,7 @@ footer.noga{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);fo
   section{break-inside:auto}
   table{font-size:9.5pt}tr,figure,.opozorilo{break-inside:avoid}
   thead{display:table-header-group}
-  .slike{break-before:page}.prelom{break-before:auto}
+  .slike,.vodnik{break-before:page}.prelom{break-before:auto}
   a{color:inherit;text-decoration:none}
   .ocena,.tab thead th,.rast .skup th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   figure{border-color:#bbb}
@@ -276,6 +276,11 @@ footer.noga{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);fo
     if (imaObjekt) telo += delObjekt(n, z3d);
     telo += delSlike(slike);
     if (imaVrt) telo += delVrt(vrt, slike && slike.length ? 5 : 4);
+    // vodnik za gradnjo, prilagojen objektu in parceli (js/vodnik.js)
+    if (imaObjekt && window.NGVodnik) {
+      const t = (z3d && z3d.parcela) || {}, s = (vrt && vrt.plan && vrt.plan.stats) || {};
+      telo += window.NGVodnik.izvoz({ objekt: n.objekt || {}, opn, parcela: { naklon: t.naklon ?? s.slope, area: t.area ?? s.area, zone_m2: t.zone_m2, hmax: t.hmax ?? s.hmax } });
+    }
     // številke poglavij uskladimo z vrstnim redom
     let i = 0; telo = telo.replace(/<h2>\d+\. /g, () => `<h2>${++i}. `);
     const interaktivno = modelHtml ? `<section class="interaktivno ni-za-tisk"><b>Interaktivni 3D model</b>
