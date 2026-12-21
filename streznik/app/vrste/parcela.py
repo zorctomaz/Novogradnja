@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import json
 
-import httpx
 from pydantic import BaseModel, Field
 
+from ..omrezje import odjemalec
 from ..gis.teren import teren_parcele
 from ..opn.pis import NapakaPIS
 
@@ -23,7 +23,7 @@ def obdelaj(vhod: Vhod):
     from . import Rezultat
 
     try:
-        with httpx.Client() as http:
+        with odjemalec() as http:
             d = teren_parcele(http, vhod.ko, vhod.st)
     except NapakaPIS as e:
         raise ValueError(str(e)) from e

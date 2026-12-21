@@ -10,9 +10,9 @@ from __future__ import annotations
 import json
 import logging
 
-import httpx
 from pydantic import BaseModel, Field
 
+from ..omrezje import odjemalec
 from ..gis.teren import teren_parcele
 from ..nastavitve import Nastavitve
 from ..napake import NapakaObdelave
@@ -59,7 +59,7 @@ def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None):
     if claude is None:
         raise NapakaObdelave("Izdelava 3D strani ni nastavljena (manjka ključ Claude API na strežniku).")
     try:
-        with httpx.Client() as http:
+        with odjemalec() as http:
             T = teren_parcele(http, vhod.ko, vhod.st)
     except NapakaPIS as e:
         raise NapakaObdelave(str(e)) from e
