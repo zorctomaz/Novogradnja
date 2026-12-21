@@ -26,6 +26,8 @@ Brez nastavljenega Supabasea (`js/nastavitve.js` prazen) stran deluje v **predst
 | `supabase/templates/prijava.html` | e-mail s kodo za prijavo |
 | `.github/workflows/supabase.yml` | ob spremembi `supabase/` objavi bazo in funkcije |
 
+Kratka pot (21. 12. 2026): na vseh straneh je v meniju gumb »Naročite · 29,99 €« in povezava »Prijava« (`js/meni.js` jo preimenuje v »Moj projekt«, ko je seja odprta). Po plačilu Stripe vrne na `narocilo.html?placano=1`, ta pa takoj na `moj.html?placano=1`. Po prijavi z istim e-mailom `aktiviraj_moje_nakupe()` (migracija `20261221150000_aktivacija_po_emailu.sql`) sama odklene plačana naročila na potrjeni e-mail; koda iz e-maila ostane rezerva.
+
 Varnost: naročil in kod stranka ne more brati. Projekt bere in ureja le lastnik, in še to samo `naziv` in `nastavitve`, ne kupljenih funkcij ali stanja. Po 10 napačnih kodah v eni uri je vnos zaklenjen. Ceno vedno določi baza. Stripe dogodek se sprejme le s pravim podpisom (največ 5 min star) in ujemajočim zneskom.
 
 ## Nastavitev za produkcijo (enkrat, ≈ 1–2 uri)

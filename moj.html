@@ -10,7 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 30 30%27%3E%3Cpath d=%27M3 14 15 4l12 10v12H3z%27 fill=%27%23c4512b%27/%3E%3Cpath d=%27M11 26v-8h8v8%27 fill=%27%231d2124%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/aplikacija.css?v=20261217">
+<link rel="stylesheet" href="css/aplikacija.css?v=20261221">
 <style>
   .opn-ocena{display:inline-block;font:600 14px Inter,sans-serif;border-radius:999px;padding:4px 12px;margin:14px 0 8px}
   .opn-ocena.ok{background:light-dark(#e3f3ea,#183526);color:var(--ok)}
@@ -51,13 +51,15 @@
   .isk-izb{margin-top:6px}
   @media(max-width:760px){.isk-g{grid-template-columns:minmax(0,1fr)}.isk-l{max-height:none}}
 </style>
+<script src="js/meni.js?v=20261221" defer></script>
 </head>
 <body>
 
 <nav aria-label="Glavni meni"><div class="in">
   <a class="logo" href="index.html"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 14 15 4l12 10v12H3z" fill="#c4512b"/><path d="M11 26v-8h8v8" fill="#1d2124"/></svg><span>Od parcele do ključa</span></a>
-  <a class="lk" href="narocilo.html">Naročilo</a>
-  <a class="lk" href="moj.html" aria-current="page">Moj projekt</a>
+  <a class="lk skrij-ozko" href="podrobnosti.html">Kaj dobim</a>
+  <a class="lk prijava" href="moj.html" data-prijava aria-current="page">Prijava</a>
+  <a class="btn p naroci" href="narocilo.html?izdelek=paket">Naročite<span class="cena">· 29,99 €</span></a>
 </div></nav>
 
 <main>
@@ -69,6 +71,7 @@
     <div class="card">
       <h1 id="hPr" style="font-size:clamp(26px,3.4vw,36px)">Prijava</h1>
       <p class="lead" style="font-size:16px">Prijavite se, da odprete svoj projekt. Račun nastane ob prvi prijavi.</p>
+      <p id="placanoObv" class="obv ok" hidden style="margin-top:14px"><b>Plačilo je uspelo.</b> Prijavite se z e-mailom, ki ste ga vpisali ob naročilu, in projekt se odpre sam.</p>
       <p id="kodaCaka" class="obv info" hidden style="margin-top:14px"></p>
       <div class="stack" style="margin-top:20px">
         <button class="btn ponudnik" type="button" data-ponudnik="google">
@@ -93,9 +96,9 @@
       </div>
     </div>
     <aside class="card">
-      <h2>Še nimate kode?</h2>
-      <p class="mut" style="margin:10px 0 16px">Kodo dobite na e-mail takoj po plačilu. Paket za projekt na eni parceli stane 29,99 €, enkratno.</p>
-      <a class="btn p" href="narocilo.html">Naročite</a>
+      <h2>Še niste naročili?</h2>
+      <p class="mut" style="margin:10px 0 16px">Paket za projekt na eni parceli stane 29,99 €, enkratno. Po plačilu se prijavite z istim e-mailom in projekt se odklene sam.</p>
+      <a class="btn p" href="narocilo.html?izdelek=paket">Naročite · 29,99 €</a>
     </aside>
   </section>
 
@@ -284,6 +287,8 @@
   // ------------------------------------------------ koda iz povezave v e-mailu
   const qs = new URLSearchParams(location.search);
   if (qs.get("koda")) { localStorage.setItem("ng-koda", qs.get("koda")); history.replaceState(null, "", location.pathname); }
+  // povratek s plačila: oznaka preživi tudi preusmeritev prek Googla
+  if (qs.get("placano")) { sessionStorage.setItem("ng-placano", "1"); history.replaceState(null, "", location.pathname); }
   const cakajocaKoda = () => localStorage.getItem("ng-koda");
 
   // ------------------------------------------------ opis funkcij in polj
@@ -408,14 +413,41 @@
       $("#app").hidden = true; $("#prijava").hidden = false;
       const k = cakajocaKoda();
       if (k) { $("#kodaCaka").hidden = false; $("#kodaCaka").textContent = `Po prijavi bomo aktivirali vašo kodo ${k}.`; }
+      $("#placanoObv").hidden = !sessionStorage.getItem("ng-placano");
       return;
     }
     $("#prijava").hidden = true; $("#app").hidden = false;
+    document.querySelectorAll("[data-prijava]").forEach((x) => { x.textContent = "Moj projekt"; });
     $("#uEmail").textContent = uporabnik.email || "";
     $("#uPon").textContent = { google: "Google", facebook: "Facebook", email: "e-mail" }[uporabnik.ponudnik] || uporabnik.ponudnik;
     const k = cakajocaKoda();
-    if (k) { localStorage.removeItem("ng-koda"); $("#koda").value = k; await aktiviraj(k); }
-    else await naloziProjekte();
+    if (k) { localStorage.removeItem("ng-koda"); $("#koda").value = k; await aktiviraj(k); return; }
+    if (await odkleniNakupe()) return;
+    await naloziProjekte();
+  }
+
+  // plačana naročila na e-mail prijave se odklenejo sama; po plačilu (webhook Stripa je
+  // lahko nekaj sekund počasnejši) poskusimo še nekajkrat
+  async function odkleniNakupe() {
+    const poPlacilu = !!sessionStorage.getItem("ng-placano");
+    for (let i = 0; i < (poPlacilu ? 5 : 1); i++) {
+      if (i) { obvesti($("#obvKoda"), "Plačilo še potrjujemo …", "info"); await new Promise((ok) => setTimeout(ok, 3000)); }
+      let nova = [];
+      try { nova = await NG.aktivirajNakupe(); } catch (e) { nova = []; }
+      if (nova.length) {
+        sessionStorage.removeItem("ng-placano");
+        obvesti($("#obvKoda"), "");
+        await naloziProjekte();
+        const p = nova[0], iz = IZBIRE.find((x) => p.funkcije.includes(x[3]));
+        if (iz) odpriIzbiro(iz[0], p.id);
+        return true;
+      }
+    }
+    if (poPlacilu) {
+      sessionStorage.removeItem("ng-placano");
+      obvesti($("#obvKoda"), "Nakupa na ta e-mail še ne vidimo. Če ste ob naročilu vpisali drug naslov, vnesite kodo iz e-maila.");
+    }
+    return false;
   }
 
   async function naloziProjekte() {
