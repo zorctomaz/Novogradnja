@@ -44,13 +44,22 @@
   if (!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/(model|sadovnjak)\.html$/.test(pot)) { sp.innerHTML = 'Povezava ni veljavna. <a href="moj.html">Nazaj na projekt</a>'; return; }
   try {
     let html = await window.NG.datotekaRezultata(pot);
+    // gumb »Izkop« v desno skupino gumbov nad »Pregled projekta«
+    if (/model\.html$/.test(pot)) {
+      try {
+        const k = await fetch("js/izkop-desno.js?v=20261221b").then((r) => { if (!r.ok) throw new Error(); return r.text(); });
+        const v = `<script>${k.replace(/<\/script/gi, "<\\/script")}<\/script>`;
+        const j = html.toLowerCase().lastIndexOf("</body>");
+        html = j >= 0 ? html.slice(0, j) + v + html.slice(j) : html + v;
+      } catch { /* gumb ostane, kjer je */ }
+    }
     // ?vrt=<projekt>/<obdelava>/plan.json: gozdni vrt v istem prizoru kot 3D objekt
     const vrt = new URLSearchParams(location.search).get("vrt") || "";
     if (/model\.html$/.test(pot) && /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/plan\.json$/.test(vrt)) {
       try {
         const [plan, koda] = await Promise.all([
           window.NG.datotekaRezultata(vrt).then(JSON.parse),
-          fetch("js/vrt-v-prizoru.js?v=20261220a").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
+          fetch("js/vrt-v-prizoru.js?v=20261221a").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
         ]);
         const podatki = JSON.stringify({ plants: plan.plants, guild: plan.guild, swales: plan.swales, stats: plan.stats }).replace(/</g, "\\u003c");
         const vstavek = `<script>window.__NG_VRT=${podatki};<\/script><script type="module">${koda.replace(/<\/script/gi, "<\\/script")}<\/script>`;

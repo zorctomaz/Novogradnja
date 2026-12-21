@@ -822,7 +822,8 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.1); if(!vis|
 <script type="module">
 // primer gozdnega vrta (src/plan.json, parcela 861) v istem prizoru kot zidanica; ?vrt=0 ga izklopi
 if (!/[?&]vrt=0/.test(location.search)) {
-  try { window.__NG_VRT = await (await fetch('src/plan.json')).json(); await import('./js/vrt-v-prizoru.js?v=20261220a'); }
+  try { window.__NG_VRT = await (await fetch('src/plan.json')).json(); await import('./js/vrt-v-prizoru.js?v=20261221a'); }
   catch (e) { console.warn('gozdni vrt', e); }
 }
 </script>
+<script src="js/izkop-desno.js?v=20261221b"></script>

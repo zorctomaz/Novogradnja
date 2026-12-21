@@ -288,10 +288,11 @@ function dodaj(renderer, scene, camera) {
   const risi = () => { try { renderer.render(scene, camera); } catch { /* naslednja slika */ } };
   // gumb za vklop in kartica z imenom rastline
   const c = document.createElement('div');
-  c.style.cssText = 'position:fixed;right:8px;top:40px;z-index:2147483646;font:13px/1.35 system-ui,sans-serif;display:flex;flex-direction:column;gap:6px;align-items:flex-end;max-width:min(320px,70vw)';
+  // podatki (kartica rastline, seznam cen) levo od desnih gumbov (Pregled projekta, Vodnik); gumba v desni skupini nad njimi
+  c.style.cssText = 'position:fixed;right:48px;top:calc(50% - 60px);max-height:calc(50% + 40px);overflow:auto;z-index:2147483646;font:13px/1.35 system-ui,sans-serif;display:flex;flex-direction:column;gap:6px;align-items:flex-end;max-width:min(320px,70vw)';
   const st = plan.stats && plan.stats.count ? plan.stats.count : {};
-  c.innerHTML = '<button type="button" aria-pressed="true" style="min-height:36px;padding:0 12px;border-radius:999px;border:0;background:#c4512b;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer">Gozdni vrt</button>'
-    + '<button type="button" aria-pressed="false" aria-expanded="false" style="min-height:36px;padding:0 12px;border-radius:999px;border:0;background:#555;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer">Rastline in cene</button>'
+  c.innerHTML = '<button type="button" aria-pressed="true" style="order:1;min-height:36px;padding:0 14px 0 12px;border-radius:999px 0 0 999px;border:0;box-shadow:0 3px 12px rgba(0,0,0,.3);background:#c4512b;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer">Gozdni vrt</button>'
+    + '<button type="button" aria-pressed="false" aria-expanded="false" style="order:2;min-height:36px;padding:0 14px 0 12px;border-radius:999px 0 0 999px;border:0;box-shadow:0 3px 12px rgba(0,0,0,.3);background:#555;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer">Rastline in cene</button>'
     + '<div role="status" style="background:rgba(20,22,24,.85);color:#fff;border-radius:10px;padding:6px 10px"></div>';
   const [gumb, gCen, kart] = c.children;
   const cen = seznamCen(vse);
@@ -300,7 +301,16 @@ function dodaj(renderer, scene, camera) {
   gCen.addEventListener('click', () => { pl.hidden = !pl.hidden; gCen.setAttribute('aria-pressed', !pl.hidden); gCen.setAttribute('aria-expanded', !pl.hidden); gCen.style.background = pl.hidden ? '#555' : '#c4512b'; });
   kart.textContent = `${st.canopy || 0} visokih, ${st.low || 0} nizkih dreves, ${st.shrub || 0} grmovnic, ${st.hedge || 0} v živi meji, ${st.herb || 0} gredic začimb · okvirno ${evri(Math.round(cen.z))}. Kliknite rastlino.`;
   gumb.addEventListener('click', () => { prikazi(!vrt.visible); gumb.setAttribute('aria-pressed', vrt.visible); gumb.style.background = vrt.visible ? '#c4512b' : '#555'; risi(); });
-  if (!document.documentElement.classList.contains('tour')) document.body.appendChild(c);
+  if (!document.documentElement.classList.contains('tour')) {
+    let g = document.getElementById('ngDesno');
+    if (!g) {
+      g = document.createElement('div'); g.id = 'ngDesno';
+      g.style.cssText = 'position:fixed;right:0;bottom:calc(50% + 82px);z-index:2147483646;display:flex;flex-direction:column;gap:6px;align-items:flex-end;font:13px/1.35 system-ui,sans-serif';
+      document.body.appendChild(g);
+    }
+    g.append(gumb, gCen);
+    document.body.appendChild(c);
+  }
   let dol0 = null;
   const cv = renderer.domElement;
   cv.addEventListener('pointerdown', (e) => { dol0 = [e.clientX, e.clientY]; });
