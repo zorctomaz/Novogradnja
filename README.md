@@ -9,6 +9,7 @@ Predstavitvena stran novogradnje z interaktivnima 3D modeloma (Three.js):
 - `streznik/` – Python strežnik za obdelavo parcel (Cloud Run): opravila, prijava s Supabase žetonom, rezultati v projekt; navodila v `docs/streznik.md`; samodejni pogoji OPN za parcelo v `docs/opn.md`
 - `src/` – `plan.py` (izračun zasaditve), `build.py`, `sadovnjak.src.html`
 - Celoten paket: gumb »Izdelaj celoten paket« v `moj.html` zažene pogoje OPN, nato hkrati 3D model in gozdni vrt, in pokaže žetone in strošek (USD) po fazah. V `ogled.html` gumb »Pregled projekta« na desni strani na sredini odpre pas s stroški, parcelo, analizo OPN, objektom in vrtom (koda `js/pregled.js`).
+- Verzije obdelav: seznam na vrhu `moj.html` (koda `js/verzije.js`) pokaže vse obdelave z št. parcele, opisom, datumoma in stroškom; klik odpre verzijo. Vsaka obdelava je svoja vrstica tabele `obdelave` s svojo mapo datotek, zato se verzije ne prepisujejo. Kartice projekta kažejo zadnje verzije za vpisano parcelo.
 - Izvoz projekta: gumb »Izvozi projekt« v `moj.html` (koda `js/izvoz.js`) zapakira parcelo, pogoje OPN, zasnovo objekta, slike 3D pogledov, gozdni vrt in rastline s cenami v en samostojen HTML s tiskalnim slogom (Natisni → Shrani kot PDF).
 - Cenik rastlin: `streznik/app/sadovnjak/cenik.json` (okvirne cene na kos); seznam s cenami je v stranskem pasu gozdnega vrta in pod gumbom »Rastline in cene« v 3D modelu. Po spremembi cenika zaženi `python3 src/cenik.py`.
 

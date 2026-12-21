@@ -160,6 +160,21 @@
         if (error) throw new Napaka(prevod(error));
         return data && data[0] ? Object.assign({}, data[0].rezultat, { _id: data[0].id, _datoteke: data[0].datoteke || [], _konec: data[0].konec }) : null;
       },
+      // vse obdelave prijavljenega lastnika, najnovejša prva (RLS); brez polnih rezultatov, ker so veliki
+      async seznamObdelav() {
+        const { data, error } = await (await c()).from("obdelave")
+          .select("id,projekt_id,vrsta,stanje,napaka,datoteke,ustvarjeno,zacetek,konec,ko:vhod->>ko,st:vhod->>st,objekt:vhod->objekt,zelje:vhod->zelje,"
+            + "sifra_ko:rezultat->parcela->>ko,stroski:rezultat->stroski,ocena:rezultat->skladnost->>skupna_ocena,stevilo:rezultat->stevilo")
+          .in("vrsta", ["opn", "zgradi", "sadovnjak"]).order("ustvarjeno", { ascending: false }).limit(500);
+        if (error) throw new Napaka(prevod(error));
+        return (data || []).map((o) => Object.assign(o, { napaka: razloziNapako(o.napaka) }));
+      },
+      // poln rezultat ene obdelave (verzije)
+      async obdelava(id) {
+        const { data, error } = await (await c()).from("obdelave").select("id,rezultat,datoteke,konec").eq("id", id).single();
+        if (error) throw new Napaka(prevod(error));
+        return Object.assign({}, data.rezultat, { _id: data.id, _datoteke: data.datoteke || [], _konec: data.konec });
+      },
       // zadnje obdelave, ki so končale z napako (za vrstico »Napake« v moj.html)
       async napakeObdelav(projektId, n = 3) {
         const { data, error } = await (await c()).from("obdelave").select("vrsta,napaka,konec,ustvarjeno")
@@ -194,7 +209,7 @@
   function demoZaledje() {
     const K = "ng-demo-v1";
     const beri = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch { return {}; } };
-    const st = Object.assign({ narocila: [], kode: [], projekti: [], spremembe: [], posta: [], uporabnik: null, prijavneKode: {} }, beri());
+    const st = Object.assign({ narocila: [], kode: [], projekti: [], spremembe: [], posta: [], uporabnik: null, prijavneKode: {}, obdelave: [] }, beri());
     const shrani = () => localStorage.setItem(K, JSON.stringify(st));
     const posl = [];
     const id = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
@@ -298,12 +313,22 @@
       // samo v predstavitvenem načinu: »nabiralnik« namesto pravega e-maila
       nabiralnik() { return st.posta.slice(0, 20); },
       // predstavitveni način: vrne primer za parcelo 861 k. o. 1432 Korita (Trebnje)
-      async opravilo(_projektId, vrsta, _vhod, obNapredku) {
+      async opravilo(projektId, vrsta, _vhod, obNapredku) {
+        const zacetek = new Date().toISOString();
         if (vrsta === "zgradi") throw new Napaka("V predstavitvenem načinu 3D modela ne gradimo. Primer: model.html");
         if (vrsta !== "opn") throw new Napaka("V predstavitvenem načinu je na voljo le primer pogojev OPN.");
         if (obNapredku) obNapredku("v_teku");
         if (!window.NG_PRIMER_OPN) await nalozi("js/primer-opn.js");
         await new Promise((ok) => setTimeout(ok, 1200));
+        const zdaj = new Date().toISOString(), r = window.NG_PRIMER_OPN;
+        st.obdelave.unshift({ id: id(), lastnik: st.uporabnik.id, projekt_id: projektId, vrsta, stanje: "koncano", datoteke: [], ustvarjeno: zacetek, zacetek, konec: zdaj,
+          ko: r.parcela.ko, st: r.parcela.st, sifra_ko: r.parcela.ko, stroski: { skupaj_usd: 0 }, ocena: r.skladnost.skupna_ocena });
+        shrani();
+        return r;
+      },
+      async seznamObdelav() { return st.uporabnik ? st.obdelave.filter((o) => o.lastnik === st.uporabnik.id) : []; },
+      async obdelava() {
+        if (!window.NG_PRIMER_OPN) await nalozi("js/primer-opn.js");
         return window.NG_PRIMER_OPN;
       },
       async smemGenerirati() { return true; },

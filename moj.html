@@ -25,6 +25,16 @@
   .pg-faze{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;font-size:14.5px}.pg-faze li{display:flex;gap:8px}.pg-faze .mut{font-size:13px}
   .opn-opozorilo{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--soft);font-size:14px}
   @media(max-width:640px){.opn-tab thead{display:none}.opn-tab tr{display:grid;grid-template-columns:1fr auto;padding:8px 0;border-bottom:1px solid var(--line)}.opn-tab td{border:0;padding:3px 4px}.opn-tab td.p{grid-column:1/-1;font-weight:600}.opn-tab td.z{grid-column:1/-1}}
+  /* verzije obdelav: na telefonu vrstica postane kartica */
+  .vz-l{list-style:none;margin:8px 0 0;padding:0;font-size:14.5px}
+  .vz,.vz-h{display:grid;grid-template-columns:minmax(90px,1.1fr) minmax(0,3fr) minmax(200px,1.7fr) 100px;gap:14px;align-items:start}
+  .vz-h{margin-top:14px;padding:0 10px 8px;border-bottom:1px solid var(--line);font-size:13px;font-weight:600;color:var(--mut)}
+  .vz{width:100%;box-sizing:border-box;text-align:left;padding:11px 10px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-decoration:none}
+  a.vz,button.vz{cursor:pointer}a.vz:hover,button.vz:hover{background:var(--soft)}
+  .vz small{color:var(--mut);font-size:13px}.vz-p small,.vz-o small{display:block;margin-top:2px;overflow-wrap:anywhere}
+  .vz-s,.vz-h span:last-child{text-align:right}.vz-s{font-weight:600}.vz-d,.vz-s{font-variant-numeric:tabular-nums}
+  .vz-m{display:none}.vz-n .vz-o small{color:var(--err)}
+  @media(max-width:760px){.vz-h{display:none}.vz{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.vz-o{grid-column:1/-1;order:-1}.vz-p{grid-column:1/-1}.vz-p small{display:inline;margin-left:6px}.vz-m{display:block}}
   /* izbira parcele iz iskalnika */
   .isk-d{width:min(1100px,96vw);max-height:94vh;border:0;border-radius:18px;padding:0;background:var(--card);color:var(--ink)}
   .isk-d::backdrop{background:rgba(0,0,0,.5)}
@@ -111,6 +121,16 @@
       </div>
       <button class="btn g sm" type="button" id="bOdjava">Odjava</button>
     </div>
+
+    <!-- vse obdelave vseh projektov: vsaka je svoja verzija -->
+    <section class="card" id="kartVerzije" hidden aria-labelledby="hVerzije" style="margin:18px 0">
+      <h2 id="hVerzije">Verzije obdelav</h2>
+      <p class="mut small" style="margin-top:6px">Vsaka obdelava se shrani kot nova verzija, najnovejša je na vrhu. Kliknite vrstico, da jo odprete.</p>
+      <div class="vz-h" id="verzijeGlava" aria-hidden="true"><span>Parcela</span><span>Opis</span><span>Datum</span><span>Strošek</span></div>
+      <ul class="vz-l" id="verzije"></ul>
+      <button class="povezava small" type="button" id="bVerzije" style="margin-top:10px" hidden></button>
+      <div id="verzijeNapaka" class="obv err" role="alert" hidden></div>
+    </section>
 
     <!-- prva stran po prijavi: tri izbire, odklenjene glede na plačilo -->
     <div id="izbira">
@@ -273,10 +293,11 @@
 <footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
 
 <script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261217c"></script>
+<script src="js/zaledje.js?v=20261221c"></script>
 <script src="js/vodnik.js?v=20261221a"></script>
 <script src="js/izvoz.js?v=20261221a"></script>
 <script src="js/pregled.js?v=20261221b"></script>
+<script src="js/verzije.js?v=20261221a"></script>
 <script>
 (async () => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -424,6 +445,7 @@
     $("#nalagam").hidden = true;
     nabiralnik();
     smeGen = null;  // drug račun: dovoljenje za generiranje preverimo znova
+    verzije = []; vseVerzije = false; clearTimeout(tikVerzij); $("#kartVerzije").hidden = true;
     if (!uporabnik) {
       $("#app").hidden = true; $("#prijava").hidden = false;
       const k = cakajocaKoda();
@@ -468,6 +490,7 @@
   async function naloziProjekte() {
     try { projekti = await NG.projekti(); } catch (e) { projekti = []; obvesti($("#obvKoda"), e.message); }
     izrisiIzbire();
+    osveziVerzije();
     if (pogled) odpriIzbiro(pogled);
   }
 
@@ -570,7 +593,7 @@
   }
 
   function izberiProjekt(p) {
-    izbran = p;
+    izbran = p; opnVerzija = null;
     $("#kartIzvoz").hidden = !p;
     $("#kartPaket").hidden = true;
     $("#urejevalnik").hidden = !p; $("#kartFunkcije").hidden = !p; $("#kartZgod").hidden = !p; $("#kartOpn").hidden = !p; $("#kart3d").hidden = !p;
@@ -592,29 +615,108 @@
     $("#kart3d").hidden = !p.funkcije.includes("model3d");
     obvesti($("#m3dNapaka"), ""); $("#m3dStanje").textContent = ""; izrisi3d(null);
     $("#b3d").disabled = false; $("#m3dKvota").textContent = ""; $("#m3dNapake").hidden = true;
-    if (p.funkcije.includes("model3d") && NG.nacin !== "demo") {
-      NG.zadnjaObdelava(p.id, "zgradi").then((r) => { if (izbran && izbran.id === p.id) izrisi3d(r); }).catch(() => {});
-      osveziKvoto3d(p);
-    }
+    if (p.funkcije.includes("model3d") && NG.nacin !== "demo") osveziKvoto3d(p);
     $("#kartIzvoz").hidden = false; obvesti($("#izvozNapaka"), ""); $("#izvozStanje").textContent = "";
     $("#kartVrt").hidden = !p.funkcije.includes("sadovnjak");
     obvesti($("#vrtNapaka"), ""); $("#vrtStanje").textContent = ""; izrisiVrt(null);
     $("#bVrt").disabled = false; $("#vrtKvota").textContent = ""; $("#vrtNapake").hidden = true;
-    if (p.funkcije.includes("sadovnjak") && NG.nacin !== "demo") {
-      NG.zadnjaObdelava(p.id, "sadovnjak").then((r) => { if (izbran && izbran.id === p.id) izrisiVrt(r); }).catch(() => {});
-      osveziKvotoVrt(p);
-    }
+    if (p.funkcije.includes("sadovnjak") && NG.nacin !== "demo") osveziKvotoVrt(p);
     obvesti($("#opnNapaka"), ""); $("#opnStanje").textContent = "";
-    let opnSeja = null;
-    try { opnSeja = JSON.parse(sessionStorage.getItem("ng-opn-" + p.id) || "null"); } catch { opnSeja = null; }
-    izrisiOpn(opnSeja);
-    if (!opnSeja && p.funkcije.includes("opn") && NG.nacin !== "demo")
-      NG.zadnjaObdelava(p.id, "opn").then((r) => { if (r && izbran && izbran.id === p.id && !$("#opnRezultat").innerHTML) izrisiOpn(r); }).catch(() => {});
+    izrisiOpn(opnSeje(p));
+    osveziVerzije().then(() => { if (izbran === p) return naloziRezultate(p); });
     osnova = trenutno(); oznaciSpremembo();
     naloziZgodovino();
     if (NG.nacin !== "demo" && smeGen === null)
       NG.smemGenerirati().then((v) => { smeGen = v; oznaciZaklep(); }).catch(() => {});
     else oznaciZaklep();
+  }
+
+  // ------------------------------------------------ verzije obdelav (js/verzije.js)
+  const VERZIJ_NA_STRANI = 6;
+  let verzije = [], vseVerzije = false, tikVerzij = null, tecejoTu = 0;
+  const parcelaProjekta = (p) => (p.nastavitve || {}).parcela || {};
+  // pogoji OPN iz te seje, vendar le za parcelo, ki je zdaj vpisana v projekt
+  function opnSeje(p) {
+    let r = null;
+    try { r = JSON.parse(sessionStorage.getItem("ng-opn-" + p.id) || "null"); } catch { r = null; }
+    const par = parcelaProjekta(p);
+    if (r && NG.nacin !== "demo" && par.st && NGVerzije.kljuc(r.parcela || {}, verzije) !== NGVerzije.kljuc(par, verzije)) {
+      sessionStorage.removeItem("ng-opn-" + p.id); return null;
+    }
+    return r;
+  }
+  function izrisiVerzije() {
+    $("#kartVerzije").hidden = false;
+    $("#verzijeGlava").hidden = !verzije.length;
+    $("#verzije").innerHTML = NGVerzije.html(verzije, vseVerzije ? Infinity : VERZIJ_NA_STRANI) || '<li class="mut">Obdelav še ni. Ko zaženete prvo, se pokaže tukaj.</li>';
+    const b = $("#bVerzije");
+    b.hidden = verzije.length <= VERZIJ_NA_STRANI;
+    b.textContent = vseVerzije ? "Pokaži samo zadnje" : `Pokaži vse (${verzije.length})`;
+  }
+  async function osveziVerzije() {
+    clearTimeout(tikVerzij);
+    const kdo = uporabnik && uporabnik.id;
+    if (!kdo) return;
+    const prej = new Set(verzije.filter(NGVerzije.tece).map((o) => o.id));
+    try {
+      const v = await NG.seznamObdelav();
+      if (!uporabnik || uporabnik.id !== kdo) return;
+      verzije = v; obvesti($("#verzijeNapaka"), ""); izrisiVerzije();
+    } catch (e) {
+      $("#kartVerzije").hidden = false;
+      obvesti($("#verzijeNapaka"), "Seznama verzij ni bilo mogoče naložiti: " + e.message);
+      return;
+    }
+    // obdelava, ki je tekla brez te strani (npr. po osvežitvi), se je končala: pokaži jo tudi v karticah
+    if (izbran && !tecejoTu && verzije.some((o) => prej.has(o.id) && !NGVerzije.tece(o) && o.projekt_id === izbran.id)) {
+      naloziRezultate(izbran); osveziKvoto3d(izbran); osveziKvotoVrt(izbran);
+    }
+    clearTimeout(tikVerzij);
+    if (verzije.some(NGVerzije.tece)) tikVerzij = setTimeout(osveziVerzije, 15000);
+  }
+  // opravilo na strežniku: seznam se osveži ob vsaki spremembi stanja in na koncu
+  async function opravilo(projektId, vrsta, vhod, obNapredku) {
+    let zadnje = null;
+    tecejoTu++;
+    try {
+      return await NG.opravilo(projektId, vrsta, vhod, (s) => { if (s !== zadnje) { zadnje = s; osveziVerzije(); } if (obNapredku) obNapredku(s); });
+    } finally { tecejoTu--; osveziVerzije(); }
+  }
+  // kartice projekta pokažejo zadnje verzije za vpisano parcelo, nikoli rezultata druge parcele
+  async function naloziRezultate(p) {
+    if (NG.nacin === "demo") return;
+    const par = parcelaProjekta(p), v = {};
+    for (const k of ["opn", "zgradi", "sadovnjak"]) v[k] = NGVerzije.zadnja(verzije, p.id, k, par);
+    let n;
+    try { n = await NGVerzije.nalozi(v); } catch { return; }
+    if (!izbran || izbran.id !== p.id || tecejoTu) return;
+    const { r, casi } = n;
+    izrisi3d(r.zgradi); izrisiVrt(r.sadovnjak);
+    if (r.opn) { sessionStorage.setItem("ng-opn-" + p.id, JSON.stringify(r.opn)); if (!opnVerzija) izrisiOpn(r.opn); izrisiVodnik(); }
+    if (imaPaket(p) && (r.opn || r.zgradi || r.sadovnjak)) izrisiPaket(r, casi);
+    const druga = (k) => !v[k] && par.st && verzije.some((o) => o.projekt_id === p.id && o.vrsta === k && o.stanje === "koncano");
+    const ni = `<p class="mut small" style="margin-top:10px">Za parcelo ${esc(par.st)} te obdelave še ni. Verzije za druge parcele so na seznamu »Verzije obdelav«.</p>`;
+    if (druga("zgradi")) $("#m3dRezultat").innerHTML = ni;
+    if (druga("sadovnjak")) $("#vrtRezultat").innerHTML = ni;
+  }
+  let opnVerzija = null;  // verzija OPN, ki jo je uporabnik odprl s seznama
+  async function odpriOpn(id) {
+    const o = verzije.find((x) => x.id === id);
+    if (!o) return;
+    if (!izbran || izbran.id !== o.projekt_id) {
+      if (izbran && trenutno() !== osnova && !confirm("Imate neshranjene spremembe. Jih zavržem?")) return;
+      odpriIzbiro("gradnja", o.projekt_id);
+      if (!izbran || izbran.id !== o.projekt_id) return;
+    }
+    opnVerzija = id;
+    obvesti($("#opnNapaka"), "");
+    try {
+      const r = await NG.obdelava(id);
+      if (opnVerzija !== id) return;
+      izrisiOpn(r);
+      $("#opnStanje").textContent = `Odprta verzija z dne ${NGVerzije.kdaj(o.konec)}, parcela ${o.st}.`;
+    } catch (e) { obvesti($("#opnNapaka"), e.message); }
+    $("#kartOpn").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   // ------------------------------------------------ pogoji OPN
@@ -659,19 +761,13 @@
   // ------------------------------------------------ celoten paket (OPN → 3D model + gozdni vrt hkrati)
   const PAKET = ["opn", "model3d", "sadovnjak"];
   const imaPaket = (p) => !!p && PAKET.every((f) => (p.funkcije || []).includes(f));
-  async function pripraviPaket(p) {
+  function pripraviPaket(p) {
     $("#kartPaket").hidden = !imaPaket(p);
     obvesti($("#paketNapaka"), ""); $("#paketFaze").hidden = true; $("#paketRezultat").innerHTML = "";
     $("#paketNapake").hidden = true;
-    if (!imaPaket(p) || NG.nacin === "demo") return;
-    osveziNapake3d(p, $("#paketNapake"));
-    try {
-      const [o, z, v] = await Promise.all(["opn", "zgradi", "sadovnjak"].map((x) => NG.zadnjaObdelava(p.id, x).catch(() => null)));
-      if (izbran && izbran.id === p.id && (o || z || v)) izrisiPaket({ opn: o, zgradi: z, sadovnjak: v });
-    } catch { /* pregled ni nujen */ }
+    if (imaPaket(p) && NG.nacin !== "demo") osveziNapake3d(p, $("#paketNapake"));
   }
   function izrisiPaket(r, casi) {
-    if (!casi) { try { casi = (JSON.parse(localStorage.getItem("ng-paket-" + izbran.id) || "{}").casi) || {}; } catch { casi = {}; } }
     const m = r.zgradi && (r.zgradi._datoteke || []).find((d) => d.endsWith("/model.html"));
     const v = r.sadovnjak && (r.sadovnjak._datoteke || []).find((d) => d.endsWith("/plan.json"));
     const sv = r.sadovnjak && (r.sadovnjak._datoteke || []).find((d) => d.endsWith("/sadovnjak.html"));
@@ -703,14 +799,16 @@
       if (kvota) {
         const upor = await NG.porabljeneObdelave(p.id, k).catch(() => 0);
         if (upor >= kvota) {
-          const prej = await NG.zadnjaObdelava(p.id, k).catch(() => null);
+          // samo rezultat iste parcele: za drugo parcelo je potrebna nova izdelava
+          const zad = NGVerzije.zadnja(verzije, p.id, k, par);
+          const prej = zad ? await NG.obdelava(zad.id).catch(() => null) : null;
           if (prej) { rez[k] = prej; stanje[k] = ["✓", "kvota porabljena, uporabljen zadnji rezultat (brez novega stroška)"]; return; }
-          stanje[k] = ["✗", "kvota porabljena; za novo izdelavo pišite na novogradnja@fotra.net"]; return;
+          stanje[k] = ["✗", `kvota projekta je porabljena, za parcelo ${par.st} pa te obdelave še ni; za novo izdelavo pišite na novogradnja@fotra.net`]; return;
         }
       }
       t0[k] = Date.now(); stanje[k] = ["✱", k === "opn" ? "iščem namensko rabo in odlok …" : k === "zgradi" ? "teren, izkop, Claude piše 3D stran …" : "teren, Claude izbira rastline …"];
       try {
-        const r = await NG.opravilo(p.id, k, vhod, (s) => { if (s === "cakajoce") stanje[k] = ["✱", "v vrsti za obdelavo …"]; else if (stanje[k][1].startsWith("v vrsti")) stanje[k] = ["✱", "v teku …"]; });
+        const r = await opravilo(p.id, k, vhod, (s) => { if (s === "cakajoce") stanje[k] = ["✱", "v vrsti za obdelavo …"]; else if (stanje[k][1].startsWith("v vrsti")) stanje[k] = ["✱", "v teku …"]; });
         r._konec = new Date().toISOString(); rez[k] = r; casi[k] = (Date.now() - t0[k]) / 1000;
         stanje[k] = ["✓", `končano v ${Math.round(casi[k])} s`];
       } catch (e) { stanje[k] = ["✗", (e && e.message) || "napaka"]; }
@@ -729,7 +827,6 @@
       if (izbran !== p) return;
       if (rez.zgradi) izrisi3d(rez.zgradi);
       if (rez.sadovnjak) izrisiVrt(rez.sadovnjak);
-      localStorage.setItem("ng-paket-" + p.id, JSON.stringify({ cas: new Date().toISOString(), casi }));
       izrisiPaket(rez, casi);
       osveziNapake3d(p, $("#paketNapake"));
       if (Object.values(stanje).some(([z]) => z === "✗")) obvesti($("#paketNapaka"), "Del paketa ni uspel. Podrobnosti so ob fazi zgoraj; ostale faze so shranjene.");
@@ -751,7 +848,7 @@
     st("cakajoce");
     try {
       const vhod = { ko: String(par.ko || ""), st: String(par.st || ""), objekt: Object.fromEntries(Object.entries({ vrsta: obj.vrsta || "enodružinska hiša", dolzina: obj.dolzina, sirina: obj.sirina, etaze: obj.etaze, naklon: obj.naklon, streha: obj.streha, kritina: obj.kritina, sleme: obj.sleme }).filter(([, v]) => v !== undefined && v !== "")) };
-      const r = await NG.opravilo(izbran.id, "opn", vhod, st);
+      const r = await opravilo(izbran.id, "opn", vhod, st);
       sessionStorage.setItem("ng-opn-" + izbran.id, JSON.stringify(r)); izrisiVodnik();
       izrisiOpn(r);
       $("#opnStanje").textContent = `Preverjeno ${new Date().toLocaleString("sl-SI", { dateStyle: "short", timeStyle: "short" })}.`;
@@ -887,7 +984,7 @@
       let projekt = drugo;
       if (JSON.stringify(projekt).length > 8000) projekt = {};
       const vhod = { ko: String(par.ko), st: String(par.st), objekt, zelje: zelje.map((z) => String(z.besedilo).slice(0, 400)).slice(-40), projekt };
-      const r = await NG.opravilo(izbran.id, "zgradi", vhod, st);
+      const r = await opravilo(izbran.id, "zgradi", vhod, st);
       st("");
       r._konec = new Date().toISOString();
       izrisi3d(r);
@@ -944,7 +1041,7 @@
       let projekt = Object.fromEntries(Object.entries(n).filter(([k]) => !["zelje", "parcela", "objekt"].includes(k)));
       if (JSON.stringify(projekt).length > 6000) projekt = {};
       const vhod = { ko: String(par.ko), st: String(par.st), zelje: zelje.map((z) => String(z.besedilo).slice(0, 400)).slice(-40), projekt };
-      const r = await NG.opravilo(izbran.id, "sadovnjak", vhod, st);
+      const r = await opravilo(izbran.id, "sadovnjak", vhod, st);
       st("");
       r._konec = new Date().toISOString();
       izrisiVrt(r);
@@ -1022,6 +1119,8 @@
     if (e.target.closest("[data-imam-kodo]")) { $("#koda").focus(); $("#koda").scrollIntoView({ block: "center", behavior: "smooth" }); }
   });
   $("#bNazaj").addEventListener("click", naIzbiro);
+  $("#verzije").addEventListener("click", (e) => { const b = e.target.closest("[data-opn]"); if (b) odpriOpn(b.dataset.opn); });
+  $("#bVerzije").addEventListener("click", () => { vseVerzije = !vseVerzije; izrisiVerzije(); });
   $("#projekti").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) odpriIzbiro(pogled, b.dataset.id); });
   $("#urejevalnik").addEventListener("input", oznaciSpremembo);
   $("#urejevalnik").addEventListener("change", oznaciSpremembo);
