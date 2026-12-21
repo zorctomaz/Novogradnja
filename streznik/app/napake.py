@@ -58,7 +58,9 @@ def opis_napake(e: Exception) -> str:
     if isinstance(e, httpx.TimeoutException):
         return f"Vir »{_vir(_gostitelj(e))}« se ni odzval pravočasno ({ime}). {ZACASNO}"
     if isinstance(e, httpx.TransportError):
-        return f"Povezava do vira »{_vir(_gostitelj(e))}« ni uspela ({ime}). {ZACASNO}"
+        vzrok = str(e).strip()[:120]
+        return (f"Povezava do vira »{_vir(_gostitelj(e))}« ni uspela ({ime}{f': {vzrok}' if vzrok else ''}). "
+                f"{ZACASNO}")
     if isinstance(e, httpx.HTTPStatusError):
         status = e.response.status_code
         vir = _vir(_gostitelj(e))

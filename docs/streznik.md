@@ -26,6 +26,7 @@ fazah 1.2–1.4.
 | Pot | Opis |
 |---|---|
 | `GET /zdravje` | `{"stanje":"ok"}`; `ni_nastavljeno` + seznam manjkajočih nastavitev |
+| `GET /zdravje?viri=1` | dodatno `viri`: ali strežnik doseže PIS in GURS (stanje, čas ali napaka); za iskanje vzroka »ConnectError« |
 | `GET /vrste` | vrste opravil in JSON shema vhoda |
 | `POST /opravila` | novo opravilo (prijava obvezna) → `202` |
 | `GET /opravila/{id}` | stanje, rezultat, poti datotek, napaka |
