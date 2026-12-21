@@ -45,7 +45,11 @@ nav .btn{min-height:40px;padding:0 18px;font-size:15px}
 .mt{display:none;width:44px;height:44px;border-radius:12px;border:1px solid #4a5056;background:none;color:#fff;cursor:pointer;align-items:center;justify-content:center;flex:none}
 nav li.m{display:none}
 @media(max-width:760px){nav .in{gap:8px 10px;min-height:56px}.logo{font-size:16px;gap:8px}.logo svg{width:26px;height:26px}nav .btn{min-height:44px;padding:0 14px;font-size:14px}.mt{display:inline-flex}nav ul{display:none;order:5;flex-basis:100%;flex-direction:column;gap:0;padding:4px 0 8px;border-top:1px solid #3a3f44}nav.open ul{display:flex}nav ul a{display:flex;align-items:center;min-height:46px;font-size:16px}}
-@media(max-width:430px){nav .btn{display:none}nav li.m{display:block}nav li.m a{color:#ffb79c;font-weight:600}}
+nav .lk{color:#d9dcdf;text-decoration:none;font-weight:500;font-size:15px;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}nav .lk:hover{color:#fff}
+.naroci .cena{margin-left:.35em}
+@media(max-width:560px){.skrij-ozko{display:none!important}.naroci .cena{display:none}}
+@media(max-width:760px){#nav .logo{flex:1 1 0;min-width:0;line-height:1.1}}
+@media(max-width:430px){#nav .logo{font-size:14.5px}#nav .in{gap:8px}#nav .btn{padding:0 12px}}
 
 /* hero */
 .hero{background:var(--char);color:#fff;padding-top:clamp(24px,3vw,48px)}
@@ -298,6 +302,7 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
 </style>
 <link rel="stylesheet" href="css/desktop.css" media="(min-width: 901px)">
 <link rel="stylesheet" href="css/mobile.css" media="(max-width: 900px)">
+<script src="js/meni.js?v=20261221" defer></script>
 </head>
 <body>
 
@@ -314,9 +319,9 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
     <li><a href="#paket">Paket</a></li>
     <li><a href="#za-koga">Za koga</a></li>
     <li><a href="#vprasanja">Vprašanja</a></li>
-    <li class="m"><a href="#zacetek">Začnite tukaj</a></li>
-  </ul>
-  <a class="btn p" href="#zacetek">Začnite tukaj</a>
+      </ul>
+  <a class="lk prijava" href="moj.html" data-prijava>Prijava</a>
+  <a class="btn p naroci" href="narocilo.html?izdelek=paket">Naročite<span class="cena">· 29,99 €</span></a>
   <button type="button" class="mt" id="mt" aria-expanded="false" aria-controls="mnav" aria-label="Odpri meni"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
 </div></nav>
 
@@ -326,7 +331,7 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
     <h1>Gradnja, preverjena še pred prvim izkopom</h1>
     <p class="lead">Iz številke parcele pripravimo dejanski teren, pregled prostorskih omejitev in idejno zasnovo hiše ali zidanice, ki si jo ogledate v 3D, prostor za prostorom. Brez vprašalnikov in brez pisanja: želje in popravke preprosto poveste.</p>
     <div class="acts">
-      <a class="btn p" href="#zacetek">Kaj potrebujem za začetek</a>
+      <a class="btn p" href="narocilo.html?izdelek=paket">Naročite paket · 29,99 €</a>
       <a class="btn g" href="#postopek">Kako poteka</a>
     </div>
     <div class="kf">
@@ -554,13 +559,13 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
   <div>
     <h2 id="h-c">Začnite s številko parcele</h2>
     <p>Za prvi pregled ne potrebujete načrtov. Dovolj so podatki spodaj, iz njih pripravimo teren, omejitve in prvo skico.</p>
-    <p style="display:flex;flex-wrap:wrap;gap:12px;margin-top:22px"><a class="btn p" href="narocilo.html">Naročite za 29,99 €</a><a class="btn g" href="moj.html" style="color:#fff">Že imate kodo? Prijava</a></p>
+    <p style="display:flex;flex-wrap:wrap;gap:12px;margin-top:22px"><a class="btn p" href="narocilo.html?izdelek=paket">Naročite za 29,99 €</a><a class="btn g" href="moj.html" style="color:#fff" data-prijava>Prijava</a></p>
   </div>
   <ul class="chk" id="chk"></ul>
 </div></section>
 
 <footer class="band" style="padding-block:28px"><div class="in">
-  <div><b>Od parcele do ključa</b><br>Predstavitvena stran s primerom idejne zasnove.<br><a href="moj.html" style="color:#fff">Moj projekt (prijava)</a> · <a href="pogoji.html" style="color:#fff">Splošni pogoji</a></div>
+  <div><b>Od parcele do ključa</b><br>Predstavitvena stran s primerom idejne zasnove.<br><a href="moj.html" style="color:#fff">Prijava</a> · <a href="pogoji.html" style="color:#fff">Splošni pogoji</a></div>
   <div>Viri: LiDAR DMR 1 m (ARSO), zemljiški kataster in DTM (GURS), OPN Občine Trebnje (PIS).<br>Idejna zasnova ni projekt za gradbeno dovoljenje.</div>
 </div></footer>
 

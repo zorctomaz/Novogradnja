@@ -96,6 +96,12 @@
         if (!data || !data.id) throw new Napaka("Koda ni pravilna, je že porabljena ali je potekla.");
         return data;
       },
+      // odklene vsa plačana, še neporabljena naročila na e-mail prijavljenega uporabnika (brez vnosa kode)
+      async aktivirajNakupe() {
+        const { data, error } = await (await c()).rpc("aktiviraj_moje_nakupe");
+        if (error) return [];  // funkcija še ni nameščena ali e-mail ni potrjen: ostane vnos kode
+        return Array.isArray(data) ? data.filter((p) => p && p.id) : [];
+      },
       async projekti() {
         const { data, error } = await (await c()).from("projekti").select("*").order("ustvarjeno", { ascending: false });
         if (error) throw new Napaka(prevod(error));
@@ -253,6 +259,15 @@
           naziv: izd.naziv, nastavitve: {}, stanje: "prejeto", ustvarjeno: new Date().toISOString(), spremenjeno: new Date().toISOString() };
         k.porabil = st.uporabnik.id; st.projekti.push(p); shrani();
         return p;
+      },
+      async aktivirajNakupe() {
+        if (!st.uporabnik) return [];
+        const nova = [];
+        for (const n of st.narocila.filter((x) => x.email === st.uporabnik.email && x.stanje === "placano")) {
+          const k = st.kode.find((x) => x.narocilo === n.id && !x.porabil);
+          if (k) nova.push(await this.aktivirajKodo(k.koda));
+        }
+        return nova;
       },
       async projekti() { return st.uporabnik ? st.projekti.filter((p) => p.lastnik === st.uporabnik.id).slice().reverse() : []; },
       async shraniProjekt(pid, sprememba) {
