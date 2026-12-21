@@ -16,6 +16,7 @@ from functools import lru_cache
 import httpx
 from pydantic import BaseModel, Field
 
+from ..omrezje import odjemalec
 from ..nastavitve import Nastavitve
 from ..opn import branje, izvlecek, skladnost, viri
 from ..opn.branje import Pogoji
@@ -76,7 +77,7 @@ def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None, sh
     from . import Rezultat
 
     n = nastavitve or Nastavitve.iz_okolja()
-    with httpx.Client() as http:
+    with odjemalec() as http:
         shramba = shramba or _shramba(n, http)
         claude = claude if claude is not None else _claude(n)
         model = n.opn_model
