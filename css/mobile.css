@@ -136,7 +136,7 @@ details.mf .note{padding-bottom:0}
    2. krog (pregled telefona)
    ========================================================= */
 
-/* logotip: na najožjih zaslonih v dveh uravnoteženih vrsticah (Od parcele / do ključa) */
+/* logotip: kratek naslov ostane v eni vrstici */
 .logo{text-wrap:balance}
 @media (max-width:380px){nav:has(.lk) .logo{font-size:15px;line-height:1.05}}
 

@@ -3,14 +3,14 @@
 //      SMTP_UPORABNIK=projekt@fotra.net, SMTP_GESLO=geslo za aplikacijo)
 //   2. Resend (RESEND_API_KEY)
 //   3. Mailpit (MAILPIT_URL), samo lokalni razvoj: sporočila nikamor ne odidejo.
-// Pošiljatelj: POSILJATELJ, npr. »Od parcele do ključa <projekt@fotra.net>«.
+// Pošiljatelj: POSILJATELJ, npr. »Zgradimo <projekt@fotra.net>«.
 import { env } from "./okolje.ts";
 import { posljiSmtp } from "./smtp.ts";
 
 export interface Sporocilo { za: string; zadeva: string; html: string; besedilo: string }
 
 export async function poslji(s: Sporocilo): Promise<void> {
-  const posiljatelj = env("POSILJATELJ", "Od parcele do ključa <projekt@fotra.net>");
+  const posiljatelj = env("POSILJATELJ", "Zgradimo <projekt@fotra.net>");
   const smtp = env("SMTP_HOST");
   if (smtp) {
     const m = posiljatelj.match(/^(.*?)\s*<(.+)>$/);
@@ -68,12 +68,12 @@ export function sporociloKoda(o: { za: string; koda: string; izdelek: string; zn
     "",
     "Koda velja eno leto in jo lahko uporabite enkrat.",
     "",
-    "Od parcele do ključa · novogradnja.fotra.net",
+    "Zgradimo · novogradnja.fotra.net",
   ].join("\n");
   const html = `<!doctype html><html lang="sl"><body style="margin:0;background:#f3f1ed;font:16px/1.55 Arial,sans-serif;color:#17191c">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" style="max-width:560px;background:#fff;border-radius:14px" cellpadding="0" cellspacing="0">
-<tr><td style="background:#1d2124;color:#fff;padding:18px 26px;border-radius:14px 14px 0 0;font-weight:bold;font-size:18px">Od parcele do ključa</td></tr>
+<tr><td style="background:#1d2124;color:#fff;padding:18px 26px;border-radius:14px 14px 0 0;font-weight:bold;font-size:18px">Zgradimo</td></tr>
 <tr><td style="padding:26px">
 <p style="margin:0 0 12px">Hvala za naročilo.</p>
 <p style="margin:0 0 18px">Naročili ste: <b>${esc(izdelek)}</b> (${esc(znesek)}).<br><span style="color:#555b61;font-size:13px">DDV ni obračunan na podlagi 1. odstavka 94. člena ZDDV-1.</span></p>

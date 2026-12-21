@@ -132,7 +132,6 @@ footer a{color:#d7dadd}
 
 @media(max-width:560px){
   body{font-size:15.5px}
-  .logo span{display:none}
   .izdelek{grid-template-columns:auto 1fr;padding:14px}
   .izdelek .c{grid-column:2;font-size:18px}
   .izdelek .o{grid-column:1/3}

@@ -290,11 +290,11 @@
       // Ista predloga velja za nove (confirmation) in obstoječe uporabnike (magic_link).
       "template": {
         "magic_link": {
-          "subject": "Koda za prijavo: Od parcele do ključa",
+          "subject": "Koda za prijavo: Zgradimo",
           "content_path": "./supabase/templates/prijava.html"
         },
         "confirmation": {
-          "subject": "Koda za prijavo: Od parcele do ključa",
+          "subject": "Koda za prijavo: Zgradimo",
           "content_path": "./supabase/templates/prijava.html"
         }
       },

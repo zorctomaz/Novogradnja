@@ -56,7 +56,7 @@ jobs:
       - name: Predloge e-mailov za prijavo
         run: |
           T=supabase/templates/prijava.html
-          Z="Koda za prijavo: Od parcele do ključa"
+          Z="Koda za prijavo: Zgradimo"
           jq -n --rawfile t "$T" --arg z "$Z" '{
             mailer_subjects_magic_link: $z, mailer_templates_magic_link_content: $t,
             mailer_subjects_confirmation: $z, mailer_templates_confirmation_content: $t }' > /tmp/predloge.json
