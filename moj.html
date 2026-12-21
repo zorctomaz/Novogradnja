@@ -282,6 +282,19 @@
   const NG = window.NG;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const obvesti = (el, besedilo, vrsta = "err") => { el.className = "obv " + vrsta; el.textContent = besedilo; el.hidden = !besedilo; };
+  // generiranje (obdelave s Claude API) je zaenkrat le za račune s seznama v bazi; strežnik to preveri sam,
+  // tu le vnaprej pokažemo sporočilo. null = še ne vemo, true/false = odgovor baze
+  const NI_GEN = "Generiranje je trenutno omogočeno le testnemu računu.";
+  let smeGen = null;
+  const genZaklenjeno = (el) => { if (smeGen !== false) return false; obvesti(el, NI_GEN, "info"); return true; };
+  function oznaciZaklep() {
+    ["#kartPaket", "#kartOpn", "#kart3d", "#kartVrt"].forEach((k) => {
+      const kart = $(k);
+      let el = kart.querySelector("[data-zaklep]");
+      if (!el) { el = document.createElement("p"); el.dataset.zaklep = ""; el.style.marginTop = "10px"; kart.querySelector(".glava").after(el); }
+      obvesti(el, smeGen === false ? NI_GEN : "", "info");
+    });
+  }
   if (NG.nacin === "demo") $("#demoZnak").hidden = false;
 
   // ------------------------------------------------ koda iz povezave v e-mailu
@@ -409,6 +422,7 @@
   async function prikazi() {
     $("#nalagam").hidden = true;
     nabiralnik();
+    smeGen = null;  // drug račun: dovoljenje za generiranje preverimo znova
     if (!uporabnik) {
       $("#app").hidden = true; $("#prijava").hidden = false;
       const k = cakajocaKoda();
@@ -597,6 +611,9 @@
       NG.zadnjaObdelava(p.id, "opn").then((r) => { if (r && izbran && izbran.id === p.id && !$("#opnRezultat").innerHTML) izrisiOpn(r); }).catch(() => {});
     osnova = trenutno(); oznaciSpremembo();
     naloziZgodovino();
+    if (NG.nacin !== "demo" && smeGen === null)
+      NG.smemGenerirati().then((v) => { smeGen = v; oznaciZaklep(); }).catch(() => {});
+    else oznaciZaklep();
   }
 
   // ------------------------------------------------ pogoji OPN
@@ -663,6 +680,7 @@
   async function celotenPaket() {
     const p = izbran, n = preberiObrazec(), par = n.parcela || {};
     obvesti($("#paketNapaka"), "");
+    if (genZaklenjeno($("#paketNapaka"))) return;
     if (trenutno() !== osnova) { obvesti($("#paketNapaka"), "Najprej shranite spremembe, da paket uporabi zadnje podatke."); return; }
     if (NG.nacin !== "demo" && (!par.ko || !par.st)) { obvesti($("#paketNapaka"), "Najprej vpišite in shranite katastrsko občino in številko parcele."); return; }
     const b = $("#bPaket"); b.disabled = true; $("#b3d").disabled = true; $("#bVrt").disabled = true; $("#bOpn").disabled = true;
@@ -722,6 +740,7 @@
     const n = izbran.nastavitve || {};
     const par = n.parcela || {}, obj = n.objekt || {};
     obvesti($("#opnNapaka"), "");
+    if (genZaklenjeno($("#opnNapaka"))) return;
     if (NG.nacin !== "demo" && (!par.ko || !par.st)) { obvesti($("#opnNapaka"), "Najprej vpišite in shranite katastrsko občino in številko parcele."); return; }
     const b = $("#bOpn"); b.disabled = true;
     const st = (s) => { $("#opnStanje").textContent = { cakajoce: "V vrsti za obdelavo …", v_teku: "Iščem namensko rabo, odlok in pogoje … (do ene minute)" }[s] || ""; };
@@ -845,6 +864,7 @@
     const n = preberiObrazec();
     const par = n.parcela || {}, obj = n.objekt || {};
     obvesti($("#m3dNapaka"), "");
+    if (genZaklenjeno($("#m3dNapaka"))) return;
     if (NG.nacin === "demo") { obvesti($("#m3dNapaka"), "V predstavitvenem načinu modela ne gradimo. Primer si oglejte na model.html.", "ok"); return; }
     if (!par.ko || !par.st) { obvesti($("#m3dNapaka"), "Najprej vpišite in shranite katastrsko občino in številko parcele."); return; }
     const b = $("#b3d"); b.disabled = true;
@@ -903,6 +923,7 @@
     const n = preberiObrazec();
     const par = n.parcela || {};
     obvesti($("#vrtNapaka"), "");
+    if (genZaklenjeno($("#vrtNapaka"))) return;
     if (NG.nacin === "demo") { obvesti($("#vrtNapaka"), "V predstavitvenem načinu vrta ne zasnujemo. Primer si oglejte na sadovnjak.html.", "ok"); return; }
     if (!par.ko || !par.st) { obvesti($("#vrtNapaka"), "Najprej vpišite in shranite katastrsko občino in številko parcele."); return; }
     const b = $("#bVrt"); b.disabled = true;

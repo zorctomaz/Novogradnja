@@ -38,6 +38,9 @@ class NovoOpravilo(BaseModel):
     vhod: dict[str, Any] = Field(default_factory=dict)
 
 
+NI_DOVOLJENO = "Generiranje je trenutno omogočeno le testnemu računu."
+
+
 def ustvari_aplikacijo(n: Nastavitve | None = None, http: httpx.AsyncClient | None = None) -> FastAPI:
     n = n or Nastavitve.iz_okolja()
 
@@ -115,6 +118,9 @@ def ustvari_aplikacijo(n: Nastavitve | None = None, http: httpx.AsyncClient | No
             raise HTTPException(422, {"napaka": "Neveljavni podatki.", "podrobnosti": e.errors(include_url=False)})
         if len(str(vhod)) > 20_000:
             raise HTTPException(413, {"napaka": "Preveč podatkov."})
+
+        if not await baza.sme_generirati(u.zeton):
+            raise HTTPException(403, {"napaka": NI_DOVOLJENO, "koda": "ni_dovoljeno"})
 
         p = await baza.projekt_uporabnika(z.projekt_id, u.zeton)
         if p is None or p.get("lastnik") != u.id:

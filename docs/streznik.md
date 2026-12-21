@@ -121,6 +121,13 @@ Gumb »Zgradi 3D model« v `moj.html` (funkcija `model3d`) požene opravilo `zgr
 4. `model.html` in `teren.json` gresta v vedro `rezultati/<projekt>/<obdelava>/`. »Odpri 3D model« odpre
    `ogled.html?pot=…`, ki datoteko prenese s prijavo lastnika in jo pokaže v izoliranem okvirju (`sandbox`).
 
+Generiranje le za dovoljene račune: `POST /opravila` sprejme opravilo samo, če prijavljeni račun vrne `true` iz
+funkcije `public.smem_generirati()` (e-mail iz žetona Supabase, seznam v tabeli `public.dovoljeni_generatorji`, ki je
+prek API-ja nihče ne bere). Sicer vrne 403 `ni_dovoljeno` (»Generiranje je trenutno omogočeno le testnemu računu.«),
+`moj.html` isto sporočilo pokaže že vnaprej. Če preverba ne uspe, je generiranje zaprto. E-maili niso v repozitoriju.
+Račun dodaš v Supabase → SQL Editor: `insert into public.dovoljeni_generatorji (email, opomba) values ('ime@primer.si', 'opomba');`,
+vsem odpreš z `values ('*', 'vsi')`, odstraniš z `delete from public.dovoljeni_generatorji where email = '…';`.
+
 Omejitev: projekt ima `projekti.izgradnje_3d` dovoljenih izgradenj (privzeto 1). Obdelave, ki so končale z napako,
 se ne štejejo. Naslednjo izgradnjo odobriš v Supabase → Table Editor → projekti: stolpec `izgradnje_3d` povečaj za 1.
 Ko se `model.html` bistveno spremeni, osveži vzorec: `python3 streznik/orodja/primer_zgradi.py`.

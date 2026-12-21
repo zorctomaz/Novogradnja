@@ -67,6 +67,8 @@ class LazniSupabase:
         self.projekti: list[dict] = []
         self.obdelave: list[dict] = []
         self.datoteke: dict[str, bytes] = {}
+        # public.dovoljeni_generatorji; »*« = vsi (privzeto za ostale teste)
+        self.dovoljeni: set[str] | None = {"*"}
         javni = jwt.algorithms.ECAlgorithm.to_jwk(zasebni_kljuc.public_key(), as_dict=True)
         self.jwks = {"keys": [javni | {"kid": KID, "alg": "ES256", "use": "sig"}]}
 
@@ -83,6 +85,12 @@ class LazniSupabase:
         tabela = u.path.rsplit("/", 1)[-1]
         q = parse_qs(u.query)
         kdo = self._uporabnik(req)
+        if u.path.endswith("rpc/smem_generirati"):
+            assert kdo != "service", "preverja se z žetonom uporabnika"
+            if self.dovoljeni is None:
+                return httpx.Response(404, json={"message": "function not found"})
+            email = jwt.decode(req.headers["authorization"][7:], options={"verify_signature": False}).get("email", "")
+            return httpx.Response(200, json="*" in self.dovoljeni or email.lower() in self.dovoljeni)
         if u.path.endswith("rpc/prevzemi_obdelavo"):
             assert kdo == "service"
             for o in self.obdelave:

@@ -57,6 +57,14 @@ class SupabaseBaza:
                              zeton=zeton)
         return v[0] if v else None
 
+    async def sme_generirati(self, zeton: str) -> bool:
+        """Ali je uporabnik na seznamu dovoljenih računov (public.dovoljeni_generatorji)?
+        Napaka ali manjkajoča funkcija pomeni »ne« (zaprto, ker obdelave stanejo)."""
+        try:
+            return await self._rest("POST", "rpc/smem_generirati", zeton=zeton, telo={}) is True
+        except (NapakaBaze, httpx.HTTPError):
+            return False
+
     # ------------------------------------------------------------ obdelave
     async def stevilo_obdelav(self, projekt_id: str) -> tuple[int, int, dict[str, int]]:
         """(aktivne, ustvarjene v zadnji uri, ustvarjene v zadnjih 24 urah po vrstah) za projekt."""

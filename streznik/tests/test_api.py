@@ -158,3 +158,22 @@ def test_izgradnja_3d_le_ena_dokler_ni_odobrena(odjemalec, supabase, zeton, monk
     supabase.projekti[0]["izgradnje_3d"] = 2
     assert odjemalec.post("/opravila", headers=glava, json=telo).status_code == 202
     assert odjemalec.post("/opravila", headers=glava, json=telo).status_code == 403
+
+
+def test_generiranje_le_dovoljenim_racunom(odjemalec, supabase, zeton):
+    projekt(supabase)
+    supabase.dovoljeni = {"testni@primer.si"}
+    telo = {"projekt_id": P1, "vrsta": "preizkus", "vhod": {"tocke": TOCKE}}
+    r = odjemalec.post("/opravila", headers={"Authorization": f"Bearer {zeton('u-1')}"}, json=telo)
+    assert r.status_code == 403 and r.json()["koda"] == "ni_dovoljeno"
+    assert "testnemu računu" in r.json()["napaka"] and supabase.obdelave == []
+    z = zeton("u-1", email="Testni@primer.si")
+    assert odjemalec.post("/opravila", headers={"Authorization": f"Bearer {z}"}, json=telo).status_code == 202
+
+
+def test_generiranje_zaprto_ce_preverba_ne_uspe(odjemalec, supabase, zeton):
+    projekt(supabase)
+    supabase.dovoljeni = None  # funkcija v bazi še ni nameščena -> 404
+    r = odjemalec.post("/opravila", headers={"Authorization": f"Bearer {zeton('u-1')}"},
+                       json={"projekt_id": P1, "vrsta": "preizkus", "vhod": {"tocke": TOCKE}})
+    assert r.status_code == 403

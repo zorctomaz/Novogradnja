@@ -136,6 +136,11 @@
         }
         throw new Napaka("Obdelava traja predolgo. Poskusite znova kasneje.");
       },
+      // ali sme ta račun sprožiti generiranje (seznam public.dovoljeni_generatorji); ob napaki »ne«
+      async smemGenerirati() {
+        const { data, error } = await (await c()).rpc("smem_generirati");
+        return !error && data === true;
+      },
       // zadnja uspešna obdelava izbrane vrste za projekt (RLS: samo lastnik)
       async zadnjaObdelava(projektId, vrsta) {
         const { data, error } = await (await c()).from("obdelave").select("id,rezultat,datoteke,konec")
@@ -290,6 +295,7 @@
         await new Promise((ok) => setTimeout(ok, 1200));
         return window.NG_PRIMER_OPN;
       },
+      async smemGenerirati() { return true; },
       async zadnjaObdelava() { return null; },
       async porabljeneObdelave() { return 0; },
       async datotekaRezultata() { throw new Napaka("V predstavitvenem načinu ni shranjenih rezultatov."); },
