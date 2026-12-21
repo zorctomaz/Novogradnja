@@ -31,7 +31,7 @@ class LazniClaude:
 
 def test_vrsta_je_registrirana():
     v = VRSTE["sadovnjak"]
-    assert v.funkcija == "sadovnjak" and v.dovoljenje == "zasnove_vrta"
+    assert v.funkcija == "sadovnjak"
 
 
 def test_razporeditev_po_pravilih():

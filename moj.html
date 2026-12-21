@@ -221,7 +221,6 @@
         </div>
         <button class="btn p" type="button" id="b3d">Zgradi 3D model</button>
       </div>
-      <p id="m3dKvota" class="mut small" style="margin-top:10px"></p>
       <p id="m3dStanje" class="mut small" role="status" style="margin-top:6px"></p>
       <p id="m3dNapake" class="small" style="margin-top:6px;color:#b42318" hidden></p>
       <div id="m3dNapaka" class="obv err" role="alert" hidden></div>
@@ -238,7 +237,6 @@
         </div>
         <button class="btn p" type="button" id="bVrt">Zasnuj gozdni vrt</button>
       </div>
-      <p id="vrtKvota" class="mut small" style="margin-top:10px"></p>
       <p id="vrtStanje" class="mut small" role="status" style="margin-top:6px"></p>
       <p id="vrtNapake" class="small" style="margin-top:6px;color:#b42318" hidden></p>
       <div id="vrtNapaka" class="obv err" role="alert" hidden></div>
@@ -614,13 +612,13 @@
     pripraviPaket(p);
     $("#kart3d").hidden = !p.funkcije.includes("model3d");
     obvesti($("#m3dNapaka"), ""); $("#m3dStanje").textContent = ""; izrisi3d(null);
-    $("#b3d").disabled = false; $("#m3dKvota").textContent = ""; $("#m3dNapake").hidden = true;
-    if (p.funkcije.includes("model3d") && NG.nacin !== "demo") osveziKvoto3d(p);
+    $("#b3d").disabled = false; $("#m3dNapake").hidden = true;
+    if (p.funkcije.includes("model3d") && NG.nacin !== "demo") osveziNapake3d(p);
     $("#kartIzvoz").hidden = false; obvesti($("#izvozNapaka"), ""); $("#izvozStanje").textContent = "";
     $("#kartVrt").hidden = !p.funkcije.includes("sadovnjak");
     obvesti($("#vrtNapaka"), ""); $("#vrtStanje").textContent = ""; izrisiVrt(null);
-    $("#bVrt").disabled = false; $("#vrtKvota").textContent = ""; $("#vrtNapake").hidden = true;
-    if (p.funkcije.includes("sadovnjak") && NG.nacin !== "demo") osveziKvotoVrt(p);
+    $("#bVrt").disabled = false; $("#vrtNapake").hidden = true;
+    if (p.funkcije.includes("sadovnjak") && NG.nacin !== "demo") osveziNapake3d(p, $("#vrtNapake"));
     obvesti($("#opnNapaka"), ""); $("#opnStanje").textContent = "";
     izrisiOpn(opnSeje(p));
     osveziVerzije().then(() => { if (izbran === p) return naloziRezultate(p); });
@@ -669,7 +667,7 @@
     }
     // obdelava, ki je tekla brez te strani (npr. po osvežitvi), se je končala: pokaži jo tudi v karticah
     if (izbran && !tecejoTu && verzije.some((o) => prej.has(o.id) && !NGVerzije.tece(o) && o.projekt_id === izbran.id)) {
-      naloziRezultate(izbran); osveziKvoto3d(izbran); osveziKvotoVrt(izbran);
+      naloziRezultate(izbran); osveziNapake3d(izbran); osveziNapake3d(izbran, $("#vrtNapake"));
     }
     clearTimeout(tikVerzij);
     if (verzije.some(NGVerzije.tece)) tikVerzij = setTimeout(osveziVerzije, 15000);
@@ -794,18 +792,8 @@
     $("#paketFaze").hidden = false; izpis();
     const tik = setInterval(izpis, 1000);
     const rez = { opn: null, zgradi: null, sadovnjak: null };
-    // ena faza: zažene opravilo, ali (če je kvota porabljena) uporabi zadnji rezultat brez novega stroška
-    const faza = async (k, vhod, kvota) => {
-      if (kvota) {
-        const upor = await NG.porabljeneObdelave(p.id, k).catch(() => 0);
-        if (upor >= kvota) {
-          // samo rezultat iste parcele: za drugo parcelo je potrebna nova izdelava
-          const zad = NGVerzije.zadnja(verzije, p.id, k, par);
-          const prej = zad ? await NG.obdelava(zad.id).catch(() => null) : null;
-          if (prej) { rez[k] = prej; stanje[k] = ["✓", "kvota porabljena, uporabljen zadnji rezultat (brez novega stroška)"]; return; }
-          stanje[k] = ["✗", `kvota projekta je porabljena, za parcelo ${par.st} pa te obdelave še ni; za novo izdelavo pišite na novogradnja@fotra.net`]; return;
-        }
-      }
+    // ena faza: zažene opravilo in shrani rezultat
+    const faza = async (k, vhod) => {
       t0[k] = Date.now(); stanje[k] = ["✱", k === "opn" ? "iščem namensko rabo in odlok …" : k === "zgradi" ? "teren, izkop, Claude piše 3D stran …" : "teren, Claude izbira rastline …"];
       try {
         const r = await opravilo(p.id, k, vhod, (s) => { if (s === "cakajoce") stanje[k] = ["✱", "v vrsti za obdelavo …"]; else if (stanje[k][1].startsWith("v vrsti")) stanje[k] = ["✱", "v teku …"]; });
@@ -821,7 +809,7 @@
       } else {
         await faza("opn", { ko: String(par.ko), st: String(par.st), objekt: vhodObjekt(n.objekt || {}) });
         // pogoji OPN so zdaj v predpomnilniku strežnika, zato jih izdelava 3D ne bere še enkrat
-        await Promise.all([faza("zgradi", vhod3d(n), p.izgradnje_3d ?? 1), faza("sadovnjak", vhodVrt(n), p.zasnove_vrta ?? 1)]);
+        await Promise.all([faza("zgradi", vhod3d(n)), faza("sadovnjak", vhodVrt(n))]);
       }
       if (rez.opn) { sessionStorage.setItem("ng-opn-" + p.id, JSON.stringify(rez.opn)); if (izbran === p) { izrisiOpn(rez.opn); izrisiVodnik(); } }
       if (izbran !== p) return;
@@ -832,8 +820,8 @@
       if (Object.values(stanje).some(([z]) => z === "✗")) obvesti($("#paketNapaka"), "Del paketa ni uspel. Podrobnosti so ob fazi zgoraj; ostale faze so shranjene.");
     } finally {
       clearInterval(tik); izpis();
-      b.disabled = false; $("#bOpn").disabled = false;
-      if (izbran === p && NG.nacin !== "demo") { osveziKvoto3d(p); osveziKvotoVrt(p); } else { $("#b3d").disabled = false; $("#bVrt").disabled = false; }
+      b.disabled = false; $("#bOpn").disabled = false; $("#b3d").disabled = false; $("#bVrt").disabled = false;
+      if (izbran === p && NG.nacin !== "demo") { osveziNapake3d(p); osveziNapake3d(p, $("#vrtNapake")); }
     }
   }
 
@@ -935,20 +923,7 @@
       <p class="mut small">Strošek izdelave: <b>${usd(s.skupaj_usd)}</b> (Claude ${usd(s.izdelava_usd)}${s.opn_usd ? ", OPN " + usd(s.opn_usd) : ""}) · ${(s.vhod || 0).toLocaleString("sl-SI")} vhodnih in ${(s.izhod || 0).toLocaleString("sl-SI")} izhodnih žetonov · ${Math.round(s.cas_s || 0)} s · ${esc(s.model || "")}</p>`;
     povezavaSkupaj();
   }
-  // projekt ima izgradnje_3d dovoljenih izgradenj (privzeto 1); naslednjo odobri skrbnik
-  async function osveziKvoto3d(p) {
-    try {
-      const upor = await NG.porabljeneObdelave(p.id, "zgradi");
-      if (!izbran || izbran.id !== p.id) return;
-      const dovol = p.izgradnje_3d ?? 1, ostane = Math.max(0, dovol - upor);
-      $("#b3d").disabled = ostane === 0;
-      $("#m3dKvota").textContent = ostane
-        ? `Na voljo: ${ostane} ${ostane === 1 ? "izgradnja" : "izgradnje"} 3D modela.`
-        : "Izgradnja 3D modela za ta projekt je porabljena. Za novo nam pišite na novogradnja@fotra.net in jo bomo odobrili.";
-    } catch { /* kvoto preveri tudi strežnik */ }
-    osveziNapake3d(p);
-  }
-  // vrstica z zadnjimi napakami obdelave (napake se ne štejejo v porabljene izgradnje)
+  // vrstica z zadnjimi napakami obdelave
   async function osveziNapake3d(p, el = $("#m3dNapake")) {
     try {
       const v = await NG.napakeObdelav(p.id);
@@ -989,9 +964,8 @@
       r._konec = new Date().toISOString();
       izrisi3d(r);
       $("#m3dStanje").textContent = "3D model je pripravljen.";
-      osveziKvoto3d(izbran);
     } catch (e) { st(""); obvesti($("#m3dNapaka"), e.message); }
-    finally { b.disabled = false; osveziKvoto3d(izbran); }
+    finally { b.disabled = false; osveziNapake3d(izbran); }
   }
 
   // ------------------------------------------------ gozdni vrt (vrsta »sadovnjak«)
@@ -1007,18 +981,6 @@
       <p class="mut small" style="margin-top:8px">${kdaj ? "Zasnovano " + esc(kdaj) + " · " : ""}${c.canopy || 0} visokih, ${c.low || 0} nizkih dreves, ${c.shrub || 0} grmovnic, ${c.hedge || 0} v živi meji, ${c.herb || 0} gredic začimb, ${c.jarki || 0} jarkov</p>
       <p class="mut small">Strošek zasnove: <b>${usd(s.skupaj_usd)}</b> · ${(s.vhod || 0).toLocaleString("sl-SI")} vhodnih in ${(s.izhod || 0).toLocaleString("sl-SI")} izhodnih žetonov · ${Math.round(s.cas_s || 0)} s · ${esc(s.model || "")}</p>`;
     povezavaSkupaj();
-  }
-  async function osveziKvotoVrt(p) {
-    try {
-      const upor = await NG.porabljeneObdelave(p.id, "sadovnjak");
-      if (!izbran || izbran.id !== p.id) return;
-      const dovol = p.zasnove_vrta ?? 1, ostane = Math.max(0, dovol - upor);
-      $("#bVrt").disabled = ostane === 0;
-      $("#vrtKvota").textContent = ostane
-        ? `Na voljo: ${ostane} ${ostane === 1 ? "zasnova" : "zasnove"} gozdnega vrta.`
-        : "Zasnova gozdnega vrta za ta projekt je porabljena. Za novo nam pišite na novogradnja@fotra.net in jo bomo odobrili.";
-    } catch { /* kvoto preveri tudi strežnik */ }
-    osveziNapake3d(p, $("#vrtNapake"));
   }
   async function zasnujVrt() {
     const n = preberiObrazec();
@@ -1047,7 +1009,7 @@
       izrisiVrt(r);
       $("#vrtStanje").textContent = "Gozdni vrt je zasnovan.";
     } catch (e) { st(""); obvesti($("#vrtNapaka"), e.message); }
-    finally { b.disabled = false; osveziKvotoVrt(izbran); }
+    finally { b.disabled = false; osveziNapake3d(izbran, $("#vrtNapake")); }
   }
 
   async function naloziZgodovino() {

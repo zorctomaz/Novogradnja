@@ -129,6 +129,7 @@ prek API-ja nihče ne bere). Sicer vrne 403 `ni_dovoljeno` (»Generiranje je tre
 Račun dodaš v Supabase → SQL Editor: `insert into public.dovoljeni_generatorji (email, opomba) values ('ime@primer.si', 'opomba');`,
 vsem odpreš z `values ('*', 'vsi')`, odstraniš z `delete from public.dovoljeni_generatorji where email = '…';`.
 
-Omejitev: projekt ima `projekti.izgradnje_3d` dovoljenih izgradenj (privzeto 1). Obdelave, ki so končale z napako,
-se ne štejejo. Naslednjo izgradnjo odobriš v Supabase → Table Editor → projekti: stolpec `izgradnje_3d` povečaj za 1.
+Števila izgradenj na projekt ni več: stolpca `projekti.izgradnje_3d` in `projekti.zasnove_vrta` ostaneta v bazi, a se
+ne uporabljata. Če generiranje odpreš drugim računom, najprej razmisli o novi omejitvi, ker vsaka obdelava stane.
+Ostane varovalo pred preveč hkratnimi obdelavami in obdelavami na uro (`streznik/app/nastavitve.py`).
 Ko se `model.html` bistveno spremeni, osveži vzorec: `python3 streznik/orodja/primer_zgradi.py`.

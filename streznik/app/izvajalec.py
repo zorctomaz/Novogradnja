@@ -79,7 +79,7 @@ class Izvajalec:
             await self._napaka(oid, f"Neveljavni podatki: {e}")
         except asyncio.TimeoutError:
             await self._napaka(oid, f"Obdelava je trajala predolgo (več kot {round(omejitev / 60)} min). "
-                                    "Poskusite znova; neuspela obdelava se ne šteje v kvoto.")
+                                    "Poskusite znova.")
         except Exception as e:  # noqa: BLE001 — opravilo mora vedno dobiti končno stanje
             log.exception("opravilo %s ni uspelo", oid)
             await self._napaka(oid, opis_napake(e))

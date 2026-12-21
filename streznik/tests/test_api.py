@@ -140,24 +140,21 @@ def test_glave_skrivnega_kljuca(nastavitve):
     assert SupabaseBaza(star, None)._glave(None)["Authorization"] == "Bearer eyJ.legacy.jwt"
 
 
-def test_izgradnja_3d_le_ena_dokler_ni_odobrena(odjemalec, supabase, zeton, monkeypatch):
+def test_izgradnje_nimajo_kvote(odjemalec, supabase, zeton, monkeypatch):
+    # stara stolpca izgradnje_3d in zasnove_vrta ne omejujeta več; varuje seznam dovoljenih računov
+    from dataclasses import replace
     from app import vrste
-    monkeypatch.setitem(vrste.VRSTE, "drago", vrste.Vrsta(vrste.preizkus.Vhod, vrste.preizkus.obdelaj, None,
-                                                         dovoljenje="izgradnje_3d"))
-    projekt(supabase)
-    glava = {"Authorization": f"Bearer {zeton('u-1')}"}
-    telo = {"projekt_id": P1, "vrsta": "drago", "vhod": {"tocke": TOCKE}}
-    assert odjemalec.post("/opravila", headers=glava, json=telo).status_code == 202
-    r = odjemalec.post("/opravila", headers=glava, json=telo)
-    assert r.status_code == 403 and r.json()["koda"] == "porabljeno"
-    # neuspela obdelava se ne šteje
-    for o in supabase.obdelave:
-        o["stanje"] = "napaka"
-    assert odjemalec.post("/opravila", headers=glava, json=telo).status_code == 202
-    # skrbnik odobri še eno
-    supabase.projekti[0]["izgradnje_3d"] = 2
-    assert odjemalec.post("/opravila", headers=glava, json=telo).status_code == 202
-    assert odjemalec.post("/opravila", headers=glava, json=telo).status_code == 403
+    for k in ("zgradi", "sadovnjak"):
+        monkeypatch.setitem(vrste.VRSTE, k, replace(vrste.VRSTE[k], vhod=vrste.preizkus.Vhod,
+                                                    obdelaj=vrste.preizkus.obdelaj))
+    projekt(supabase, funkcije=("model3d", "sadovnjak"))
+    supabase.projekti[0] |= {"izgradnje_3d": 0, "zasnove_vrta": 0}
+    z = zeton("u-1")
+    for k in ("zgradi", "zgradi", "sadovnjak", "sadovnjak"):
+        r = odjemalec.post("/opravila", headers={"Authorization": f"Bearer {z}"},
+                           json={"projekt_id": P1, "vrsta": k, "vhod": {"tocke": TOCKE}})
+        assert r.status_code == 202
+        pocakaj(odjemalec, r.json()["id"], z)
 
 
 def test_generiranje_le_dovoljenim_racunom(odjemalec, supabase, zeton):
