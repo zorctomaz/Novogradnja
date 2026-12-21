@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>3D model · Od parcele do ključa</title>
+<title>3D model · Zgradimo</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1d2124">
 <style>
@@ -75,7 +75,7 @@
     document.body.appendChild(f);
     sp.remove();
     const m = html.match(/<title>([^<]{1,80})<\/title>/i);
-    if (m) document.title = m[1] + " · Od parcele do ključa";
+    if (m) document.title = m[1] + " · Zgradimo";
     pregled(pot.split("/")[0]);
   } catch (e) {
     sp.innerHTML = (e && e.message ? e.message.replace(/[<>&]/g, "") : "Modela ni bilo mogoče naložiti.") + ' <a href="moj.html">Nazaj na projekt</a>';

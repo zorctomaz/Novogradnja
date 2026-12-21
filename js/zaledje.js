@@ -237,7 +237,7 @@
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email || "")) throw new Napaka("Vpišite veljaven e-mail.");
         const koda = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
         st.prijavneKode[email.toLowerCase()] = koda;
-        posta(email.toLowerCase(), "Koda za prijavo: Od parcele do ključa", "Kodo vpišite na strani za prijavo. Velja eno uro.", koda);
+        posta(email.toLowerCase(), "Koda za prijavo: Zgradimo", "Kodo vpišite na strani za prijavo. Velja eno uro.", koda);
       },
       async potrdiPrijavnoKodo(email, koda) {
         await zakasni();

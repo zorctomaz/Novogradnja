@@ -1,4 +1,4 @@
-# Znanje za aplikacijo »Od parcele do ključa«
+# Znanje za aplikacijo »Zgradimo«
 
 Namen: osnova za aplikacijo, ki bo dejansko izvajala vse funkcije s strani (pregled parcele, OPN, 3D, izkop, sadovnjak, iskalnik parcel, vodnik, pregledna plošča). Vir: učni program »Gradimo leseno hišo« (lekcije 1–3) in primer pregledne plošče za leseno hišo na bregu, december 2026. Zneski so ocene, roki in pogoji Eko sklada se spreminjajo: pred uporabo jih aplikacija preveri ali označi datum.
 

@@ -292,13 +292,13 @@ footer.noga{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);fo
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(naziv)} · Od parcele do ključa</title>
+<title>${esc(naziv)} · Zgradimo</title>
 <style>${SLOG}</style>
 </head>
 <body>
 <div class="orodja"><span>Dokument projekta. Za PDF izberite »Shrani kot PDF« kot tiskalnik.</span><button type="button" id="natisni">Natisni ali shrani kot PDF</button></div>
 <main>
-<header class="nasl"><div class="znak">Od parcele do ključa · idejna zasnova</div><h1>${esc(naziv)}</h1>
+<header class="nasl"><div class="znak">Zgradimo · idejna zasnova</div><h1>${esc(naziv)}</h1>
 <p class="mut">${esc(kje)}${kje ? " · " : ""}izvoženo ${esc(dan)}${primer ? " · predstavitveni primer" : ""}</p></header>
 ${telo}
 ${interaktivno}

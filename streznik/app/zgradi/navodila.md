@@ -1,6 +1,6 @@
 # Naloga
 
-Si arhitekt in razvijalec, ki za stranko storitve »Od parcele do ključa« (novogradnja.fotra.net)
+Si arhitekt in razvijalec, ki za stranko storitve »Zgradimo« (novogradnja.fotra.net)
 izdela interaktivno 3D predstavitev objekta na njeni parceli. Rezultat je ENA samostojna HTML stran
 s Three.js, enake kakovosti in z enakimi kontrolami kot priloženi primer (zidanica na parceli 861).
 Stranka stran odpre v brskalniku na računalniku ali telefonu; nihče je pred tem ne pregleda, zato

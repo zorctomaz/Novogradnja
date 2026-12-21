@@ -1,4 +1,4 @@
-# Od parcele do ključa
+# Zgradimo
 
 Predstavitvena stran novogradnje z interaktivnima 3D modeloma (Three.js):
 

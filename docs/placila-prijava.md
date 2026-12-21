@@ -38,7 +38,7 @@ Varnost: naročil in kod stranka ne more brati. Projekt bere in ureja le lastnik
 3. Account → Access Tokens → nov žeton.
 4. GitHub repo → Settings → Secrets and variables → Actions:
    - *Secrets*: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`
-   - *Variables*: `SUPABASE_PROJECT_REF` (del URL-ja pred `.supabase.co`), `NACIN_PLACILA=simulacija`, `NASLOV_STRANI=https://novogradnja.fotra.net`, `POSILJATELJ=Od parcele do ključa <projekt@fotra.net>`
+   - *Variables*: `SUPABASE_PROJECT_REF` (del URL-ja pred `.supabase.co`), `NACIN_PLACILA=simulacija`, `NASLOV_STRANI=https://novogradnja.fotra.net`, `POSILJATELJ=Zgradimo <projekt@fotra.net>`
 5. Actions → Supabase → Run workflow. Ustvari tabele in objavi funkcije.
 6. Authentication → URL Configuration: Site URL `https://novogradnja.fotra.net`, Redirect URLs `https://novogradnja.fotra.net/moj.html`.
 7. Brezplačni paket se po 7 dneh brez obiska ustavi. Za produkcijo je smiseln Pro (25 $/mesec).
@@ -46,7 +46,7 @@ Varnost: naročil in kod stranka ne more brati. Projekt bere in ureja le lastnik
 ### 2. E-mail prek Google Workspace (izbrano 16. 12. 2026)
 1. Naslov pošiljatelja (npr. `projekt@fotra.net`): vklopljeno preverjanje v dveh korakih, v Admin konzoli dovoljena gesla za aplikacije.
 2. [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) → novo geslo za aplikacijo »novogradnja«.
-3. GitHub → Variables: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_UPORABNIK=<naslov>`, `POSILJATELJ=Od parcele do ključa <naslov>`; Secrets: `SMTP_GESLO=<geslo za aplikacijo>` → znova poženi workflow.
+3. GitHub → Variables: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_UPORABNIK=<naslov>`, `POSILJATELJ=Zgradimo <naslov>`; Secrets: `SMTP_GESLO=<geslo za aplikacijo>` → znova poženi workflow.
 4. Supabase → Authentication → Emails → SMTP Settings: host `smtp.gmail.com`, port `465`, user = naslov, geslo = isto geslo za aplikacijo, sender = naslov. Nato v Templates pri **Magic link or OTP** in **Confirm sign up** prilepi `supabase/templates/prijava.html`.
 5. Omejitev Gmaila: ≈ 2.000 sporočil na dan. Vrata 587 so v Supabase funkcijah zaprta, zato 465 (TLS).
 
@@ -54,7 +54,7 @@ Varnost: naročil in kod stranka ne more brati. Projekt bere in ureja le lastnik
 1. [resend.com](https://resend.com) → Domains → Add `fotra.net`. Pri ponudniku DNS dodaj prikazane zapise (SPF, DKIM in priporočeno DMARC) in počakaj na »Verified«.
 2. API Keys → nov ključ → GitHub secret `RESEND_API_KEY` → znova poženi workflow.
 3. Kode za prijavo pošilja Supabase Auth: Authentication → Emails → SMTP Settings: host `smtp.resend.com`, port `465`, user `resend`, geslo = isti API ključ, pošiljatelj `projekt@fotra.net`.
-4. Authentication → Emails → Templates: pri **Magic Link** in **Confirm signup** prilepi vsebino `supabase/templates/prijava.html`. Zadeva: »Koda za prijavo: Od parcele do ključa«.
+4. Authentication → Emails → Templates: pri **Magic Link** in **Confirm signup** prilepi vsebino `supabase/templates/prijava.html`. Zadeva: »Koda za prijavo: Zgradimo«.
 
 ### 3. Prijava z Googlom
 1. [console.cloud.google.com](https://console.cloud.google.com) → nov projekt → APIs & Services → OAuth consent screen (External, ime aplikacije, logotip, povezava na `pogoji.html`).

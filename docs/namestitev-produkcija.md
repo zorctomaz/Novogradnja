@@ -52,10 +52,10 @@ Enako za test in produkcijo.
    Če ga izgubiš, staro izbriši in ustvari novo.
 3. GitHub secret `SMTP_GESLO` = to geslo (presledki niso pomembni).
 4. GitHub variables: `SMTP_HOST` = `smtp.gmail.com`, `SMTP_UPORABNIK` = `novogradnja@fotra.net`,
-   `POSILJATELJ` = `Od parcele do ključa <novogradnja@fotra.net>`. `SMTP_PORT` ni potreben (privzeto 465;
+   `POSILJATELJ` = `Zgradimo <novogradnja@fotra.net>`. `SMTP_PORT` ni potreben (privzeto 465;
    Supabase blokira 25 in 587).
 5. Supabase → **Authentication → Emails → SMTP Settings** → Enable custom SMTP:
-   sender `novogradnja@fotra.net`, ime `Od parcele do ključa`, host `smtp.gmail.com`, port `465`,
+   sender `novogradnja@fotra.net`, ime `Zgradimo`, host `smtp.gmail.com`, port `465`,
    username `novogradnja@fotra.net`, password = isto geslo za aplikacijo.
 6. Predloge prijavnih e-mailov (koda za prijavo) nastavi workflow sam prek Management API
    (`supabase/templates/prijava.html`), ročno urejanje ni potrebno.
@@ -124,7 +124,7 @@ Podrobno v `docs/streznik.md` (veja PR 8). Na kratko:
 Enako za test in produkcijo (isti odjemalec).
 
 1. [Google Auth Platform](https://console.cloud.google.com/auth/overview?project=novogradnja-517614) → Get started:
-   App name `Od parcele do ključa`, support e-mail (ponudi le tvoj naslov), Audience **External**, kontakt.
+   App name `Zgradimo`, support e-mail (ponudi le tvoj naslov), Audience **External**, kontakt.
 2. **Branding**: Authorized domains samo `fotra.net` (`supabase.co` Google zavrne, ni potreben);
    home page, privacy in terms URL strani.
 3. **Audience → Publish app** (sicer se prijavijo le testni uporabniki).
