@@ -1,7 +1,7 @@
 """Strežnik za obdelavo parcel: sprejme opravilo prijavljenega lastnika projekta,
 ga izvede v ozadju in rezultat zapiše v njegov projekt (Supabase).
 
-  GET  /zdravje              stanje strežnika (za Cloud Run in nadzor)
+  GET  /zdravje              stanje strežnika (za Cloud Run in nadzor); ?viri=1 preizkusi PIS/GURS
   GET  /vrste                katere vrste opravil obstajajo
   POST /opravila             nova obdelava {projekt_id, vrsta, vhod} -> 202 {id, stanje}
   GET  /opravila/{id}        stanje in rezultat (samo lastnik)
@@ -11,6 +11,7 @@ Rezultat lahko stran bere tudi neposredno iz Supabase (tabela `obdelave`, RLS).
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from contextlib import asynccontextmanager
@@ -26,6 +27,7 @@ from .avtentikacija import NapakaPrijave, Preverjalnik, Uporabnik
 from .baza import NapakaBaze, SupabaseBaza
 from .izvajalec import Izvajalec
 from .nastavitve import VERZIJA, Nastavitve
+from .omrezje import preveri_vire
 from .vrste import VRSTE
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -90,9 +92,12 @@ def ustvari_aplikacijo(n: Nastavitve | None = None, http: httpx.AsyncClient | No
             raise HTTPException(503, {"napaka": "Preverjanje prijave trenutno ni mogoče."})
 
     @app.get("/zdravje")
-    async def zdravje(request: Request, baza_preveri: int = 0):
+    async def zdravje(request: Request, baza_preveri: int = 0, viri: int = 0):
         m = n.manjkajoce()
         odg = {"stanje": "ok" if not m else "ni_nastavljeno", "verzija": VERZIJA, "manjka": m}
+        if viri:
+            # ali strežnik doseže PIS in GURS (od tod, ne iz brskalnika)
+            odg["viri"] = await asyncio.to_thread(preveri_vire)
         if baza_preveri and not m:
             # ali skrivni ključ deluje (objava ga preveri, da napačen ključ ne ostane neopažen)
             try:
