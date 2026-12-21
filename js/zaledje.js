@@ -18,7 +18,7 @@
 
   class Napaka extends Error {}
   // starejše napake obdelav (pred razumljivimi sporočili strežnika) prevede v besedilo za stranko
-  const ZACASNO = "To je začasna težava zunanjega strežnika, ne vaših podatkov. Poskusite znova čez nekaj minut; neuspela obdelava se ne šteje v kvoto.";
+  const ZACASNO = "To je začasna težava zunanjega strežnika, ne vaših podatkov. Poskusite znova čez nekaj minut.";
   function razloziNapako(t) {
     const m = /^Napaka pri obdelavi \((\w+)\)\.?$/.exec(t || "");
     if (!m) return t;
@@ -183,13 +183,6 @@
         if (error) throw new Napaka(prevod(error));
         return (data || []).map((o) => Object.assign(o, { napaka: razloziNapako(o.napaka) }));
       },
-      // število obdelav vrste, ki niso končale z napako (za omejitev izgradenj 3D)
-      async porabljeneObdelave(projektId, vrsta) {
-        const { count, error } = await (await c()).from("obdelave").select("id", { count: "exact", head: true })
-          .eq("projekt_id", projektId).eq("vrsta", vrsta).neq("stanje", "napaka");
-        if (error) throw new Napaka(prevod(error));
-        return count || 0;
-      },
       // besedilo datoteke rezultata iz zasebnega vedra (pot: <projekt>/<obdelava>/<ime>)
       async datotekaRezultata(pot) {
         const { data, error } = await (await c()).storage.from("rezultati").download(pot);
@@ -333,7 +326,6 @@
       },
       async smemGenerirati() { return true; },
       async zadnjaObdelava() { return null; },
-      async porabljeneObdelave() { return 0; },
       async datotekaRezultata() { throw new Napaka("V predstavitvenem načinu ni shranjenih rezultatov."); },
       ponastavi() { localStorage.removeItem(K); location.reload(); },
     };

@@ -10,7 +10,7 @@ def _zahteva(url):
 def test_povezava_do_gurs_je_razumljiva():
     e = httpx.ConnectError("zavrnjeno", request=_zahteva("https://ipi.eprostor.gov.si/wfs-si-gurs-kn/ows"))
     t = opis_napake(e)
-    assert "GURS" in t and "ConnectError" in t and "Poskusite znova" in t and "kvoto" in t
+    assert "GURS" in t and "ConnectError" in t and "Poskusite znova" in t
 
 
 def test_casovna_omejitev_supabase():

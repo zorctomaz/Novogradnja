@@ -14,7 +14,7 @@ VIRI = {
     "uradni-list.si": "Uradni list RS",
     "api.anthropic.com": "Claude API (umetna inteligenca)",
 }
-ZACASNO = "To je začasna težava zunanjega strežnika, ne vaših podatkov. Poskusite znova čez nekaj minut; neuspela obdelava se ne šteje v kvoto."
+ZACASNO = "To je začasna težava zunanjega strežnika, ne vaših podatkov. Poskusite znova čez nekaj minut."
 
 
 def _vir(gostitelj: str | None) -> str:

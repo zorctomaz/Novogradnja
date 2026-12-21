@@ -94,13 +94,6 @@ class SupabaseBaza:
         """En lahek klic s skrivnim ključem; NapakaBaze, če ključ ne deluje."""
         await self._rest("GET", "obdelave?select=id&limit=1")
 
-    async def porabljene(self, projekt_id: str, vrsta: str) -> int:
-        """Obdelave vrste za projekt, ki niso končale z napako (čakajoče, v teku, končane)."""
-        v = await self._rest(
-            "GET", f"obdelave?projekt_id=eq.{quote(projekt_id)}&vrsta=eq.{quote(vrsta)}"
-                   f"&stanje=neq.napaka&select=id&limit=1000")
-        return len(v)
-
     async def ustvari_obdelavo(self, projekt_id: str, lastnik: str, vrsta: str, vhod: dict) -> dict:
         v = await self._rest("POST", "obdelave", telo={
             "projekt_id": projekt_id, "lastnik": lastnik, "vrsta": vrsta, "vhod": vhod,
