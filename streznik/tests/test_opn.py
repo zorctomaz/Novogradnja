@@ -261,6 +261,6 @@ def test_privzeti_modeli(monkeypatch):
     for k in ("OPN_MODEL", "ZGRADI_MODEL", "SADOVNJAK_MODEL"):
         monkeypatch.delenv(k, raising=False)
     n = Nastavitve.iz_okolja()
-    assert (n.opn_model, n.zgradi_model, n.sadovnjak_model) == ("claude-opus-5-5", "claude-opus-5-5", "claude-sonnet-5-5")
+    assert (n.opn_model, n.zgradi_model, n.sadovnjak_model) == ("claude-opus-5-5", "claude-opus-5-5", "claude-opus-5-5")
     monkeypatch.setenv("ZGRADI_MODEL", "claude-sonnet-5-5")
     assert Nastavitve.iz_okolja().zgradi_model == "claude-sonnet-5-5"

@@ -100,7 +100,7 @@ pošlji brskalniški `User-Agent`, sicer vrne 403/407.
 |---|---|---|---|
 | `opn` (branje odloka) | `OPN_MODEL` | `claude-opus-5-5` | `OPN_NAPOR` = `medium` |
 | `zgradi` (3D stran) | `ZGRADI_MODEL` | `claude-opus-5-5` | `ZGRADI_NAPOR` = `low` |
-| `sadovnjak` (izbor vrst) | `SADOVNJAK_MODEL` | `claude-sonnet-5-5` | `SADOVNJAK_NAPOR` = `low` |
+| `sadovnjak` (izbor vrst) | `SADOVNJAK_MODEL` | `claude-opus-5-5` | `SADOVNJAK_NAPOR` = `low` |
 
 Preklop: v GitHubu (Settings → Secrets and variables → Actions → Variables) dodaj npr. `ZGRADI_MODEL` =
 `claude-sonnet-5-5` in ponovno poženi workflow »Strežnik«. Prazna spremenljivka = privzeto iz `app/nastavitve.py`.
