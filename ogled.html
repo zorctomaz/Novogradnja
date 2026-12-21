@@ -11,12 +11,26 @@
   iframe{display:block;border:0;width:100%;height:100%;background:#1d2124}
   #sporocilo{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
   #sporocilo a{color:#f0b49f}
+  /* pregled celotnega paketa: gumb na desni strani na sredini, pas se odpre čez model */
+  #pgGumb{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:2147483647;writing-mode:vertical-rl;background:#c8553d;color:#fff;border:0;border-radius:10px 0 0 10px;padding:14px 8px;font:600 14px system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+  #pgGumb[aria-expanded=true]{right:min(460px,100vw)}
+  #pgPas{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);z-index:2147483647;background:#fbf8f3;color:#1d2124;overflow:auto;padding:16px 18px 28px;box-sizing:border-box;box-shadow:-8px 0 30px rgba(0,0,0,.35);font-size:14px;transform:translateX(105%);transition:transform .2s ease;visibility:hidden}
+  #pgPas.on{transform:none;visibility:visible}
+  #pgPas h2{font:700 18px system-ui,sans-serif;margin:0}
+  #pgPas h3{font:700 15px system-ui,sans-serif;margin:20px 0 6px}
+  #pgPas h4{font:600 14px system-ui,sans-serif;margin:12px 0 4px}
+  #pgPas p{margin:6px 0}#pgPas ul,#pgPas ol{margin:4px 0;padding-left:20px;font-size:13.5px}
+  #pgPas a{color:#a33f2a}
+  #pgGlava{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-16px;background:#fbf8f3;padding:4px 0 8px;margin-top:-4px}
+  #pgZapri{border:0;background:#1d2124;color:#fff;border-radius:8px;padding:6px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}
+  @media(max-width:520px){#pgGumb[aria-expanded=true]{display:none}}
 </style>
 </head>
 <body>
 <div id="sporocilo" role="status">Nalagam 3D ogled …</div>
 <script src="js/nastavitve.js?v=20261217c"></script>
 <script src="js/zaledje.js?v=20261217c"></script>
+<script src="js/pregled.js?v=20261221a"></script>
 <script>
 // Prikaz strani, ki jo je za projekt napisal Claude (vrsta »zgradi«). Datoteka je v zasebnem
 // vedru, zato jo prenesemo s prijavo lastnika in prikažemo v izoliranem okvirju (sandbox brez
@@ -50,10 +64,42 @@
     sp.remove();
     const m = html.match(/<title>([^<]{1,80})<\/title>/i);
     if (m) document.title = m[1] + " · Od parcele do ključa";
+    pregled(pot.split("/")[0]);
   } catch (e) {
     sp.innerHTML = (e && e.message ? e.message.replace(/[<>&]/g, "") : "Modela ni bilo mogoče naložiti.") + ' <a href="moj.html">Nazaj na projekt</a>';
   }
 })();
+// Gumb »Pregled projekta« na desni strani na sredini: stroški po fazah, parcela, analiza OPN,
+// 3D objekt in gozdni vrt (zadnji uspešni rezultati obdelav projekta). Levo v modelu ostanejo
+// njegove plošče (izkop, gozdni vrt, OPN), pas jih ne prekrije, dokler ga ne odprete.
+function pregled(projekt) {
+  const st = document.createElement("style"); st.textContent = window.NGPregled.css; document.head.appendChild(st);
+  const g = document.createElement("button");
+  g.id = "pgGumb"; g.type = "button"; g.textContent = "Pregled projekta";
+  g.setAttribute("aria-expanded", "false"); g.setAttribute("aria-controls", "pgPas");
+  const pas = document.createElement("aside");
+  pas.id = "pgPas"; pas.setAttribute("aria-label", "Pregled projekta");
+  pas.innerHTML = '<div id="pgGlava"><h2>Pregled projekta</h2><button id="pgZapri" type="button">Zapri</button></div><div id="pgVsebina"><p>Nalagam …</p></div>';
+  document.body.append(g, pas);
+  let nalozeno = false;
+  const odpri = (da) => {
+    pas.classList.toggle("on", da); g.setAttribute("aria-expanded", String(da));
+    if (da) { pas.querySelector("#pgZapri").focus(); if (!nalozeno) { nalozeno = true; nalozi(); } } else g.focus();
+  };
+  const nalozi = async () => {
+    const v = pas.querySelector("#pgVsebina");
+    try {
+      const vrste = ["opn", "zgradi", "sadovnjak"];
+      const r = await Promise.all(vrste.map((x) => window.NG.zadnjaObdelava(projekt, x).catch(() => null)));
+      let casi = {};
+      try { casi = (JSON.parse(localStorage.getItem("ng-paket-" + projekt) || "{}").casi) || {}; } catch { casi = {}; }
+      v.innerHTML = window.NGPregled.html({ opn: r[0], zgradi: r[1], sadovnjak: r[2] }, casi);
+    } catch (e) { nalozeno = false; v.textContent = (e && e.message) || "Pregleda ni bilo mogoče naložiti."; }
+  };
+  g.addEventListener("click", () => odpri(!pas.classList.contains("on")));
+  pas.querySelector("#pgZapri").addEventListener("click", () => odpri(false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && pas.classList.contains("on")) odpri(false); });
+}
 </script>
 </body>
 </html>
