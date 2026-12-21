@@ -137,3 +137,8 @@ Pravila: izvoz vključi po izbiri teren okolice (60 × 60 m) in opremo; koordina
 - Projekt hrani `nastavitve` (parcela, objekt, sadovnjak, iskalnik, želje z glasom) z zgodovino sprememb in razveljavitvijo. `stanje` (prejeto, v pripravi, pripravljeno) ureja izvajalec.
 - Zaledje: Supabase (Postgres z RLS, Auth, Edge Functions). Podrobnosti in nastavitev: `docs/placila-prijava.md`.
 - Odprto: samodejna izdaja računa in davčno potrjevanje (FURS), samodejna priprava podatkov parcele ob oddaji nastavitev.
+
+## 12. Vodnik v aplikaciji (21. 12. 2026)
+
+- `js/vodnik.js` (NGVodnik) sestavi vodnik za konkreten projekt: etape, groba ocena stroškov (€/m² neto po vrsti objekta, breg po naklonu, klet, projekti, priključki, okolica, rezerva 15 %), skriti stroški, Eko sklad (sNES+ samo za enodružinsko hišo), pasti (tudi iz neskladij OPN, naklona, kleti, nadmorske višine) in odločitve z roki.
+- Prikaz: moj.html (kartica 3D modela, »Vodnik za gradnjo tega objekta«), ogled.html (gumb »Vodnik« ob »Pregled projekta«), izvoženi dokument (poglavje »Vodnik za gradnjo«, v PDF na novi strani). Cene na m² so ocene in jih osveži ob spremembi trga.

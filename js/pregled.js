@@ -1,7 +1,8 @@
 // Pregled celotnega paketa: stroški po fazah (USD, žetoni, čas), parcela, analiza OPN,
 // 3D objekt in gozdni vrt. Uporabljata ga moj.html (kartica »Celoten paket«) in ogled.html
 // (stranski pas, ki se odpre z gumbom na desni strani 3D modela).
-// Vhod: { opn, zgradi, sadovnjak } = zadnji uspešni rezultati obdelav (lahko null).
+// Vhod: { opn, zgradi, sadovnjak } = zadnji uspešni rezultati obdelav (lahko null), objekt = nastavitve objekta.
+// Če je naložen js/vodnik.js, pregled vsebuje tudi vodnik za gradnjo, prilagojen objektu.
 (() => {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const varenUrl = (u) => /^https:\/\/[^\s"'<>]+$/.test(u || "") ? u : "";
@@ -80,7 +81,8 @@
       <section><h3>Parcela</h3>${par}</section>
       <section><h3>Analiza OPN</h3>${opnHtml(r.opn)}</section>
       <section><h3>3D model objekta</h3>${obj}</section>
-      <section><h3>Gozdni vrt</h3>${vrt}</section>`;
+      <section><h3>Gozdni vrt</h3>${vrt}</section>
+      ${window.NGVodnik ? `<section id="pgVodnik"><h3>Vodnik za gradnjo</h3>${window.NGVodnik.html({ objekt: r.objekt || {}, opn: r.opn, parcela: zp })}</section>` : ""}`;
   }
 
   const css = `
@@ -97,5 +99,5 @@
 .pg-ocena.ok{background:#e3f3ea;color:#176b3a}.pg-ocena.krsi{background:#fbe6e4;color:#b42318}.pg-ocena.preveri{background:#fff3d6;color:#7a5200}
 .pg-opoz{font-size:13px;padding:10px 12px;border-radius:10px;background:var(--pg-soft,rgba(127,127,127,.12))}`;
 
-  window.NGPregled = { faze, tabelaStroskov, opnHtml, html, css };
+  window.NGPregled = { faze, tabelaStroskov, opnHtml, html, css: css + (window.NGVodnik ? window.NGVodnik.css : "") };
 })();

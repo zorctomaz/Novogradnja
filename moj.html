@@ -205,6 +205,7 @@
       <p id="m3dNapake" class="small" style="margin-top:6px;color:#b42318" hidden></p>
       <div id="m3dNapaka" class="obv err" role="alert" hidden></div>
       <div id="m3dRezultat"></div>
+      <details class="sk podr" id="m3dVodnikOkvir" style="margin-top:14px"><summary>Vodnik za gradnjo tega objekta</summary><div id="m3dVodnik"></div></details>
     </section>
 
     <!-- ===================== Gozdni vrt (postopek /zasaditev) ===================== -->
@@ -272,8 +273,9 @@
 
 <script src="js/nastavitve.js?v=20261217c"></script>
 <script src="js/zaledje.js?v=20261217c"></script>
-<script src="js/izvoz.js?v=20261220a"></script>
-<script src="js/pregled.js?v=20261221a"></script>
+<script src="js/vodnik.js?v=20261221a"></script>
+<script src="js/izvoz.js?v=20261221a"></script>
+<script src="js/pregled.js?v=20261221b"></script>
 <script>
 (async () => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -702,7 +704,7 @@
         // pogoji OPN so zdaj v predpomnilniku strežnika, zato jih izdelava 3D ne bere še enkrat
         await Promise.all([faza("zgradi", vhod3d(n), p.izgradnje_3d ?? 1), faza("sadovnjak", vhodVrt(n), p.zasnove_vrta ?? 1)]);
       }
-      if (rez.opn) { sessionStorage.setItem("ng-opn-" + p.id, JSON.stringify(rez.opn)); if (izbran === p) izrisiOpn(rez.opn); }
+      if (rez.opn) { sessionStorage.setItem("ng-opn-" + p.id, JSON.stringify(rez.opn)); if (izbran === p) { izrisiOpn(rez.opn); izrisiVodnik(); } }
       if (izbran !== p) return;
       if (rez.zgradi) izrisi3d(rez.zgradi);
       if (rez.sadovnjak) izrisiVrt(rez.sadovnjak);
@@ -727,7 +729,7 @@
     try {
       const vhod = { ko: String(par.ko || ""), st: String(par.st || ""), objekt: Object.fromEntries(Object.entries({ vrsta: obj.vrsta || "enodružinska hiša", dolzina: obj.dolzina, sirina: obj.sirina, etaze: obj.etaze, naklon: obj.naklon, streha: obj.streha, kritina: obj.kritina, sleme: obj.sleme }).filter(([, v]) => v !== undefined && v !== "")) };
       const r = await NG.opravilo(izbran.id, "opn", vhod, st);
-      sessionStorage.setItem("ng-opn-" + izbran.id, JSON.stringify(r));
+      sessionStorage.setItem("ng-opn-" + izbran.id, JSON.stringify(r)); izrisiVodnik();
       izrisiOpn(r);
       $("#opnStanje").textContent = `Preverjeno ${new Date().toLocaleString("sl-SI", { dateStyle: "short", timeStyle: "short" })}.`;
     } catch (e) { $("#opnStanje").textContent = ""; obvesti($("#opnNapaka"), e.message); }
@@ -793,9 +795,16 @@
     const n = $("#m3dBrezVrta");
     if (n) n.hidden = !!v || !izbran || !(izbran.funkcije || []).includes("sadovnjak");
   }
+  // vodnik za gradnjo (js/vodnik.js), prilagojen objektu iz obrazca, parceli zadnjega 3D modela in analizi OPN
+  function izrisiVodnik() {
+    if (!izbran || !window.NGVodnik) return;
+    let n = {}; try { n = preberiObrazec(); } catch { n = izbran.nastavitve || {}; }
+    let opn = null; try { opn = JSON.parse(sessionStorage.getItem("ng-opn-" + izbran.id) || "null"); } catch { opn = null; }
+    $("#m3dVodnik").innerHTML = NGVodnik.html({ objekt: n.objekt || {}, opn, parcela: (zadnji3d && zadnji3d.parcela) || {} });
+  }
   function izrisi3d(r) {
     const pot = r && (r._datoteke || []).find((d) => d.endsWith("/model.html"));
-    zadnji3d = pot ? r : null; povezavaSkupaj();
+    zadnji3d = pot ? r : null; povezavaSkupaj(); izrisiVodnik();
     if (!pot) { $("#m3dRezultat").innerHTML = ""; return; }
     const s = r.stroski || {};
     const kdaj = r._konec ? new Date(r._konec).toLocaleString("sl-SI", { dateStyle: "short", timeStyle: "short" }) : "";
@@ -991,6 +1000,7 @@
   $("#projekti").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) odpriIzbiro(pogled, b.dataset.id); });
   $("#urejevalnik").addEventListener("input", oznaciSpremembo);
   $("#urejevalnik").addEventListener("change", oznaciSpremembo);
+  $("#urejevalnik").addEventListener("change", izrisiVodnik);
   $("#urejevalnik").addEventListener("click", (e) => { const b = e.target.closest("#zelje button[data-i]"); if (b) { zelje.splice(Number(b.dataset.i), 1); izrisiZelje(zelje); oznaciSpremembo(); } });
   $("#urejevalnik").addEventListener("submit", (e) => {
     e.preventDefault();
