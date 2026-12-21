@@ -37,6 +37,9 @@ nav .in{display:flex;align-items:center;gap:12px 24px;min-height:64px}
 .logo{display:flex;align-items:center;gap:10px;font:800 19px Archivo,sans-serif;text-decoration:none;margin-right:auto}
 nav .lk{color:#d7dadd;text-decoration:none;font-weight:500}
 nav .lk:hover{color:#fff}
+nav .lk{white-space:nowrap}
+.naroci .cena{margin-left:.35em}
+@media(max-width:560px){.skrij-ozko{display:none!important}.naroci .cena{display:none}}
 
 .hero{padding-top:clamp(28px,4vw,56px);padding-bottom:clamp(24px,3vw,40px)}
 .hero .top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 40px;margin-bottom:clamp(18px,2.4vw,28px)}
@@ -92,13 +95,15 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
 </style>
 <link rel="stylesheet" href="css/desktop.css" media="(min-width: 901px)">
 <link rel="stylesheet" href="css/mobile.css" media="(max-width: 900px)">
+<script src="js/meni.js?v=20261221" defer></script>
 </head>
 <body>
 
 <nav aria-label="Glavni meni"><div class="in band" style="padding-block:8px">
   <a class="logo" href="#top"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 14 15 4l12 10v12H3z" fill="#c4512b"/><path d="M11 26v-8h8v8" fill="#1d2124"/></svg>Od parcele do ključa</a>
-  <a class="lk" href="podrobnosti.html">Podrobnosti</a>
-  <a class="btn p" href="podrobnosti.html#zacetek">Začnite</a>
+  <a class="lk skrij-ozko" href="podrobnosti.html">Podrobnosti</a>
+  <a class="lk prijava" href="moj.html" data-prijava>Prijava</a>
+  <a class="btn p naroci" href="narocilo.html?izdelek=paket">Naročite<span class="cena">· 29,99 €</span></a>
 </div></nav>
 
 <header class="hero band" id="top"><div class="in">
@@ -107,7 +112,7 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
       <h1>Gradnja, preverjena še pred prvim izkopom</h1>
       <p class="lead">Povejte številko parcele. Teren, pogoje občine in vaš objekt vidite v 3D.</p>
     </div>
-    <div class="hcta"><a class="btn p" href="podrobnosti.html#zacetek">Začnite s številko parcele</a><span>29,99 € za projekt na eni parceli</span></div>
+    <div class="hcta"><a class="btn p" href="narocilo.html?izdelek=paket">Naročite paket</a><span>29,99 € za projekt na eni parceli</span></div>
   </div>
   <div class="tour" id="tour" aria-roledescription="voden 3D ogled" aria-label="Voden 3D ogled: kaj je možno">
     <div class="ld" id="ld">Nalagam 3D …</div>
@@ -138,7 +143,7 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
   <div class="price">
     <div class="v">29,99 €<small>za projekt na eni parceli</small></div>
     <ul><li>3D zasnova z notranjostjo</li><li>skladnost z OPN in izkop</li><li>neomejeni popravki z glasom</li></ul>
-    <div class="acts"><a class="btn p" href="narocilo.html">Naročite</a><a class="btn g" href="podrobnosti.html#paket">Kaj vse dobim</a></div>
+    <div class="acts"><a class="btn p" href="narocilo.html?izdelek=paket">Naročite</a><a class="btn g" href="podrobnosti.html#paket">Kaj vse dobim</a></div>
   </div>
 </div></section>
 
@@ -157,7 +162,7 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
 </div></section>
 
 <footer class="band" style="padding-block:28px"><div class="in">
-  <div><b>Od parcele do ključa</b><br>Predstavitvena stran s primerom idejne zasnove.<br><a href="moj.html" style="color:#fff">Moj projekt (prijava)</a> · <a href="pogoji.html" style="color:#fff">Splošni pogoji</a></div>
+  <div><b>Od parcele do ključa</b><br>Predstavitvena stran s primerom idejne zasnove.<br><a href="moj.html" style="color:#fff">Prijava</a> · <a href="pogoji.html" style="color:#fff">Splošni pogoji</a></div>
   <div>Viri: LiDAR DMR 1 m (ARSO), zemljiški kataster in DTM (GURS), OPN Občine Trebnje (PIS).<br>Idejna zasnova ni projekt za gradbeno dovoljenje.</div>
 </div></footer>
 

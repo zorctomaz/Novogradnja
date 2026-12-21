@@ -16,6 +16,9 @@ nav .in{max-width:1100px;margin:auto;display:flex;align-items:center;gap:10px 22
 .logo{display:flex;align-items:center;gap:10px;font:800 18px Archivo,sans-serif;text-decoration:none;margin-right:auto;min-height:44px}
 nav .lk{color:#d7dadd;text-decoration:none;font-weight:500;min-height:44px;display:inline-flex;align-items:center}
 nav .lk:hover,nav .lk[aria-current=page]{color:#fff}
+nav .lk{white-space:nowrap}nav .btn{min-height:44px;padding:0 18px;font-size:15px}
+.naroci .cena{margin-left:.35em}
+@media(max-width:560px){.skrij-ozko{display:none!important}.naroci .cena{display:none}}
 
 main{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:clamp(22px,4vw,44px) max(4vw,16px) 56px}
 .lead{color:var(--mut);font-size:17px;margin-top:8px;max-width:40em}

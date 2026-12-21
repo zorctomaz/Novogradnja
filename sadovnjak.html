@@ -56,9 +56,11 @@ output{font-variant-numeric:tabular-nums;min-width:3.6em;display:inline-block}
 @media(max-width:640px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);position:relative}#stage{grid-area:1/1}aside{grid-area:1/1;align-self:end;max-height:72%;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.18);z-index:2;display:none;overscroll-behavior:contain}body.list aside{display:block}#bList{display:inline-flex;align-items:center}#legend{display:none}body>header{padding:8px 14px}body>header p{font-size:12.5px}html.inpage body>header{display:none}}
 @media(pointer:coarse){button.t{min-height:44px}.sp{min-height:44px}.lk{min-height:40px;padding:4px 8px}#card button{width:44px;height:44px}input[type=range]{height:32px}}
 html.inpage:not(.fs) #c{touch-action:pan-y!important}
-</style></head>
+</style><style>.np-cta{margin-left:auto;display:flex;gap:16px;align-items:center;align-self:center}.np-cta a{color:#fff;font:600 14px Inter,system-ui,sans-serif;text-decoration:none;white-space:nowrap}.np-cta .nar{background:#c4512b;padding:8px 16px;border-radius:999px}.np-cta .nar:hover{background:#a9431f}</style>
+<script src="js/meni.js?v=20261221" defer></script>
+</head>
 <body>
-<header><h1>Gozdni sadovnjak na pobočju</h1><p id="hs">Nalagam 3D …</p></header>
+<header><h1>Gozdni sadovnjak na pobočju</h1><p id="hs">Nalagam 3D …</p><div class="np-cta"><a href="moj.html" data-prijava>Prijava</a><a class="nar" href="narocilo.html?izdelek=paket">Naročite · 29,99 €</a></div></header>
 <main>
 <div id="stage"><canvas id="c" aria-label="3D model zasaditve na terenu parcele"></canvas><div id="err"></div>
 <div id="card" role="status"><button type="button" id="cx" aria-label="Zapri">×</button><b id="cn"></b><span id="cs"></span><p id="cw"></p></div>

@@ -10,19 +10,20 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 30 30%27%3E%3Cpath d=%27M3 14 15 4l12 10v12H3z%27 fill=%27%23c4512b%27/%3E%3Cpath d=%27M11 26v-8h8v8%27 fill=%27%231d2124%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/aplikacija.css?v=20261217">
+<link rel="stylesheet" href="css/aplikacija.css?v=20261221">
+<script src="js/meni.js?v=20261221" defer></script>
 </head>
 <body>
 
 <nav aria-label="Glavni meni"><div class="in">
   <a class="logo" href="index.html"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 14 15 4l12 10v12H3z" fill="#c4512b"/><path d="M11 26v-8h8v8" fill="#1d2124"/></svg><span>Od parcele do ključa</span></a>
-  <a class="lk" href="podrobnosti.html#paket">Kaj dobim</a>
-  <a class="lk" href="moj.html">Moj projekt</a>
+  <a class="lk skrij-ozko" href="podrobnosti.html">Kaj dobim</a>
+  <a class="lk prijava" href="moj.html" data-prijava>Prijava</a>
 </div></nav>
 
 <main>
   <h1>Naročilo</h1>
-  <p class="lead">Po plačilu dobite na e-mail aktivacijsko kodo. S kodo odprete svoj projekt, kjer vpišete parcelo in nastavite objekt.</p>
+  <p class="lead">Izberite, vpišite e-mail in plačajte. Nato se prijavite z istim e-mailom in projekt je odprt.</p>
   <p id="demoZnak" hidden style="margin-top:12px"><span class="znacka demo">Predstavitveni način: plačilo in e-mail sta simulirana, nič ne odide nikamor</span></p>
 
   <!-- 1. korak: izbira in podatki -->
@@ -34,10 +35,9 @@
       <div class="stack" style="margin-top:22px">
         <label class="f">E-mail
           <input type="email" id="email" name="email" autocomplete="email" inputmode="email" required placeholder="ime@primer.si">
-          <small>Na ta naslov pošljemo kodo. Z istim naslovom se lahko tudi prijavite.</small>
+          <small>Po plačilu se prijavite s tem e-mailom (ali z Googlom na istem naslovu) in projekt se odklene sam.</small>
         </label>
-        <label class="chk"><input type="checkbox" id="pogoji" required><span>Strinjam se s <a href="pogoji.html" target="_blank">splošnimi pogoji</a> in <a href="pogoji.html#zasebnost" target="_blank">varstvom osebnih podatkov</a>.</span></label>
-        <label class="chk"><input type="checkbox" id="odstop" required><span>Želim, da dostop do digitalne vsebine začne takoj. Seznanjen sem, da s tem izgubim pravico do odstopa od pogodbe v 14 dneh.</span></label>
+        <label class="chk"><input type="checkbox" id="pogoji" required><span>Strinjam se s <a href="pogoji.html" target="_blank">splošnimi pogoji</a> in <a href="pogoji.html#zasebnost" target="_blank">varstvom osebnih podatkov</a>. Želim takojšen dostop do digitalne vsebine in vem, da s tem izgubim pravico do odstopa v 14 dneh.</span></label>
       </div>
     </div>
 
@@ -51,7 +51,7 @@
       <p class="mut small" style="margin:10px 0 16px">Enkratno plačilo, ni naročnina.</p>
       <div id="napaka1" class="obv err" role="alert" hidden></div>
       <button class="btn p w" type="submit" id="naprej" style="margin-top:12px">Na plačilo</button>
-      <p class="mut small" style="margin-top:12px">Že imate kodo? <a href="moj.html">Prijavite se in jo vnesite</a>.</p>
+      <p class="mut small" style="margin-top:12px">Ste že naročili? <a href="moj.html">Prijava</a></p>
     </aside>
   </form>
 
@@ -80,24 +80,6 @@
         <div class="v mut small"><span>E-mail</span><span id="p2Email"></span></div>
       </div>
     </aside>
-  </section>
-
-  <!-- 3. korak: uspeh -->
-  <section id="korak3" class="card" hidden style="margin-top:26px;max-width:680px" aria-labelledby="h3ok" tabindex="-1">
-    <h2 id="h3ok">Plačilo je uspelo</h2>
-    <p style="margin-top:10px" id="okBesedilo">Aktivacijsko kodo smo poslali na vaš e-mail.</p>
-    <ol class="mut" style="margin:14px 0 18px;padding-left:20px">
-      <li>Odprite e-mail »Vaša koda za projekt«.</li>
-      <li>Kliknite »Odprite svoj projekt« ali spodnji gumb.</li>
-      <li>Prijavite se z Googlom, Facebookom ali e-mailom in vnesite kodo.</li>
-    </ol>
-    <div class="vrsta">
-      <a class="btn p" href="moj.html">Odprite svoj projekt</a>
-      <button class="btn g" type="button" id="znova">E-maila ni? Pošlji kodo znova</button>
-    </div>
-    <label class="f" id="znovaPolje" hidden style="margin-top:14px">E-mail, s katerim ste naročili
-      <input type="email" id="znovaEmail" autocomplete="email" placeholder="ime@primer.si"></label>
-    <div id="obvZnova" class="obv ok" role="status" hidden style="margin-top:14px"></div>
   </section>
 
   <!-- samo v predstavitvenem načinu -->
@@ -136,7 +118,7 @@
   const osvezi = () => { const i = trenutni(); $("#pNaziv").textContent = i.naziv; $("#pCena").textContent = NG.evri(i.cena_centi); $("#pSkupaj").textContent = NG.evri(i.cena_centi); };
   $("#izdelki").addEventListener("change", osvezi); osvezi();
 
-  const pokazi = (k) => { ["#korak1", "#korak2", "#korak3"].forEach((s) => ($(s).hidden = s !== k)); window.scrollTo({ top: 0 }); };
+  const pokazi = (k) => { ["#korak1", "#korak2"].forEach((s) => ($(s).hidden = s !== k)); window.scrollTo({ top: 0 }); };
   const napaka = (el, sp) => { el.textContent = sp; el.hidden = !sp; };
   const zaseden = (b, da, besedilo) => { b.disabled = da; if (besedilo) b.textContent = besedilo; };
 
@@ -150,16 +132,19 @@
   nabiralnik();
 
   // povratek s Stripa
-  if (qs.get("placano")) { $("#okBesedilo").textContent = "Plačilo je potrjeno. Aktivacijsko kodo smo poslali na e-mail, ki ste ga vpisali."; pokazi("#korak3"); }
+  // po plačilu pri Stripu naravnost na prijavo: nakup se odklene sam, ko se prijavite z istim e-mailom
+  if (qs.get("placano")) { location.replace("moj.html?placano=1"); return; }
   if (qs.get("preklicano")) napaka($("#napaka1"), "Plačilo je bilo preklicano. Lahko poskusite znova.");
 
   let narocilo = null, email = "";
+  // prijavljen obiskovalec: e-mail je že izpolnjen
+  try { const u = await NG.uporabnik(); if (u && u.email && !$("#email").value) $("#email").value = u.email; } catch (e) { /* ni prijave */ }
   $("#korak1").addEventListener("submit", async (e) => {
     e.preventDefault();
     napaka($("#napaka1"), "");
     email = $("#email").value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { napaka($("#napaka1"), "Vpišite veljaven e-mail."); $("#email").focus(); return; }
-    if (!$("#pogoji").checked || !$("#odstop").checked) { napaka($("#napaka1"), "Za nadaljevanje potrdite obe polji pod e-mailom."); return; }
+    if (!$("#pogoji").checked) { napaka($("#napaka1"), "Za nadaljevanje potrdite polje pod e-mailom."); return; }
     const b = $("#naprej"); zaseden(b, true, "Pripravljam …");
     try {
       const r = await NG.naroci({ izdelek: trenutni().id, email, pogoji: true, odstop: true });
@@ -177,20 +162,11 @@
     const b = $("#placaj"), t = b.textContent; zaseden(b, true, "Plačujem …"); napaka($("#napaka2"), "");
     try {
       await NG.placajSimulacija(narocilo);
-      $("#okBesedilo").innerHTML = `Aktivacijsko kodo smo poslali na <b></b>.`; $("#okBesedilo b").textContent = email;
-      pokazi("#korak3"); $("#korak3").focus(); nabiralnik();
+      location.href = "moj.html?placano=1";
     } catch (er) { napaka($("#napaka2"), er.message); }
     finally { zaseden(b, false, t); }
   });
 
-  $("#znova").addEventListener("click", async () => {
-    const naslov = email || $("#znovaEmail").value.trim();
-    if (!naslov) { $("#znovaPolje").hidden = false; $("#znovaEmail").focus(); return; }
-    const b = $("#znova"); zaseden(b, true);
-    try { const r = await NG.posljiKodoZnova(naslov); $("#obvZnova").textContent = r.sporocilo; $("#obvZnova").hidden = false; nabiralnik(); }
-    catch (er) { $("#obvZnova").textContent = er.message; $("#obvZnova").hidden = false; }
-    finally { zaseden(b, false); }
-  });
 })();
 </script>
 </body>
