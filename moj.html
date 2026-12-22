@@ -60,7 +60,26 @@
   .isk-l small{color:var(--mut);font-size:13px}
   .isk-izb{margin-top:6px}
   @media(max-width:760px){.isk-g{grid-template-columns:minmax(0,1fr)}.isk-l{max-height:none}}
+  /* vdelano v konfigurator (ogled.html): vidna je le vsebina izbrane plošče */
+  .vd-skrij{display:none!important}
+  .vd body{background:var(--bg);min-height:0}
+  .vd body>nav,.vd body>footer,.vd body #nabiralnik,.vd body #demoZnak,.vd body #glavaApp,.vd body #zacetek,.vd body #prijava{display:none!important}
+  .vd body main{padding:12px 12px 32px;max-width:none}
+  .vd body .grid2{margin-top:0;grid-template-columns:minmax(0,1fr)}
+  .vd body .card{border:0;border-radius:0;padding:6px 4px;margin-top:0!important;background:none}
+  .vd body .card+.card{margin-top:22px!important}
+  .vd body .vz-h{display:none}.vd body .vz{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.vd body .vz-o{grid-column:1/-1;order:-1}.vd body .vz-p{grid-column:1/-1}.vd body .vz-p small{display:inline;margin-left:6px}.vd body .vz-m{display:block}
+  .vd body .lepljivo{margin-left:0;margin-right:0}.vd body fieldset.sk{margin-top:8px}
+  .zacetek{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:20px}
+  .zacetek .btn.p{min-height:56px;padding:0 30px;font-size:18px}
+  .zacetek details{flex:1 1 260px}.zacetek summary{cursor:pointer;color:var(--mut);font-size:15px;min-height:44px;display:flex;align-items:center}
 </style>
+<script>
+// konfigurator (ogled.html) to stran vdela kot stransko ploščo: ?vdelano=1&projekt=<id>&plosca=<ime>
+// velja le, če jo vdela stran z istega naslova
+window.VDELANO = (() => { try { return parent !== window && parent.location.origin === location.origin && new URLSearchParams(location.search).has("vdelano"); } catch { return false; } })();
+if (window.VDELANO) document.documentElement.classList.add("vd");
+</script>
 <script src="js/meni.js?v=20261221" defer></script>
 </head>
 <body>
@@ -114,7 +133,7 @@
 
   <!-- ===================== prijavljen ===================== -->
   <section id="app" hidden>
-    <div class="glava">
+    <div class="glava" id="glavaApp">
       <div>
         <h1>Moj projekt</h1>
         <p class="mut" style="margin-top:6px">Prijavljeni ste kot <b id="uEmail"></b> <span class="znacka" id="uPon"></span></p>
@@ -122,8 +141,25 @@
       <button class="btn g sm" type="button" id="bOdjava">Odjava</button>
     </div>
 
+    <!-- edini vhod v urejanje: vse funkcije projekta so v konfiguratorju (ogled.html) -->
+    <div id="zacetek">
+      <div class="zacetek">
+        <a class="btn p" id="bKonf" href="ogled.html" hidden>Odpri konfigurator</a>
+        <details id="kodaOkvir">
+          <summary>Imate kodo za nov projekt?</summary>
+          <form id="fKoda" class="vrsta" novalidate>
+            <input type="text" id="koda" class="koda-vnos" placeholder="NG-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex:1 1 200px" aria-label="Aktivacijska koda">
+            <button class="btn p" type="submit" id="bAkt">Aktiviraj</button>
+          </form>
+        </details>
+      </div>
+      <div id="obvKoda" class="obv" role="status" style="margin-top:12px" hidden></div>
+      <!-- samo dokler uporabnik nima nobenega projekta -->
+      <div class="izbire" id="izbire" role="list" style="margin-top:18px" hidden></div>
+    </div>
+
     <!-- vse obdelave vseh projektov: vsaka je svoja verzija -->
-    <section class="card" id="kartVerzije" hidden aria-labelledby="hVerzije" style="margin:18px 0">
+    <section class="card" id="kartVerzije" data-pl="verzije" hidden aria-labelledby="hVerzije" style="margin:18px 0">
       <h2 id="hVerzije">Verzije obdelav</h2>
       <p class="mut small" style="margin-top:6px">Vsaka obdelava se shrani kot nova verzija, najnovejša je na vrhu. Kliknite vrstico, da jo odprete.</p>
       <div class="vz-h" id="verzijeGlava" aria-hidden="true"><span>Parcela</span><span>Opis</span><span>Datum</span><span>Strošek</span></div>
@@ -132,35 +168,16 @@
       <div id="verzijeNapaka" class="obv err" role="alert" hidden></div>
     </section>
 
-    <!-- prva stran po prijavi: tri izbire, odklenjene glede na plačilo -->
-    <div id="izbira">
-      <div class="izbire" id="izbire" role="list"></div>
-      <section class="card koda-kart" aria-labelledby="hAkt">
-        <div>
-          <h2 id="hAkt">Imate kodo?</h2>
-          <p class="mut small" style="margin-top:4px">Kodo NG-… dobite na e-mail po plačilu. Z njo odklenete kupljeno izbiro.</p>
-        </div>
-        <form id="fKoda" class="vrsta" novalidate>
-          <input type="text" id="koda" class="koda-vnos" placeholder="NG-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex:1 1 200px" aria-label="Aktivacijska koda">
-          <button class="btn p" type="submit" id="bAkt">Aktiviraj</button>
-        </form>
-        <div id="obvKoda" class="obv" role="status" hidden></div>
-      </section>
-    </div>
-
     <div id="delo" hidden>
-    <div class="vrsta" style="margin-top:18px;justify-content:space-between">
-      <button class="btn g sm" type="button" id="bNazaj">← Nazaj na izbiro</button>
-      <h2 id="hPogled" style="margin:0"></h2>
-    </div>
-    <div class="projekti" id="projekti" role="group" aria-label="Moji projekti"></div>
+    <!-- vse spodaj se pokaže le v konfiguratorju; data-pl = plošče, na katerih je del viden -->
+    <div class="projekti" id="projekti" data-pl="projekt" role="group" aria-label="Moji projekti"></div>
 
     <div class="grid2">
       <!-- urejanje projekta -->
-      <form id="urejevalnik" class="card" hidden novalidate>
-        <label class="f">Ime projekta<input type="text" id="pNaziv" maxlength="120" required></label>
-        <div class="stanje" id="stanje" aria-label="Stanje priprave"></div>
-        <p class="mut small" id="stanjeOpis" style="margin-top:8px"></p>
+      <form id="urejevalnik" class="card" data-pl="projekt parcela objekt sadovnjak iskalnik" hidden novalidate>
+        <label class="f" data-pl="projekt">Ime projekta<input type="text" id="pNaziv" maxlength="120" required></label>
+        <div class="stanje" id="stanje" data-pl="projekt" aria-label="Stanje priprave"></div>
+        <p class="mut small" id="stanjeOpis" data-pl="projekt" style="margin-top:8px"></p>
         <div id="polja"></div>
         <div class="lepljivo">
           <button class="btn p" type="submit" id="bShrani">Shrani</button>
@@ -170,13 +187,13 @@
       </form>
 
       <div>
-        <section class="card" id="kartFunkcije" hidden aria-labelledby="hFun">
+        <section class="card" id="kartFunkcije" data-pl="projekt" hidden aria-labelledby="hFun">
           <h2 id="hFun">Orodja</h2>
           <p class="mut small" style="margin-top:6px">Ko podatke za vašo parcelo pripravimo, se orodja odprejo za vaš projekt. Do takrat lahko pogledate primer.</p>
           <ul class="funkcije" id="funkcije"></ul>
         </section>
 
-        <section class="card" id="kartZgod" hidden aria-labelledby="hZg">
+        <section class="card" id="kartZgod" data-pl="projekt" hidden aria-labelledby="hZg">
           <h2 id="hZg">Zgodovina sprememb</h2>
           <ul class="zgod" id="zgod"></ul>
         </section>
@@ -184,7 +201,7 @@
     </div>
 
     <!-- ===================== celoten paket: OPN + 3D model + gozdni vrt z enim klikom ===================== -->
-    <section class="card" id="kartPaket" hidden aria-labelledby="hPaket" style="margin-top:20px">
+    <section class="card" id="kartPaket" data-pl="obdelava" hidden aria-labelledby="hPaket" style="margin-top:20px">
       <div class="glava" style="margin-bottom:0">
         <div>
           <h2 id="hPaket">Celoten paket</h2>
@@ -206,7 +223,7 @@
     </section>
 
     <!-- ===================== pogoji OPN (faza 2) ===================== -->
-    <section class="card" id="kartOpn" hidden aria-labelledby="hOpn" style="margin-top:20px">
+    <section class="card" id="kartOpn" data-pl="opn" hidden aria-labelledby="hOpn" style="margin-top:20px">
       <div class="glava" style="margin-bottom:0">
         <div>
           <h2 id="hOpn">Pogoji OPN za parcelo</h2>
@@ -220,7 +237,7 @@
     </section>
 
     <!-- ===================== 3D model (Claude po postopku /zgradi1) ===================== -->
-    <section class="card" id="kart3d" hidden aria-labelledby="h3d" style="margin-top:20px">
+    <section class="card" id="kart3d" data-pl="obdelava" hidden aria-labelledby="h3d" style="margin-top:20px">
       <div class="glava" style="margin-bottom:0">
         <div>
           <h2 id="h3d">3D model objekta</h2>
@@ -236,7 +253,7 @@
     </section>
 
     <!-- ===================== Gozdni vrt (postopek /zasaditev) ===================== -->
-    <section class="card" id="kartVrt" hidden aria-labelledby="hVrt" style="margin-top:20px">
+    <section class="card" id="kartVrt" data-pl="sadovnjak" hidden aria-labelledby="hVrt" style="margin-top:20px">
       <div class="glava" style="margin-bottom:0">
         <div>
           <h2 id="hVrt">Gozdni vrt</h2>
@@ -251,7 +268,7 @@
     </section>
 
     <!-- ===================== Izvoz projekta v en HTML dokument (za PDF) ===================== -->
-    <section class="card" id="kartIzvoz" hidden aria-labelledby="hIzvoz" style="margin-top:20px">
+    <section class="card" id="kartIzvoz" data-pl="izvoz" hidden aria-labelledby="hIzvoz" style="margin-top:20px">
       <div class="glava" style="margin-bottom:0">
         <div>
           <h2 id="hIzvoz">Izvoz projekta</h2>
@@ -384,56 +401,62 @@
     ]],
   ];
 
-  // ------------------------------------------------ tri izbire na prvi strani
-  // [ključ, naslov, opis, potrebna funkcija, izdelek za nakup, cena, sklopi v urejevalniku]
+  // ------------------------------------------------ ponudba, dokler uporabnik nima projekta
+  // [ključ, naslov, opis, potrebna funkcija, izdelek za nakup, cena, ikona]
   const IZBIRE = [
-    ["gradnja", "Nov projekt gradnje", "Parcela, skladnost z OPN, 3D zasnova z notranjostjo, izkop in izvoz za projektanta.", "model3d", "paket", "29,99 € za parcelo", ["parcela", "objekt"],
+    ["gradnja", "Nov projekt gradnje", "Parcela, skladnost z OPN, 3D zasnova z notranjostjo, izkop in izvoz za projektanta.", "model3d", "paket", "29,99 € za parcelo",
       '<path d="M3 11 12 4l9 7v9H3z"/><path d="M9 20v-6h6v6"/>'],
-    ["iskalnik", "Iskalnik nepozidanih parcel", "Vpišete občino in lego, dobite nepozidane stavbne parcele z naklonom in razdaljo do ceste.", "iskalnik", "iskalnik", "10 €", ["iskalnik"],
+    ["iskalnik", "Iskalnik nepozidanih parcel", "Vpišete občino in lego, dobite nepozidane stavbne parcele z naklonom in razdaljo do ceste.", "iskalnik", "iskalnik", "10 €",
       '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'],
-    ["sadovnjak", "Izdelaj gozdni sadovnjak", "Zasaditev parcele po pasovih, z jarki za vodo in živo mejo, na pravem terenu.", "sadovnjak", "sadovnjak", "20 €", ["parcela", "sadovnjak"],
+    ["sadovnjak", "Izdelaj gozdni sadovnjak", "Zasaditev parcele po pasovih, z jarki za vodo in živo mejo, na pravem terenu.", "sadovnjak", "sadovnjak", "20 €",
       '<path d="M12 21v-7"/><circle cx="12" cy="9" r="6"/><path d="M8 21h8"/>'],
   ];
-  let pogled = null;  // izbrana izbira ali null (prva stran)
 
   function izrisiIzbire() {
-    $("#izbire").innerHTML = IZBIRE.map(([k, naslov, opis, f, izd, cena, , ikona]) => {
-      const imajo = projekti.filter((p) => p.funkcije.includes(f));
-      const odprta = imajo.length > 0;
-      return `<article class="izb ${odprta ? "" : "zakl"}" role="listitem">
+    const ima = projekti.length > 0;
+    $("#bKonf").hidden = !ima; $("#izbire").hidden = ima;
+    if (!ima) { $("#kodaOkvir").open = true; }
+    $("#izbire").innerHTML = ima ? "" : IZBIRE.map(([k, naslov, opis, , izd, cena, ikona]) => `<article class="izb zakl" role="listitem">
         <svg class="ik" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ikona}</svg>
         <h2>${naslov}</h2>
         <p class="mut">${opis}</p>
-        ${odprta
-          ? `<p class="small st-od">${imajo.length === 1 ? "Odklenjeno" : `Odklenjeno · ${imajo.length} projekti`}</p>
-             <div class="vrsta"><button class="btn p" type="button" data-izbira="${k}">Odpri</button>
-             ${k === "gradnja" ? `<a class="btn g" href="narocilo.html?izdelek=${izd}">Nova parcela · ${cena}</a>` : ""}</div>`
-          : `<p class="small st-za"><span aria-hidden="true">🔒</span> Zaklenjeno · ${cena}${k !== "gradnja" ? " ali v paketu" : ""}</p>
-             <div class="vrsta"><a class="btn p" href="narocilo.html?izdelek=${izd}">Naročite</a>
-             <button class="povezava small" type="button" data-imam-kodo>Imam kodo</button></div>`}
-      </article>`;
-    }).join("");
+        <p class="small st-za">${cena}${k !== "gradnja" ? " ali v paketu" : ""}</p>
+        <div class="vrsta"><a class="btn p" href="narocilo.html?izdelek=${izd}">Naročite</a></div>
+      </article>`).join("");
   }
 
-  function odpriIzbiro(k, projektId) {
-    const iz = IZBIRE.find((x) => x[0] === k);
-    if (!iz) return;
-    const imajo = projekti.filter((p) => p.funkcije.includes(iz[3]));
-    if (!imajo.length) return;
-    pogled = k;
-    $("#izbira").hidden = true; $("#delo").hidden = false;
-    $("#hPogled").textContent = iz[1];
-    const id = projektId && imajo.some((p) => p.id === projektId) ? projektId : (izbran && imajo.some((p) => p.id === izbran.id) ? izbran.id : imajo[0].id);
-    $("#projekti").innerHTML = imajo.length > 1 ? imajo.map((p) => `<button type="button" data-id="${p.id}" aria-pressed="${p.id === id}">${esc(p.naziv)}</button>`).join("") : "";
-    izberiProjekt(imajo.find((p) => p.id === id));
-    window.scrollTo({ top: 0 });
+  // ------------------------------------------------ konfigurator: ta stran je vdelana v ogled.html
+  const VD = window.VDELANO;
+  const javi = (vrsta, podatki = {}) => { if (VD) parent.postMessage({ ng: vrsta, ...podatki }, location.origin); };
+  let plosca = "projekt";
+  function pokaziPlosco(pl = plosca) {
+    if (!VD) return;
+    if (pl !== plosca) window.scrollTo({ top: 0 });
+    plosca = pl;
+    document.querySelectorAll("[data-pl]").forEach((el) => el.classList.toggle("vd-skrij", !el.dataset.pl.split(" ").includes(pl)));
   }
-
-  function naIzbiro() {
-    if (izbran && trenutno() !== osnova && !confirm("Imate neshranjene spremembe. Jih zavržem?")) return;
-    pogled = null; izbran = null;
-    $("#delo").hidden = true; $("#izbira").hidden = false;
-    izrisiIzbire();
+  function odpriProjekt(id) {
+    const p = projekti.find((x) => x.id === id) || (izbran && projekti.find((x) => x.id === izbran.id)) || projekti[0];
+    $("#delo").hidden = !p;
+    if (!p) { izberiProjekt(null); javi("brezProjekta"); return; }
+    $("#projekti").innerHTML = projekti.length > 1 ? projekti.map((x) => `<button type="button" data-id="${x.id}" aria-pressed="${x.id === p.id}">${esc(x.naziv)}</button>`).join("") : "";
+    izberiProjekt(p);
+  }
+  // naslov 3D ogleda za zadnja prikazana rezultata; konfigurator ga pokaže, ko se spremeni
+  function javiRezultat() {
+    const dat = (r, ime) => r && (r._datoteke || []).find((d) => d.endsWith("/" + ime));
+    const m = dat(zadnji3d, "model.html"), v = dat(zadnjiVrt, "plan.json");
+    javi("rezultat", { projekt: izbran && izbran.id, pot: m || dat(zadnjiVrt, "sadovnjak.html") || "", vrt: (m && v) || "" });
+  }
+  function odpriOgled(href) {
+    if (!VD) { open(href, "_blank", "noopener"); return; }
+    // verzija drugega projekta: tudi plošče morajo kazati ta projekt
+    const id = (new URLSearchParams(href.split("?")[1]).get("pot") || "").split("/")[0];
+    if (izbran && id !== izbran.id && projekti.some((p) => p.id === id)) {
+      if (trenutno() !== osnova && !confirm("Imate neshranjene spremembe. Jih zavržem?")) return;
+      odpriProjekt(id);
+    }
+    javi("odpri", { href });
   }
 
   // ------------------------------------------------ stanje strani
@@ -452,6 +475,7 @@
     smeGen = null;  // drug račun: dovoljenje za generiranje preverimo znova
     verzije = []; vseVerzije = false; clearTimeout(tikVerzij); $("#kartVerzije").hidden = true;
     if (!uporabnik) {
+      javi("prijava");
       $("#app").hidden = true; $("#prijava").hidden = false;
       const k = cakajocaKoda();
       if (k) { $("#kodaCaka").hidden = false; $("#kodaCaka").textContent = `Po prijavi bomo aktivirali vašo kodo ${k}.`; }
@@ -462,6 +486,7 @@
     document.querySelectorAll("[data-prijava]").forEach((x) => { x.textContent = "Moj projekt"; });
     $("#uEmail").textContent = uporabnik.email || "";
     $("#uPon").textContent = { google: "Google", facebook: "Facebook", email: "e-mail" }[uporabnik.ponudnik] || uporabnik.ponudnik;
+    if (VD) { await naloziProjekte(); return; }
     const k = cakajocaKoda();
     if (k) { localStorage.removeItem("ng-koda"); $("#koda").value = k; await aktiviraj(k); return; }
     if (await odkleniNakupe()) return;
@@ -480,8 +505,8 @@
         sessionStorage.removeItem("ng-placano");
         obvesti($("#obvKoda"), "");
         await naloziProjekte();
-        const p = nova[0], iz = IZBIRE.find((x) => p.funkcije.includes(x[3]));
-        if (iz) odpriIzbiro(iz[0], p.id);
+        obvesti($("#obvKoda"), `Nakup je odklenjen: »${nova[0].naziv}«. Kliknite »Odpri konfigurator«.`, "ok");
+        $("#bKonf").href = "ogled.html?projekt=" + encodeURIComponent(nova[0].id);
         return true;
       }
     }
@@ -495,8 +520,11 @@
   async function naloziProjekte() {
     try { projekti = await NG.projekti(); } catch (e) { projekti = []; obvesti($("#obvKoda"), e.message); }
     izrisiIzbire();
-    osveziVerzije();
-    if (pogled) odpriIzbiro(pogled);
+    if (!VD) { osveziVerzije(); return; }
+    const opn = qs.get("opn");
+    odpriProjekt(izbran ? izbran.id : qs.get("projekt"));
+    pokaziPlosco();
+    if (opn && izbran) { await osveziVerzije(); await odpriOpn(opn); }
   }
 
   // ------------------------------------------------ urejevalnik
@@ -512,32 +540,30 @@
   function izrisiPolja(p) {
     const n = p.nastavitve || {};
     let html = "";
-    const vidni = (IZBIRE.find((x) => x[0] === pogled) || [])[6];
     const sklop = ([sk, naslov, opis, , polja], izpusti = []) =>
-      `<fieldset class="sk"><legend>${naslov}</legend><p class="mut small">${opis}</p><div class="polja">${polja.filter((x) => !izpusti.includes(x[0])).map((x) => polje(sk, x, (n[sk] || {})[x[0]])).join("")}</div></fieldset>`;
-    const gradnja = pogled === "gradnja";
-    let podrobnosti = "";
+      `<fieldset class="sk" data-pl="${sk}"><legend>${naslov}</legend><p class="mut small">${opis}</p><div class="polja">${polja.filter((x) => !izpusti.includes(x[0])).map((x) => polje(sk, x, (n[sk] || {})[x[0]])).join("")}</div></fieldset>`;
+    const gradnja = p.funkcije.includes("model3d");
     for (const S of SKLOPI) {
       const [sk, , , f] = S;
       if (!p.funkcije.includes(f)) continue;
-      if (vidni && !vidni.includes(sk)) continue;
       if (gradnja && sk === "parcela") {
         // nov projekt gradnje: najprej samo k. o. in številka parcele, nato želje
-        html += `<fieldset class="sk"><legend>1. Parcela</legend><p class="mut small">Vpišite katastrsko občino in številko parcele. Vse ostalo (občino, mejo, teren, pogoje OPN) poiščemo sami.</p><div class="polja">${S[4].filter((x) => x[0] !== "obcina").map((x) => polje(sk, x, (n[sk] || {})[x[0]])).join("")}</div>${ISKALNIK_GUMB}</fieldset>`;
+        html += `<fieldset class="sk" data-pl="parcela"><legend>Parcela</legend><p class="mut small">Vpišite katastrsko občino in številko parcele. Vse ostalo (občino, mejo, teren, pogoje OPN) poiščemo sami.</p><div class="polja">${S[4].filter((x) => x[0] !== "obcina").map((x) => polje(sk, x, (n[sk] || {})[x[0]])).join("")}</div>${ISKALNIK_GUMB}</fieldset>`;
       } else if (gradnja && sk === "objekt") {
-        podrobnosti = `<details class="sk podr"><summary>Podrobnosti objekta (neobvezno)</summary><p class="mut small">Če že veste mere ali obliko, jih lahko vpišete tukaj. Sicer jih predlagamo iz vaših želja in pogojev OPN.</p>${sklop(S)}</details>`;
+html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz vaših želja in pogojev OPN.");
       } else if (sk === "parcela") html += sklop(S).replace(/<\/fieldset>$/, ISKALNIK_GUMB + "</fieldset>");
       else html += sklop(S);
     }
     // želje z glasom ali besedilom: pri vseh projektih
-    html += `<fieldset class="sk"><legend>${gradnja ? "2. Vaše želje" : "Želje in popravki"}</legend>
+    html += `<fieldset class="sk" data-pl="parcela objekt sadovnjak"><legend>${gradnja ? "Vaše želje" : "Želje in popravki"}</legend>
       <p class="mut small">${gradnja ? "Pritisnite »Govori« in povejte, kaj želite graditi, ali napišite: »zidanica s kletjo in teraso na jug«, »dve spalnici v mansardi«, »vhod s ceste«." : "Povejte v mikrofon ali napišite, kaj želite: »vhod na južni strani«, »teraso nad kletjo«, »več češenj ob poti«. Upoštevamo jih pri zasnovi."}</p>
       <div class="vrsta"><button class="btn g mic" type="button" id="bMic" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Govori</span></button>
       <input type="text" id="zeljaVnos" placeholder="ali napišite željo in pritisnite Enter" style="flex:1 1 220px" maxlength="300" aria-label="Nova želja"></div>
       <p class="mut small" id="micStanje" role="status" style="margin-top:6px"></p>
-      <ul class="zelje" id="zelje"></ul></fieldset>` + podrobnosti;
+      <ul class="zelje" id="zelje"></ul></fieldset>`;
     $("#polja").innerHTML = html;
     izrisiZelje(n.zelje || []);
+    pokaziPlosco();
     pripraviMikrofon();
     $("#zeljaVnos").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); dodajZeljo(e.target.value); e.target.value = ""; } });
   }
@@ -587,6 +613,8 @@
         else if (vr === "number") { if (el.value !== "") n[sk][kl] = Number(el.value); }
         else if (el.value.trim()) n[sk][kl] = el.value.trim();
       }
+      // sklopa, ki ga uporabnik še ni izpolnil, ne zapišemo: »jarki: ne« bi obdelava vzela kot željo
+      if (!(izbran.nastavitve || {})[sk] && Object.values(n[sk]).every((v) => v === false || (Array.isArray(v) && !v.length))) delete n[sk];
     }
     n.zelje = zelje;
     return n;
@@ -630,6 +658,7 @@
     izrisiOpn(opnSeje(p));
     osveziVerzije().then(() => { if (izbran === p) return naloziRezultate(p); });
     osnova = trenutno(); oznaciSpremembo();
+    javi("projekt", { projekt: p.id, naziv: p.naziv, funkcije: p.funkcije, parcela: parcelaProjekta(p) });
     naloziZgodovino();
     if (NG.nacin !== "demo" && smeGen === null)
       NG.smemGenerirati().then((v) => { smeGen = v; oznaciZaklep(); }).catch(() => {});
@@ -689,14 +718,14 @@
   }
   // kartice projekta pokažejo zadnje verzije za vpisano parcelo, nikoli rezultata druge parcele
   async function naloziRezultate(p) {
-    if (NG.nacin === "demo") return;
+    if (NG.nacin === "demo") { javiRezultat(); return; }
     const par = parcelaProjekta(p), v = {};
     for (const k of ["opn", "zgradi", "sadovnjak"]) v[k] = NGVerzije.zadnja(verzije, p.id, k, par);
     let n;
     try { n = await NGVerzije.nalozi(v); } catch { return; }
     if (!izbran || izbran.id !== p.id || tecejoTu) return;
     const { r, casi } = n;
-    izrisi3d(r.zgradi); izrisiVrt(r.sadovnjak);
+    izrisi3d(r.zgradi); izrisiVrt(r.sadovnjak); javiRezultat();
     if (r.opn) { sessionStorage.setItem("ng-opn-" + p.id, JSON.stringify(r.opn)); if (!opnVerzija) izrisiOpn(r.opn); izrisiVodnik(); }
     if (imaPaket(p) && (r.opn || r.zgradi || r.sadovnjak)) izrisiPaket(r, casi);
     const druga = (k) => !v[k] && par.st && verzije.some((o) => o.projekt_id === p.id && o.vrsta === k && o.stanje === "koncano");
@@ -708,9 +737,11 @@
   async function odpriOpn(id) {
     const o = verzije.find((x) => x.id === id);
     if (!o) return;
+    if (!VD) { location.href = `ogled.html?projekt=${encodeURIComponent(o.projekt_id)}&plosca=opn&opn=${encodeURIComponent(id)}`; return; }
+    javi("plosca", { plosca: "opn" }); pokaziPlosco("opn");
     if (!izbran || izbran.id !== o.projekt_id) {
       if (izbran && trenutno() !== osnova && !confirm("Imate neshranjene spremembe. Jih zavržem?")) return;
-      odpriIzbiro("gradnja", o.projekt_id);
+      odpriProjekt(o.projekt_id);
       if (!izbran || izbran.id !== o.projekt_id) return;
     }
     opnVerzija = id;
@@ -781,7 +812,7 @@
     const pot = m || sv;
     const href = pot ? "ogled.html?pot=" + encodeURIComponent(pot) + (m && v ? "&vrt=" + encodeURIComponent(v) : "") : "";
     $("#paketRezultat").innerHTML = `<h3 style="margin-top:16px;font-size:17px">Stroški po fazah</h3>${NGPregled.tabelaStroskov(r, casi)}
-      ${href ? `<p style="margin-top:12px"><a class="btn p" href="${esc(href)}" target="_blank" rel="noopener">Odpri 3D model s pregledom</a></p><p class="mut small">V 3D modelu kliknite gumb »Pregled projekta« na desni strani: tam so stroški, analiza OPN, objekt in gozdni vrt.</p>` : ""}`;
+      ${href ? `<p style="margin-top:12px"><a class="btn p" href="${esc(href)}" target="_blank" rel="noopener">Odpri 3D model s pregledom</a></p><p class="mut small">V vrstici nad 3D pogledom kliknite »Pregled projekta«: tam so stroški, analiza OPN, objekt in gozdni vrt.</p>` : ""}`;
   }
   async function celotenPaket() {
     const p = izbran, n = preberiObrazec(), par = n.parcela || {};
@@ -824,6 +855,7 @@
       if (izbran !== p) return;
       if (rez.zgradi) izrisi3d(rez.zgradi);
       if (rez.sadovnjak) izrisiVrt(rez.sadovnjak);
+      if (rez.zgradi || rez.sadovnjak) javiRezultat();
       izrisiPaket(rez, casi);
       osveziNapake3d(p, $("#paketNapake"));
       if (Object.values(stanje).some(([z]) => z === "✗")) obvesti($("#paketNapaka"), "Del paketa ni uspel. Podrobnosti so ob fazi zgoraj; ostale faze so shranjene.");
@@ -975,7 +1007,7 @@
     const kdaj = r._konec ? new Date(r._konec).toLocaleString("sl-SI", { dateStyle: "short", timeStyle: "short" }) : "";
     $("#m3dRezultat").innerHTML = `
       <p style="margin-top:12px"><a class="btn p" id="m3dOdpri" href="ogled.html?pot=${encodeURIComponent(pot)}" target="_blank" rel="noopener">Odpri 3D model</a></p><div id="m3dSkupaj"></div>
-      <p class="mut small" id="m3dBrezVrta" hidden>Gozdni vrt še ni zasnovan. Ko spodaj kliknete »Zasnuj gozdni vrt«, se pokaže tudi na tem 3D modelu.</p>
+      <p class="mut small" id="m3dBrezVrta" hidden>Gozdni vrt še ni zasnovan. Ko na plošči »Sadovnjak« kliknete »Zasnuj gozdni vrt«, se pokaže tudi na tem 3D modelu.</p>
       <p class="mut small" style="margin-top:8px">${kdaj ? "Izdelano " + esc(kdaj) + " · " : ""}parcela ${esc(r.parcela && r.parcela.st)}, k. o. ${esc(r.parcela && r.parcela.ko)}${r.opn ? "" : " · pogoji OPN niso bili najdeni"}</p>
       <p class="mut small">Strošek izdelave: <b>${usd(s.skupaj_usd)}</b> (Claude ${usd(s.izdelava_usd)}${s.opn_usd ? ", OPN " + usd(s.opn_usd) : ""}) · ${(s.vhod || 0).toLocaleString("sl-SI")} vhodnih in ${(s.izhod || 0).toLocaleString("sl-SI")} izhodnih žetonov · ${Math.round(s.cas_s || 0)} s · ${esc(s.model || "")}</p>`;
     povezavaSkupaj();
@@ -1019,7 +1051,7 @@
       const r = await opravilo(izbran.id, "zgradi", vhod, st);
       st("");
       r._konec = new Date().toISOString();
-      izrisi3d(r);
+      izrisi3d(r); javiRezultat();
       $("#m3dStanje").textContent = "3D model je pripravljen.";
     } catch (e) { st(""); obvesti($("#m3dNapaka"), e.message); }
     finally { b.disabled = false; osveziNapake3d(izbran); }
@@ -1063,7 +1095,7 @@
       const r = await opravilo(izbran.id, "sadovnjak", vhod, st);
       st("");
       r._konec = new Date().toISOString();
-      izrisiVrt(r);
+      izrisiVrt(r); javiRezultat();
       $("#vrtStanje").textContent = "Gozdni vrt je zasnovan.";
     } catch (e) { st(""); obvesti($("#vrtNapaka"), e.message); }
     finally { b.disabled = false; osveziNapake3d(izbran, $("#vrtNapake")); }
@@ -1094,8 +1126,7 @@
       $("#koda").value = "";
       obvesti($("#obvKoda"), `Koda je aktivirana: »${p.naziv}«.`, "ok");
       await naloziProjekte();
-      const iz = IZBIRE.find((x) => p.funkcije.includes(x[3]));
-      if (iz) odpriIzbiro(iz[0], p.id);
+      $("#bKonf").href = "ogled.html?projekt=" + encodeURIComponent(p.id);
     } catch (e) { obvesti($("#obvKoda"), e.message); await naloziProjekte(); }
     finally { b.disabled = false; }
   }
@@ -1133,14 +1164,11 @@
   $("#bDrugEmail").addEventListener("click", () => { $("#fOtp").hidden = true; $("#fEmail").hidden = false; $("#prOtp").value = ""; });
   $("#bOdjava").addEventListener("click", () => NG.odjava());
   $("#fKoda").addEventListener("submit", (e) => { e.preventDefault(); const k = $("#koda").value.trim(); if (k) aktiviraj(k); else obvesti($("#obvKoda"), "Vpišite kodo iz e-maila."); });
-  $("#izbire").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-izbira]"); if (b) return odpriIzbiro(b.dataset.izbira);
-    if (e.target.closest("[data-imam-kodo]")) { $("#koda").focus(); $("#koda").scrollIntoView({ block: "center", behavior: "smooth" }); }
-  });
-  $("#bNazaj").addEventListener("click", naIzbiro);
   $("#verzije").addEventListener("click", (e) => { const b = e.target.closest("[data-opn]"); if (b) odpriOpn(b.dataset.opn); });
   $("#bVerzije").addEventListener("click", () => { vseVerzije = !vseVerzije; izrisiVerzije(); });
-  $("#projekti").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) odpriIzbiro(pogled, b.dataset.id); });
+  $("#projekti").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (!b || (izbran && b.dataset.id === izbran.id)) return;
+    if (izbran && trenutno() !== osnova && !confirm("Imate neshranjene spremembe. Jih zavržem?")) return;
+    odpriProjekt(b.dataset.id); });
   $("#urejevalnik").addEventListener("input", oznaciSpremembo);
   $("#urejevalnik").addEventListener("change", oznaciSpremembo);
   $("#urejevalnik").addEventListener("change", izrisiVodnik);
@@ -1158,11 +1186,30 @@
   $("#b3d").addEventListener("click", zgradi3d);
   $("#bPaket").addEventListener("click", celotenPaket);
   $("#bLokPoslji").addEventListener("click", posljiLokalno);
-  $("#bLokPrikazi").addEventListener("click", () => { if (lokHref) open(lokHref, "_blank", "noopener"); });
+  $("#bLokPrikazi").addEventListener("click", () => { if (lokHref) odpriOgled(lokHref); });
   { const st = document.createElement("style"); st.textContent = NGPregled.css; document.head.appendChild(st); }
   $("#bVrt").addEventListener("click", zasnujVrt);
   $("#bIzvoz").addEventListener("click", izvoziProjekt);
   addEventListener("beforeunload", (e) => { if (izbran && !$("#delo").hidden && trenutno() !== osnova) e.preventDefault(); });
+
+  if (VD) {
+    // povezave na 3D ogled odpre konfigurator na mestu, druge strani v novem zavihku
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest("a[href]");
+      if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const h = a.getAttribute("href");
+      if (h.startsWith("ogled.html?")) { e.preventDefault(); odpriOgled(h); }
+      else if (!a.download && !h.startsWith("#")) { a.target = "_blank"; a.rel = "noopener"; }
+    });
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("dialog[open]")) javi("zapri"); });
+    addEventListener("message", (e) => {
+      if (e.source !== parent || e.origin !== location.origin || !e.data) return;
+      if (e.data.ng === "plosca") pokaziPlosco(String(e.data.plosca));
+      // nekaj je bilo poslano v obdelavo mimo teh kartic (npr. popravek iz 3D pogleda)
+      if (e.data.ng === "osvezi" && izbran) { osveziLokalno(izbran); osveziVerzije(); }
+    });
+    plosca = qs.get("plosca") || "projekt";
+  }
 
   // ------------------------------------------------ izbira parcele iz iskalnika (vzorec Trebnje)
   const ISKALNIK_GUMB = `<div class="vrsta isk-izb"><button class="btn g sm" type="button" id="bIsk">Izberi na karti iskalnika</button><span class="mut small">ali vpišite ročno</span></div>`;
@@ -1239,7 +1286,7 @@
 
   uporabnik = await NG.uporabnik();
   await prikazi();
-  await NG.obSpremembi((u) => { const prej = uporabnik && uporabnik.id; uporabnik = u; if ((u && u.id) !== prej) { izbran = null; pogled = null; $("#delo").hidden = true; $("#izbira").hidden = false; prikazi(); } });
+  await NG.obSpremembi((u) => { const prej = uporabnik && uporabnik.id; uporabnik = u; if ((u && u.id) !== prej) { izbran = null; $("#delo").hidden = true; prikazi(); } });
 })();
 </script>
 </body>

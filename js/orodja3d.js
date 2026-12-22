@@ -1,0 +1,98 @@
+// Konfigurator: vrstica z gumbi nad 3D pogledom (ogled.html) in stranska plošča z nastavitvami projekta.
+// Nastavitve in obdelave so v moj.html; tu jo vdelamo enkrat (?vdelano=1) in ji povemo, katero ploščo
+// naj pokaže. Tako neshranjeni vnosi in tekoče obdelave preživijo preklop med gumbi.
+// Sporočila (samo isti izvor): moj.html → { ng: projekt | rezultat | odpri | plosca | zapri | prijava | brezProjekta },
+// sem → { ng: plosca | osvezi }.
+(() => {
+  // [ključ, napis, funkcije projekta (ena zadošča), razlaga]
+  const PLOSCE = [
+    ["projekt", "Projekt", null, "Ime in izbira projekta, orodja, zgodovina sprememb"],
+    ["parcela", "Parcela", ["parcela"], "Katastrska občina, številka parcele in vaše želje"],
+    ["objekt", "Objekt", ["model3d"], "Vrsta, mere, etaže in streha objekta"],
+    ["sadovnjak", "Sadovnjak", ["sadovnjak"], "Želje za gozdni vrt in zasnova vrta"],
+    ["iskalnik", "Iskalnik", ["iskalnik"], "Pogoji za iskanje parcele"],
+    ["obdelava", "Obdelava", ["model3d"], "Izdelava modela, celoten paket, pošlji ali prikaži lokalno"],
+    ["opn", "OPN", ["opn"], "Pogoji občinskega prostorskega načrta"],
+    ["verzije", "Verzije", null, "Vse obdelave; klik odpre verzijo"],
+    ["izvoz", "Izvoz", null, "Izvoz projekta v dokument za PDF"],
+  ];
+  const slog = `
+  :root{--or-v:52px}
+  #orVrstica{position:fixed;inset:0 0 auto;height:var(--or-v);z-index:2147483647;display:flex;align-items:center;gap:6px;padding:0 10px;box-sizing:border-box;background:#1d2124;border-bottom:1px solid #3a4046;overflow-x:auto;scrollbar-width:thin}
+  #orVrstica a,#orVrstica button{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:#343a40;color:#fff;font:600 14px system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+  #orVrstica a{background:none;color:#d7dadd;padding:0 8px}
+  #orVrstica button:hover,#orVrstica a:hover{background:#4a5158}
+  #orVrstica button[aria-expanded=true]{background:#c4512b}
+  #orVrstica :focus-visible{outline:3px solid #f0b49f;outline-offset:-3px}
+  #orVrstica i{flex:none;width:1px;height:24px;background:#4a5158;margin:0 4px}
+  #orPas{position:fixed;top:var(--or-v);right:0;bottom:0;width:min(480px,100vw);z-index:2147483646;background:light-dark(#fff,#141618);color-scheme:light dark;box-shadow:-8px 0 30px rgba(0,0,0,.35);transform:translateX(105%);visibility:hidden;transition:transform .2s ease;display:flex;flex-direction:column}
+  #orPas.on{transform:none;visibility:visible}
+  #orPas header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;color:light-dark(#1d2124,#f3efe8)}
+  #orPas h2{font:700 18px system-ui,sans-serif;margin:0}
+  #orPas header button{border:0;background:#1d2124;color:#fff;border-radius:8px;min-height:36px;padding:0 14px;font:600 13px system-ui,sans-serif;cursor:pointer}
+  #orPas iframe{flex:1;width:100%;height:auto;border:0;background:transparent}
+  @media(prefers-reduced-motion:reduce){#orPas,#pgPas{transition:none!important}}`;
+
+  // moznosti: { projekt, plosca, opn, obSporocilu(podatki), obOdpiranju() }
+  function pripravi(moznosti) {
+    const st = document.createElement("style"); st.textContent = slog; document.head.append(st);
+    const vr = document.createElement("div");
+    vr.id = "orVrstica"; vr.setAttribute("role", "toolbar"); vr.setAttribute("aria-label", "Orodja projekta");
+    vr.innerHTML = '<a href="moj.html" title="Seznam verzij obdelav">← Moj projekt</a><i></i>'
+      + PLOSCE.map(([k, n, , o]) => `<button type="button" data-plosca="${k}" title="${o}" aria-expanded="false" aria-controls="orPas">${n}</button>`).join("") + "<i></i>";
+    const pas = document.createElement("aside");
+    pas.id = "orPas"; pas.setAttribute("aria-labelledby", "orNaslov");
+    pas.innerHTML = '<header><h2 id="orNaslov"></h2><button type="button">Zapri</button></header>';
+    document.body.append(vr, pas);
+    let okvir = null, odprta = "", nalozen = false;
+
+    const poslji = (p) => { if (okvir && nalozen) okvir.contentWindow.postMessage(p, location.origin); };
+    function nalozi(pl) {
+      if (okvir) return;
+      okvir = document.createElement("iframe");
+      okvir.title = "Nastavitve projekta"; okvir.allow = "microphone; downloads";
+      const q = new URLSearchParams({ vdelano: "1", plosca: pl || "projekt" });
+      if (moznosti.projekt) q.set("projekt", moznosti.projekt);
+      if (moznosti.opn) q.set("opn", moznosti.opn);
+      okvir.addEventListener("load", () => { nalozen = true; if (odprta) poslji({ ng: "plosca", plosca: odprta }); });
+      okvir.src = "moj.html?" + q;
+      pas.append(okvir);
+    }
+    function oznaci(pl) {
+      odprta = pl;
+      vr.querySelectorAll("[data-plosca]").forEach((b) => b.setAttribute("aria-expanded", String(b.dataset.plosca === pl)));
+      pas.classList.toggle("on", !!pl);
+      if (pl) pas.querySelector("h2").textContent = PLOSCE.find((x) => x[0] === pl)[1];
+    }
+    function odpri(pl) {
+      if (!PLOSCE.some((x) => x[0] === pl)) return;
+      if (moznosti.obOdpiranju) moznosti.obOdpiranju();
+      nalozi(pl); oznaci(pl); poslji({ ng: "plosca", plosca: pl });
+    }
+    function zapri() {
+      if (!odprta) return;
+      const b = vr.querySelector(`[data-plosca="${odprta}"]`);
+      oznaci(""); if (b) b.focus();
+    }
+    vr.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-plosca]"); if (!b) return;
+      if (odprta === b.dataset.plosca) zapri(); else odpri(b.dataset.plosca);
+    });
+    pas.querySelector("header button").addEventListener("click", zapri);
+    addEventListener("keydown", (e) => { if (e.key === "Escape") zapri(); });
+    addEventListener("message", (e) => {
+      if (!okvir || e.source !== okvir.contentWindow || e.origin !== location.origin || !e.data) return;
+      const d = e.data;
+      if (d.ng === "zapri") return zapri();
+      if (d.ng === "plosca") return odpri(d.plosca);
+      if (d.ng === "projekt") vr.querySelectorAll("[data-plosca]").forEach((b) => {
+        const f = PLOSCE.find((x) => x[0] === b.dataset.plosca)[2];
+        b.hidden = !!f && !f.some((x) => (d.funkcije || []).includes(x));
+        b.style.display = b.hidden ? "none" : "";
+      });
+      moznosti.obSporocilu(d);
+    });
+    return { vrstica: vr, odpri, zapri, nalozi, osvezi: () => { nalozi(); poslji({ ng: "osvezi" }); } };
+  }
+  window.NGOrodja = { pripravi };
+})();
