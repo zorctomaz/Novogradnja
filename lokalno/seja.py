@@ -13,7 +13,7 @@ import re
 import secrets
 import time
 import webbrowser
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote
 
@@ -112,6 +112,8 @@ def vnos_kljuca(seja: Seja, cas_s: int = 1500, odpri=webbrowser.open) -> bool:
         "<button>Shrani</button></form>")
 
     class H(BaseHTTPRequestHandler):
+        timeout = 5  # Chrome odpre tudi prazno povezavo; ta naj ne visi
+
         def log_message(self, *_):
             pass
 
@@ -147,7 +149,8 @@ def vnos_kljuca(seja: Seja, cas_s: int = 1500, odpri=webbrowser.open) -> bool:
                 napaka = f"Ni uspelo: {e}"
             self._stran(napaka)
 
-    s = HTTPServer(("127.0.0.1", 0), H)
+    s = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    s.daemon_threads = False  # server_close počaka, da brskalnik dobi zadnjo stran
     s.timeout = 1
     naslov = f"http://127.0.0.1:{s.server_port}/{skrivnost}"
     print(f"Vnos ključa v brskalniku: {naslov}", flush=True)
