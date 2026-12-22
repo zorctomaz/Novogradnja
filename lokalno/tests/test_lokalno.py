@@ -438,7 +438,7 @@ def test_seznam_za_aplikacijo():
         osnova | {"id": "b", "stanje": "v_teku", "zacetek": cas(50), "osvezeno": cas(30)},
         osnova | {"id": "c", "stanje": "cakajoce"}]
     zaprta = [osnova | {"id": "d", "stanje": "koncano", "zacetek": cas(30), "konec": cas(20), "obvesceno": cas(20),
-                        "poraba": {"skupaj": 173627, "po_ceniku_usd": 0.9},
+                        "poraba": {"skupaj": 173627, "po_ceniku_usd": 0.9, "omejitev": {"okno": {"pred": 1, "po": 2, "poraba": 1}}},
                         "rezultati": {"zgradi": {"id": "x", "datoteke": ["p/x/model.html"]}, "sadovnjak": {"id": "y", "datoteke": ["p/y/plan.json"]}}}]
     stara = [{"id": "s", "vrsta": "sadovnjak", "stanje": "napaka", "vhod": vhod["sadovnjak"], "napaka": "x", "datoteke": None, "stroski": None,
               "projekti": None, "ustvarjeno": cas(9), "zacetek": None, "konec": cas(8)}]
@@ -457,6 +457,7 @@ def test_seznam_za_aplikacijo():
     s, d = r["zgodovina"]
     assert s["id"] == "s" and not s["povezava"] and not s["lokalno"]
     assert d["povezava"].endswith("?pot=p%2Fx%2Fmodel.html&vrt=p%2Fy%2Fplan.json") and d["email"] and d["zetoni"] == 173627
+    assert d["omejitev"]["okno"]["poraba"] == 1
 
 
 @pytest.mark.parametrize("ovira,koda,zadnja", [
@@ -485,3 +486,55 @@ def test_cakaj_pove_ali_naj_se_zazene_znova(monkeypatch, tmp_path, lazni, capsys
     monkeypatch.setattr(delavec.sys, "argv", ["delavec.py", "cakaj"])
     assert delavec.main() == koda
     assert capsys.readouterr().out.strip().endswith(zadnja)
+
+
+def _usage(okno, teden, reset="Dec 23, 2:50am"):
+    return (f"You are currently using your subscription\n\nCurrent session: {okno}% used · 15m of 5h · resets {reset} (Europe/Ljubljana)\n"
+            f"Current week (all models): {teden}% used · day 5 of 7 · resets Dec 25, 11am (Europe/Ljubljana)\n\nLast 24h\n  55%  Turn off")
+
+
+def test_omejitev_razlika_in_ponastavitev():
+    import omejitev as om
+    r = lambda a, b: om.vrstice(om.razlika(om.razcleni(a), om.razcleni(b)))  # noqa: E731
+    assert r(_usage(11, 8), _usage(19, 8, "Dec 23, 2:49am")) == [
+        "Okno 5 ur: Pred: 11 % / Po: 19 % (poraba 8 %)", "Teden: Pred: 8 % / Po: 8 % (poraba pod 1 %)"]
+    assert "ponastavilo" in r(_usage(11, 8), _usage(12, 9, "Dec 23, 7:50am"))[0]
+    assert "ponastavilo" in r(_usage(90, 8), _usage(3, 9))[0]
+    assert om.razcleni("Usage: 0 input, 0 output") is None and om.vrstice(om.razlika(None, om.razcleni(_usage(1, 1)))) == []
+
+
+def test_omejitev_preberi(tmp_path):
+    import omejitev as om
+    exe = tmp_path / "claude"
+    exe.write_text(f"#!{sys.executable}\nimport json, sys\nassert sys.argv[1:3] == ['-p', '/usage']\n"
+                   f"print(json.dumps({{'type': 'result', 'result': {_usage(11, 8)!r}}}))\n")
+    exe.chmod(0o755)
+    assert om.preberi(str(exe), {})["okno"][0] == 11
+    exe.write_text(f"#!{sys.executable}\nprint('napaka')\n")
+    assert om.preberi(str(exe), {}) is None and om.preberi(str(tmp_path / "ni"), {}) is None
+
+
+@pytest.mark.parametrize("parcele,hkrati", [(("1",), False), (("1", "2"), True)])
+def test_omejitev_v_porabi_opravila(monkeypatch, tmp_path, lazni, capsys, parcele, hkrati):
+    import threading
+    import omejitev as om
+    skupaj, stanje, z = threading.Barrier(len(parcele)), [10], threading.Lock()
+
+    def obdelaj(vhod, **_):
+        skupaj.wait(5)
+        with z:
+            stanje[0] += 4
+        skupaj.wait(5)
+        return Rezultat({"stroski": {"vhod": 1, "izhod": 0}}, {})
+
+    _vrsta(monkeypatch, tmp_path, obdelaj)
+    exe, s = lazni()[0].exe, Vrsta(*parcele)
+    merilec = om.Merilec(lambda: om.razcleni(_usage(stanje[0], 8)))
+    delavec.obdelaj_vse(s, s.rpc("prevzemi_lokalno")[0], lambda: ClaudeCLI(exe, merilec=merilec), 3)
+    po = 10 + 4 * len(parcele)
+    for t in s.zakljuceno.values():
+        assert t["p_poraba"]["omejitev"] == {"okno": {"pred": 10, "po": po, "poraba": po - 10},
+                                             "teden": {"pred": 8, "po": 8, "poraba": 0}, "hkrati": hkrati}
+    assert merilec.skupaj()["okno"]["poraba"] == po - 10
+    izpis = capsys.readouterr().out
+    assert f"Okno 5 ur: Pred: 10 % / Po: {po} %" in izpis and ("tekla hkrati" in izpis) == hkrati

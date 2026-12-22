@@ -24,12 +24,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "streznik"))
 
 import httpx  # noqa: E402
 
+import omejitev as om  # noqa: E402
 import popravek as pp  # noqa: E402
 import seja as sj  # noqa: E402
 from app.napake import NapakaObdelave, opis_napake  # noqa: E402
 from app.nastavitve import Nastavitve  # noqa: E402
 from app.vrste import VRSTE, opn  # noqa: E402
-from claude_cli import ClaudeCLI, najdi_claude  # noqa: E402
+from claude_cli import ClaudeCLI, najdi_claude, okolje_narocnine  # noqa: E402
 from shramba import DiskShramba  # noqa: E402
 
 IME = {"opn": "Pogoji OPN", "zgradi": "3D model", "sadovnjak": "Gozdni vrt"}
@@ -83,6 +84,9 @@ class Gradnja:
         self.nacrti: dict[str, pp.Nacrt] = {}
         self.preneseni: list[str] = []  # deli, ki jih opravilo ne omenja, a sodijo v prikaz celote
         self._stoj, self._javlja = threading.Event(), None
+        merilec = getattr(claude, "merilec", None)
+        self._meritev = merilec and merilec.zacni()
+        self.omejitev: dict | None = None  # poraba naročnine v odstotkih, znana po izmeri_omejitev()
 
     def nacrtaj(self) -> str:
         """Določi, kaj se gradi v celoti, kaj popravi in kaj prenese; vrne način opravila za izpis."""
@@ -197,9 +201,15 @@ class Gradnja:
             self.seja.rpc("zakljuci_lokalno", p_id=self.o["id"], p_poraba=self.poraba(), p_napaka=napaka)
         return napaka is None
 
+    def izmeri_omejitev(self) -> None:
+        if self._meritev:
+            self.omejitev, self._meritev = self.claude.merilec.koncaj(self._meritev), None
+
     def poraba(self) -> dict:
+        self.izmeri_omejitev()
         c = self.claude
-        return c.poraba | {"skupaj": c.zetoni, "klici": c.klici, "po_ceniku_usd": round(c.usd, 4), "nacin": self.nacin}
+        return c.poraba | {"skupaj": c.zetoni, "klici": c.klici, "po_ceniku_usd": round(c.usd, 4), "nacin": self.nacin} | (
+            {"omejitev": self.omejitev} if self.omejitev else {})
 
     def izpisi(self) -> None:
         c, p = self.claude, self.claude.poraba
@@ -209,6 +219,10 @@ class Gradnja:
         self.pisi(f"  {'Skupaj':<12} {st(c.zetoni):>10}   (vhod {st(p['input_tokens'])}, predpomnilnik "
               f"{st(p['cache_creation_input_tokens'] + p['cache_read_input_tokens'])}, izhod {st(p['output_tokens'])}; {c.klici} klicev)")
         self.pisi(f"  Po ceniku API bi bilo {c.usd:.2f} USD; poraba gre v naročnino Claude Code.")
+        for v in om.vrstice(self.omejitev):
+            self.pisi("  " + v)
+        if self.omejitev and self.omejitev["hkrati"]:
+            self.pisi("  V odstotkih je tudi poraba opravil, ki so tekla hkrati.")
 
 
 def zahtevaj_ustavitev() -> None:
@@ -394,9 +408,13 @@ def main() -> int:
     disk = DiskShramba(sj.DATOTEKA.parent / "opn.json")
     opn._pomnilnik = lambda: disk
     prehod = threading.BoundedSemaphore(arg.hkrati)
-    izidi = obdelaj_vse(seja, o, lambda: ClaudeCLI(exe, prehod), arg.hkrati, konec, ustavi)
+    merilec = om.Merilec(lambda: om.preberi(exe, okolje_narocnine()))
+    izidi = obdelaj_vse(seja, o, lambda: ClaudeCLI(exe, prehod, merilec), arg.hkrati, konec, ustavi)
     uspelo = sum(ok for ok, _ in izidi)
     print(f"\nVSA OPRAVILA: {len(izidi)}, uspelo {uspelo}, skupaj {st(sum(c.zetoni for _, c in izidi))} žetonov iz naročnine.")
+    if len(izidi) > 1:
+        for v in om.vrstice(merilec.skupaj()):
+            print("SKUPAJ " + v)
     print(f"Na {STRAN} odprite konfigurator, novi model se pokaže sam.")
     if cakaj:
         # po omejitvi naročnine bi novo opravilo le padlo, nezaključeno pa bi se zgradilo in porabilo žetone še enkrat

@@ -2,7 +2,7 @@
 // ogled.html to kodo vstavi kot modul na konec strani objekta, podatke pa v window.__NG_VRT.
 // Modul uvozi isti 'three' kot stran, zato ob prvem risanju dobi njen prizor, kamero in renderer.
 // Obe strani uporabljata isti teren (x = vzhod, z = jug); višino uskladimo z žarki na teren.
-// Rastline so v polni ločljivosti kot v sadovnjak.html (deblo, veje, listi, plodovi, cvetovi; 10. leto),
+// Rastline so v polni ločljivosti kot v sadovnjak.html (deblo, veje, listi, plodovi, cvetovi; ob odprtju 10. leto),
 // koda je prenesena iz streznik/app/sadovnjak/predloga.html: ob spremembi tam spremeni tudi tu.
 // Ko je vrt prikazan, skrijemo vinograd strani objekta (window.__vine), ker vrt zasede isto parcelo.
 import * as THREE from 'three';
@@ -271,35 +271,89 @@ function najdiIzbirnik() {
   return el;
 }
 
-// Osnovne lege in barve hranimo enkrat; ob menjavi obdobja v medpomnilnik zapišemo samo vidne dele,
+// ---------------- rast po letih ----------------
+// Okvirne ocene za sadike iz drevesnice (visokodebelno drevje na bujni podlagi), ne podatki za posamezno rastišče:
+// [leta do polne velikosti, končna višina m, polmer krošnje m, prvi plodovi od, do (let po sajenju)]
+// Leta do rodnosti: razponi iz preglednic Virginia Tech, Missouri, Illinois Extension, RHS in Stark Bro's; dren, leska,
+// mušmula, goumi in šipek so splošna ocena.
+const RAST = {
+  'Jablana': [25, 6.5, 3.8, 5, 8], 'Hruška': [22, 6.5, 3.2, 5, 8], 'Hruška tepka': [30, 10, 4.2, 8, 12],
+  'Češnja': [25, 9, 4.3, 5, 7], 'Češplja': [18, 5.5, 2.8, 4, 6], 'Renkloda': [18, 5.5, 3, 4, 6],
+  'Vinogradniška breskev': [10, 4, 2.6, 2, 4], 'Marelica': [15, 5, 3, 3, 5], 'Kutina': [15, 4.5, 2.6, 5, 6],
+  'Mušmula': [15, 4, 2.4, 3, 5], 'Goumi': [7, 2.4, 1.5, 3, 4], 'Kovačnik': [7, 1.8, 1.1, 1, 3], 'Sibirska akacija': [10, 4, 2.1],
+  'Črni ribez': [5, 1.5, 0.8, 2, 3], 'Rdeči ribez': [5, 1.4, 0.75, 2, 3], 'Josta': [6, 1.8, 0.95, 2, 3], 'Kosmulja': [5, 1.2, 0.7, 3, 4],
+  'Aronija': [6, 1.8, 0.9, 2, 3], 'Malina': [3, 1.6, 0.7, 1, 2], 'Robida': [3, 1.8, 0.9, 1, 2], 'Leska': [12, 4.5, 1.6, 3, 5],
+  'Dren': [20, 4, 1.5, 3, 8], 'Šipek': [6, 2.4, 1.1, 2, 4], 'Črni bezeg': [8, 4.2, 1.5, 2, 3], 'Rakitovec': [10, 3.2, 1.3, 3, 4],
+  'Vinska trta': [5, 2, 0.8, 2, 4],
+};
+const DO_POLNE = { canopy: 25, low: 15, shrub: 6, hedge: 8, herb: 3, guild: 2 };  // za vrste, ki jih ni v tabeli
+const SADIKA = { canopy: 1.4, low: 1.2, shrub: 0.4, hedge: 0.5 };                  // višina ob sajenju, m
+const LETA = [0, 1, 3, 5, 10, 20, 30], LETO = 10;
+const DREVO = (p) => p.k === 'canopy' || p.k === 'low';
+const rastKljuc = (p) => RAST[p.sp] ? p.sp : String(p.sp).split(' ')[0];
+const rastOd = (p) => RAST[rastKljuc(p)] || [DO_POLNE[p.k] || 6, KIND[p.k].H, KIND[p.k].R];
+const baseH = (p) => rastOd(p)[1];
+// delež končne višine v danem letu: hitro na začetku, nato vse počasneje do polne velikosti
+function delezRasti(p, leto) {
+  const [T, H] = rastOd(p), s0 = SADIKA[p.k] ? Math.min(0.5, SADIKA[p.k] / H) : 0.35;
+  return s0 + (1 - s0) * Math.min(1, (1 - Math.exp(-2.5 * leto / T)) / (1 - Math.exp(-2.5)));
+}
+// velikost rastline v letu: v višina, s širina (mlade so ožje), l velikost listov, g gostota listov, r rodnost (0–1).
+// Mlada rastlina ima manj listov, ne le manjših, zato je risanje prvih let precej lažje.
+function velikost(p, leto) {
+  const v = delezRasti(p, leto), les = !!SADIKA[p.k], [, , , od, do_] = rastOd(p);
+  return { v, s: les ? v ** 1.2 : v, l: les ? Math.sqrt(v) : v, g: les ? v : 1,
+    r: od ? (leto < od ? 0 : 0.25 + 0.75 * rampa(leto, od, do_ + 4)) : leto >= 1 ? 1 : 0 };
+}
+const letOpis = (r) => r[3] ? `${r[3]}–${r[4]} let` : '';
+const stevilo = (v) => v.toLocaleString('sl-SI', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+// povzetek leta: povprečna višina po slojih in rodnost po vrstah (sorte iste vrste skupaj)
+function povzetekLeta(vse, leto) {
+  const viš = [['canopy', 'visoka drevesa'], ['low', 'nizka drevesa'], ['shrub', 'grmovnice'], ['hedge', 'živa meja']].map(([k, ime]) => {
+    const L = vse.filter((p) => p.k === k);
+    return L.length && `${ime} ≈ ${stevilo(L.reduce((a, p) => a + baseH(p) * delezRasti(p, leto), 0) / L.length)} m`;
+  }).filter(Boolean).join(', ');
+  const vrste = new Map();
+  for (const p of vse) { const k = rastKljuc(p); if (RAST[k] && RAST[k][3]) vrste.set(k, RAST[k]); }
+  const V = [...vrste].sort((a, b) => a[1][3] - b[1][3] || a[1][4] - b[1][4]);
+  const izpis = (naslov, L, leta) => L.length ? `${naslov}: ${L.map(([k, r]) => leta ? `${k} (${letOpis(r)})` : k).join(', ')}.` : '';
+  const rodi = V.filter(([, r]) => leto >= r[3]).length;
+  return { naslov: leto ? `${leto}. leto po sajenju, okvirna ocena` : 'Ob sajenju, okvirna ocena', visine: viš && viš[0].toUpperCase() + viš.slice(1) + '.',
+    rodi: V.length ? `Plodovi: ${rodi} od ${V.length} vrst` : '', vrste: [izpis('Že rodijo', V.filter(([, r]) => leto >= r[4])), izpis('Prvi plodovi', V.filter(([, r]) => leto >= r[3] && leto < r[4]), true),
+    izpis('Še ne rodijo', V.filter(([, r]) => leto < r[3]), true)].filter(Boolean) };
+}
+
+// Osnovne lege (polna velikost) in barve hranimo enkrat; ob menjavi obdobja ali leta v medpomnilnik zapišemo samo vidne dele,
 // zato se nič ne preračunava med risanjem, pozimi pa grafična kartica riše precej manj.
-function letniCas(vse, sloji) {
+function letniCas(vse, sloji, dy) {
   const vrste = new Map(), poRastlini = vse.map((p) => { if (!vrste.has(p.sp + p.k)) vrste.set(p.sp + p.k, { F: fenOd(p), S: specOf(p) }); return vrste.get(p.sp + p.k); });
   for (const v of vrste.values()) v.b = (v.F.b || RUMENA).map((x) => new THREE.Color(x));
   const svez = new THREE.Color('#9fd04e'), zim = new THREE.Color('#6f7a5c'), zelen = new THREE.Color('#7fa845');
-  let zadnji = null;
-  return (dan) => {
-    if (dan === zadnji) return false;
-    zadnji = dan;
+  let zadnji = '';
+  return (dan, leto) => {
+    if (dan + '/' + leto === zadnji) return false;
+    zadnji = dan + '/' + leto;
+    const vel_ = new Map(), rast = vse.map((p) => { const k = p.sp + p.k; if (!vel_.has(k)) vel_.set(k, velikost(p, leto)); return vel_.get(k); });
     for (const v of vrste.values()) v.s = stanjeVrste(v.F, dan);
     for (const { im, vrsta, n, M, C, pi } of sloji) {
       const A = im.instanceMatrix.array, B = im.instanceColor.array;
       let k = 0;
       for (let i = 0; i < n; i++) {
-        const v = poRastlini[pi[i]], s = v.s, h = (i * 0.618034) % 1;  // zlati rez: enakomerno redčenje po krošnji
-        let vel = 1, cilj = null, w = 0;
+        const p = vse[pi[i]], t = rast[pi[i]], v = poRastlini[pi[i]], s = v.s, h = (i * 0.618034) % 1;  // zlati rez: enakomerno redčenje po krošnji
+        let ds = t.s, dv = t.v, cilj = null, w = 0;  // merilo dela: vodoravno, navpično
         if (vrsta === 'list') {
-          if (h >= s.gost) continue;
-          vel = s.vel;
+          if (h >= s.gost * t.g) continue;
+          ds = dv = s.vel * t.l;
           if (s.jesen > 0) { const q = (i * 0.754878) % 1; cilj = v.b[q < 0.6 ? 0 : 1]; w = rampa(s.jesen * 1.9, q * 0.7, q * 0.7 + 0.3) * 0.92; }
           else if (s.svez > 0) { cilj = svez; w = s.svez * 0.5; }
           else if (s.zima) { cilj = zim; w = 0.4; }
         } else if (vrsta === 'les') { if (v.S.f === 'tall' && s.gost < 0.15) continue; }
-        else if (vrsta === 'cvet' || !v.S.frR) { if (!s.cvet) continue; }  // cvetovi zelišč (klasi, glavice) so med plodovi
-        else { if (h >= s.plod) continue; vel = s.plodVel; if (s.zrel < 1) { cilj = zelen; w = (1 - s.zrel) * 0.9; } }
+        else if (vrsta === 'cvet' || !v.S.frR) { if (!s.cvet || h >= t.r * t.g) continue; ds = dv = t.l; }  // cvetovi zelišč (klasi, glavice) so med plodovi
+        else { if (h >= s.plod * t.r * t.g) continue; ds = dv = s.plodVel * 0.8; if (s.zrel < 1) { cilj = zelen; w = (1 - s.zrel) * 0.9; } }
         const a = k * 16, m = i * 16, b = k * 3, c = i * 3;
-        for (let j = 0; j < 12; j++) A[a + j] = M[m + j] * vel;
-        A[a + 12] = M[m + 12]; A[a + 13] = M[m + 13]; A[a + 14] = M[m + 14]; A[a + 15] = 1;
+        for (let j = 0; j < 12; j += 4) { A[a + j] = M[m + j] * ds; A[a + j + 1] = M[m + j + 1] * dv; A[a + j + 2] = M[m + j + 2] * ds; }
+        const x = p.p[0], y = p.p[1] + dy, z = p.p[2];  // lega dela se krči proti korenini
+        A[a + 12] = x + (M[m + 12] - x) * t.s; A[a + 13] = y + (M[m + 13] - y) * t.v; A[a + 14] = z + (M[m + 14] - z) * t.s; A[a + 15] = 1;
         if (cilj) { B[b] = C[c] + (cilj.r - C[c]) * w; B[b + 1] = C[c + 1] + (cilj.g - C[c + 1]) * w; B[b + 2] = C[c + 2] + (cilj.b - C[c + 2]) * w; }
         else { B[b] = C[c]; B[b + 1] = C[c + 1]; B[b + 2] = C[c + 2]; }
         k++;
@@ -322,37 +376,31 @@ function dodajCvetenje(vse) {
   });
 }
 
-const LETO = 10;
-const growth = (k) => Math.min(1, 0.18 + 0.82 * (LETO - 1) / KIND[k].yr);
-const baseH = (p) => KIND[p.k].H * (p.sp == 'Češnja' ? 1.25 : 1) * (p.sp == 'Leska' || p.sp == 'Črni bezeg' ? 1.4 : 1);
-
-// zgradi vse rastline v skupino vrt; vrne nevidne krošnje za klik in funkcijo za menjavo dneva v letu
+// zgradi vse rastline v skupino vrt; vrne nevidne krošnje za klik in funkcijo za menjavo dneva v letu in leta rasti
 function zgradiRastline(vrt, vse, dy) {
   vse.forEach((p, pi) => {
     p.pi = pi;
     p.j = { s: 0.82 + rnd() * 0.36, h: 0.85 + rnd() * 0.3, ry: rnd() * 6.283, tx: (rnd() - 0.5) * 0.1, tz: (rnd() - 0.5) * 0.1 };
-    const S = specOf(p), K = KIND[p.k];
-    const H = baseH(p) * p.j.h, R = K.R * p.j.s * (p.sp == 'Češnja' ? 1.15 : 1);
+    const S = specOf(p), H = baseH(p) * p.j.h, R = rastOd(p)[2] * p.j.s;
     if (S.f == 'tree') genTree(pi, p, S, H, R); else if (S.f == 'shrub') genShrub(pi, p, S, H, R); else genHerb(pi, p, S, H, R);
   });
   dodajCvetenje(vse);
-  // končne lege: rastlina na terenu, zasukana in pomanjšana na 10. leto
+  // končne lege: rastlina na terenu, zasukana, v polni velikosti (leto rasti upošteva letniCas)
   const G = vse.map((p) => {
-    const g = growth(p.k), J = p.j;
+    const J = p.j;
     _e.set(J.tx, J.ry, J.tz); _q.setFromEuler(_e);
-    return { m: new THREE.Matrix4().compose(new THREE.Vector3(p.p[0], p.p[1] + dy, p.p[2]), _q.clone(), new THREE.Vector3(g, g, g)), g };
+    return new THREE.Matrix4().compose(new THREE.Vector3(p.p[0], p.p[1] + dy, p.p[2]), _q, new THREE.Vector3(1, 1, 1));
   });
   const W = new THREE.Matrix4();
   const sloji = [];
-  const mk = (vrsta, geo, mat, list, senca, prejme = true) => {
-    const L = list.filter((x) => !(x.f && G[x.pi].g < 0.45));
+  const mk = (vrsta, geo, mat, L, senca, prejme = true) => {
     if (!L.length) return;
     const im = new THREE.InstancedMesh(geo, mat, L.length);
     const M = new Float32Array(L.length * 16), C = new Float32Array(L.length * 3), pi = new Uint32Array(L.length);
-    L.forEach((x, i) => { W.multiplyMatrices(G[x.pi].m, x.m).toArray(M, i * 16); x.c.toArray(C, i * 3); pi[i] = x.pi; });
+    L.forEach((x, i) => { W.multiplyMatrices(G[x.pi], x.m).toArray(M, i * 16); x.c.toArray(C, i * 3); pi[i] = x.pi; });
     im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(L.length * 3), 3);
     sloji.push({ im, vrsta, n: L.length, M, C, pi });
-    list.length = 0;  // vmesnih objektov ne potrebujemo več
+    L.length = 0;  // vmesnih objektov ne potrebujemo več
     im.castShadow = senca; im.receiveShadow = prejme; im.frustumCulled = false;
     mat.clippingPlanes = [];
     vrt.add(im);
@@ -366,18 +414,22 @@ function zgradiRastline(vrt, vse, dy) {
   for (const k in PARTS.leaf) mk('list', leafG, new THREE.MeshStandardMaterial({ map: LT[k], alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75 }), PARTS.leaf[k], !lowP || k != 'needle', false);
   for (const k in PARTS.flower) mk('cvet', flG, new THREE.MeshStandardMaterial({ map: FT[k], alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.6 }), PARTS.flower[k], false, false);
   // nevidne krošnje za klik na rastlino
-  const klik = [], hitGeo = new THREE.IcosahedronGeometry(1, 0), M = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3();
+  const klik = [], naVelikost = [], hitGeo = new THREE.IcosahedronGeometry(1, 0), M = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3();
   for (const k of Object.keys(KIND)) {
     const L = vse.filter((p) => p.k === k);
     if (!L.length) continue;
     const cm = new THREE.InstancedMesh(hitGeo, new THREE.MeshBasicMaterial({ visible: false }), L.length);
-    L.forEach((p, n) => { const g = growth(k), H = baseH(p) * g * p.j.h, R = KIND[k].R * g * p.j.s; M.compose(v.set(p.p[0], p.p[1] + dy + H * 0.55, p.p[2]), q, s.set(R, H * 0.6, R)); cm.setMatrixAt(n, M); });
-    cm.computeBoundingSphere();
+    naVelikost.push((leto) => {
+      L.forEach((p, n) => { const g = velikost(p, leto), H = baseH(p) * g.v * p.j.h, R = rastOd(p)[2] * g.s * p.j.s; M.compose(v.set(p.p[0], p.p[1] + dy + H * 0.55, p.p[2]), q, s.set(R, H * 0.6, R)); cm.setMatrixAt(n, M); });
+      cm.instanceMatrix.needsUpdate = true; cm.computeBoundingSphere();
+    });
     cm.userData.rastline = L;
     vrt.add(cm);
     klik.push(cm);
   }
-  return { klik, naDan: letniCas(vse, sloji) };
+  const casi = letniCas(vse, sloji, dy);
+  let prej = null;
+  return { klik, naCas: (dan, leto) => { if (leto !== prej) { prej = leto; for (const f of naVelikost) f(leto); } return casi(dan, leto); } };
 }
 
 // vinograd in drugi nasadi strani objekta, ki jih vrt nadomesti
@@ -417,6 +469,34 @@ function nasadi(scene, vrt) {
   return [...n].filter((o) => o && o !== vrt);
 }
 
+// drsnik »Rast vrta« v vrstici kontrol strani, za skupino »Sonce«; gumb pokaže rast od sajenja naprej.
+// Velikosti se preračunajo samo ob premiku na drugo leto, med predvajanjem enkrat na korak.
+function drsnikLeta(obdobje, obLetu) {
+  const sk = document.createElement('div'), sonce = obdobje && obdobje.closest('.grp');
+  sk.className = 'grp'; sk.id = 'ngRast'; sk.setAttribute('role', 'group'); sk.setAttribute('aria-label', 'Rast gozdnega vrta po letih');
+  sk.innerHTML = `<span>Rast vrta</span><button type="button" aria-label="Predvajaj rast vrta">▶</button><input type="range" min="0" max="${LETA.length - 1}" step="1" value="${LETA.indexOf(LETO)}" aria-label="Leto po sajenju"><output style="font-size:13px;min-width:4.2em;font-variant-numeric:tabular-nums"></output>`;
+  const [, igraj, r, o] = sk.children;
+  let ura = 0;
+  const izpis = () => { const l = LETA[+r.value]; o.textContent = l ? l + '. leto' : 'sajenje'; r.setAttribute('aria-valuetext', l ? l + '. leto' : 'ob sajenju'); };
+  const nastavi = () => { izpis(); obLetu(LETA[+r.value]); };
+  const ustavi = () => { clearInterval(ura); ura = 0; igraj.textContent = '▶'; igraj.setAttribute('aria-label', 'Predvajaj rast vrta'); };
+  igraj.addEventListener('click', () => {
+    if (ura) { ustavi(); return; }
+    if (+r.value === LETA.length - 1) { r.value = 0; nastavi(); }
+    igraj.textContent = '❚❚'; igraj.setAttribute('aria-label', 'Ustavi');
+    ura = setInterval(() => { r.value = +r.value + 1; nastavi(); if (+r.value === LETA.length - 1) ustavi(); }, 1300);
+  });
+  r.addEventListener('input', () => { ustavi(); nastavi(); });
+  izpis();
+  if (sonce) sonce.after(sk);
+  else {
+    // stran brez znane vrstice kontrol: samostojna ploščica spodaj
+    sk.style.cssText = 'position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:2147483645;display:flex;gap:8px;align-items:center;padding:6px 14px;border-radius:999px;background:rgba(255,250,241,.94);color:#4a2f22;font:13px system-ui,sans-serif';
+    if (!document.documentElement.classList.contains('tour')) document.body.append(sk);
+  }
+  return { vidno: (da) => { if (!da) ustavi(); sk.style.display = da ? sonce ? '' : 'flex' : 'none'; } };
+}
+
 function dodaj(renderer, scene, camera) {
   // mreže prizora (teren, objekt, sosedje) za uskladitev višine
   const mreze = [];
@@ -436,10 +516,11 @@ function dodaj(renderer, scene, camera) {
   vrt.name = 'gozdni-vrt';
   scene.add(vrt);
   const vse = plan.plants.map((p) => ({ ...p })).concat((plan.guild || []).map((g) => ({ k: 'guild', sp: g[0], p: [g[1], g[2], g[3]] })));
-  const { klik, naDan } = zgradiRastline(vrt, vse, dy);
+  const { klik, naCas } = zgradiRastline(vrt, vse, dy);
   // listje, cvetovi in plodovi sledijo obdobju, izbranemu pri soncu
   const obdobje = najdiIzbirnik();
-  naDan(danIzbirnika(obdobje));
+  let leto = LETO;
+  naCas(danIzbirnika(obdobje), leto);
   // vinograd odstranimo iz prizora (ne le skrijemo), da ga gumbi strani objekta ne prižgejo znova
   const vinograd = nasadi(scene, vrt).map((o) => [o, o.parent]);
   const prikazi = (da) => { vrt.visible = da; for (const [o, st] of vinograd) { if (da) o.removeFromParent(); else if (st && !o.parent) st.add(o); } };
@@ -454,7 +535,7 @@ function dodaj(renderer, scene, camera) {
   }
 
   const risi = () => { try { renderer.render(scene, camera); } catch { /* naslednja slika */ } };
-  if (obdobje) for (const t of ['input', 'change']) obdobje.addEventListener(t, () => { if (naDan(danIzbirnika(obdobje)) && vrt.visible) risi(); });
+  if (obdobje) for (const t of ['input', 'change']) obdobje.addEventListener(t, () => { if (naCas(danIzbirnika(obdobje), leto) && vrt.visible) risi(); });
   // gumb za vklop in kartica z imenom rastline
   const c = document.createElement('div');
   // podatki (kartica rastline, seznam cen) levo od desnih gumbov (Pregled projekta, Vodnik); gumba v desni skupini nad njimi
@@ -469,7 +550,21 @@ function dodaj(renderer, scene, camera) {
   c.insertBefore(pl, kart);
   gCen.addEventListener('click', () => { pl.hidden = !pl.hidden; gCen.setAttribute('aria-pressed', !pl.hidden); gCen.setAttribute('aria-expanded', !pl.hidden); gCen.style.background = pl.hidden ? '#6b4f3f' : '#b35234'; });
   kart.textContent = `${st.canopy || 0} visokih, ${st.low || 0} nizkih dreves, ${st.shrub || 0} grmovnic, ${st.hedge || 0} v živi meji, ${st.herb || 0} gredic začimb · okvirno ${evri(Math.round(cen.z))}. Kliknite rastlino, dvoklik jo približa.`;
-  gumb.addEventListener('click', () => { prikazi(!vrt.visible); gumb.setAttribute('aria-pressed', vrt.visible); gumb.style.background = vrt.visible ? '#b35234' : '#6b4f3f'; risi(); });
+  // kartica leta je kratka, doba do prvih plodov po vrstah se razpre s klikom (in ostane razprta)
+  let razprto = false;
+  const pokaziLeto = () => {
+    const el = (t, txt, css) => { const e = document.createElement(t); e.textContent = txt; if (css) e.style.cssText = css; return e; };
+    const L = povzetekLeta(vse, leto);
+    kart.replaceChildren(el('b', L.naslov), el('div', L.visine));
+    if (!L.rodi) return;
+    const d = document.createElement('details');
+    d.open = razprto;
+    d.append(el('summary', L.rodi, 'cursor:pointer;padding:4px 0'), ...L.vrste.map((t) => el('div', t, 'margin-top:3px')));
+    d.addEventListener('toggle', () => { razprto = d.open; });
+    kart.append(d);
+  };
+  const drsnik = drsnikLeta(obdobje, (l) => { leto = l; if (naCas(danIzbirnika(obdobje), leto)) { pokaziLeto(); if (vrt.visible) risi(); } });
+  gumb.addEventListener('click', () => { prikazi(!vrt.visible); gumb.setAttribute('aria-pressed', vrt.visible); gumb.style.background = vrt.visible ? '#b35234' : '#6b4f3f'; drsnik.vidno(vrt.visible); risi(); });
   if (!document.documentElement.classList.contains('tour')) {
     let g = document.getElementById('ngDesno');
     if (!g) {
@@ -492,6 +587,8 @@ function dodaj(renderer, scene, camera) {
     const p = h.object.userData.rastline[h.instanceId];
     const cv_ = cenaVrste(p.sp, p.k);
     kart.textContent = `${p.sp} · ${IME[p.k]} · ${cv_.oc ? '≈ ' : ''}${evri(cv_.c)}/${cv_.e}${p.z ? ' · ' + p.z.toFixed(1) + ' m n. m.' : ''}${p.w ? ' · ' + p.w : ''}`;
+    const ra = rastOd(p);
+    kart.append(Object.assign(document.createElement('div'), { textContent: `${leto ? leto + '. leto' : 'Ob sajenju'}: višina ≈ ${stevilo(baseH(p) * delezRasti(p, leto) * p.j.h)} m${ra[3] ? ` · prvi plodovi po ${letOpis(ra).replace(/let$/, 'letih')}` : ''} (okvirno)` }));
     // približevanje kamere (js/zum3d.js); v notranjosti in med sprehodom ni na voljo
     if (window.NGZum && !window.NGZum.zaklenjeno()) {
       const b = document.createElement('button');
