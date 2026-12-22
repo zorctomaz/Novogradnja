@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="sl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Cstyle%3E.w%7Bstroke:%231d2124%7D@media(prefers-color-scheme:dark)%7B.w%7Bstroke:%23fff%7D%7D%3C/style%3E%3Cg%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M6%2058V27L32%206%2058%2027V58M18%2058V33.5L32%2022%2046%2033.5V58%27%20class=%27w%27%20stroke-width=%276%27/%3E%3Cpath%20d=%27M27%2061V41.5L32%2037.5%2037%2041.5V61Z%27%20fill=%27%23c4512b%27%20stroke=%27%23c4512b%27%20stroke-width=%272%27/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Cstyle%3E.w%7Bstroke:%234a2f22%7D@media(prefers-color-scheme:dark)%7B.w%7Bstroke:%23fff%7D%7D%3C/style%3E%3Cg%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M6%2058V27L32%206%2058%2027V58M18%2058V33.5L32%2022%2046%2033.5V58%27%20class=%27w%27%20stroke-width=%276%27/%3E%3Cpath%20d=%27M27%2061V41.5L32%2037.5%2037%2041.5V61Z%27%20fill=%27%23b35234%27%20stroke=%27%23b35234%27%20stroke-width=%272%27/%3E%3C/g%3E%3C/svg%3E">
 <script>if(/[?&]in=1/.test(location.search))document.documentElement.classList.add("inpage");</script>
 <script>if(/[?&]tour=1/.test(location.search))document.documentElement.classList.add("tour");</script>
 <style>.tour #bar,.tour #info,.tour #legend,.tour #side,.tour body>header,.tour #rooms,.tour #card{display:none!important}.tour main{display:block!important}.tour #stage{position:fixed!important;inset:0!important;height:auto!important}.tour #c{touch-action:none!important}</style>
@@ -8,24 +8,24 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141618);--ink:light-dark(#17191c,#eceae6);--mut:light-dark(#555b61,#a9aeb3);--soft:light-dark(#f3f1ed,#1c1f22);--line:light-dark(#e0ddd7,#2d3135);--brick:#c4512b;--char:#1d2124;--sky:#7cc4ff}
+:root{color-scheme:light;--bg:light-dark(#fbf6ec,#211812);--ink:light-dark(#4a2f22,#f3e7d6);--mut:light-dark(#6b4f3f,#c7b09b);--soft:light-dark(#f1e4cf,#2b2018);--line:light-dark(#e2d0b3,#4a3729);--brick:#b35234;--char:#4a2f22;--sky:#7cc4ff}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:14.5px/1.45 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
-header{background:var(--char);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
+header{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
 h1{font:800 20px/1.1 Archivo,sans-serif;margin:0}
-header p{margin:0;color:#c9cdd1;font-size:13.5px}
+header p{margin:0;color:var(--mut);font-size:13.5px}
 main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0}
 #stage{position:relative;min-height:0}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #err{position:absolute;inset:0;display:none;place-items:center;padding:24px;text-align:center}
-#card{position:absolute;left:12px;top:12px;width:min(300px,calc(100% - 24px));background:light-dark(rgba(255,255,255,.95),rgba(20,22,24,.95));border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:none}
+#card{position:absolute;left:12px;top:12px;width:min(300px,calc(100% - 24px));background:light-dark(rgba(255,255,255,.95),rgba(58,36,25,.95));border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:none}
 #card b{font:700 16px Archivo,sans-serif;display:block}
 #card span{color:var(--mut);font-size:13.5px}
 #card p{margin:6px 0 0}
 #card button{position:absolute;right:6px;top:6px;border:0;background:none;color:var(--mut);font-size:20px;width:36px;height:36px;cursor:pointer}
-#legend{position:absolute;left:12px;bottom:12px;right:12px;max-width:560px;background:light-dark(rgba(255,255,255,.9),rgba(20,22,24,.9));border-radius:10px;padding:8px 12px;font-size:13px;color:var(--mut);pointer-events:none}
+#legend{position:absolute;left:12px;bottom:12px;right:12px;max-width:560px;background:light-dark(rgba(255,255,255,.9),rgba(58,36,25,.9));border-radius:10px;padding:8px 12px;font-size:13px;color:var(--mut);pointer-events:none}
 aside{border-left:1px solid var(--line);overflow:auto;padding:12px 14px;background:var(--bg)}
 aside h2{font:800 16px Archivo,sans-serif;margin:0 0 6px}
 aside .all{display:flex;gap:8px;margin-bottom:8px}
@@ -56,7 +56,7 @@ output{font-variant-numeric:tabular-nums;min-width:3.6em;display:inline-block}
 @media(max-width:640px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);position:relative}#stage{grid-area:1/1}aside{grid-area:1/1;align-self:end;max-height:72%;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.18);z-index:2;display:none;overscroll-behavior:contain}body.list aside{display:block}#bList{display:inline-flex;align-items:center}#legend{display:none}body>header{padding:8px 14px}body>header p{font-size:12.5px}html.inpage body>header{display:none}}
 @media(pointer:coarse){button.t{min-height:44px}.sp{min-height:44px}.lk{min-height:40px;padding:4px 8px}#card button{width:44px;height:44px}input[type=range]{height:32px}}
 html.inpage:not(.fs) #c{touch-action:pan-y!important}
-</style><style>.np-cta{margin-left:auto;display:flex;gap:16px;align-items:center;align-self:center}.np-cta a{color:#fff;font:600 14px Inter,system-ui,sans-serif;text-decoration:none;white-space:nowrap}.np-cta .nar{background:#c4512b;padding:8px 16px;border-radius:999px}.np-cta .nar:hover{background:#a9431f}</style>
+</style><style>.np-cta{margin-left:auto;display:flex;gap:16px;align-items:center;align-self:center}.np-cta a{color:#4a2f22;font:600 14px Inter,system-ui,sans-serif;text-decoration:none;white-space:nowrap}.np-cta .nar{color:#fff;background:#b35234;padding:8px 16px;border-radius:999px}.np-cta .nar:hover{background:#96412a}</style>
 <script src="js/meni.js?v=20261221" defer></script>
 </head>
 <body>
@@ -166,7 +166,7 @@ const ctG=new THREE.Group();ctG.visible=false;{const a1=[],a5=[];const lo=Math.c
 scene.add(ctG);
 // višinske oznake na poudarjenih izohipsah (vsakih 5 m), na parceli
 const ctL=new THREE.Group();{const pc=PR.reduce((q,v)=>[q[0]+v[0]/PR.length,q[1]+v[1]/PR.length],[0,0]);
- const mk=t=>{const c=document.createElement('canvas');c.width=128;c.height=56;const x=c.getContext('2d');x.fillStyle='rgba(29,33,36,.82)';x.beginPath();x.roundRect?x.roundRect(4,8,120,40,20):x.rect(4,8,120,40);x.fill();x.fillStyle='#fff';x.font='600 26px Inter,system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,29);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true}));sp.scale.set(4.2,1.84,1);sp.renderOrder=5;return sp;};
+ const mk=t=>{const c=document.createElement('canvas');c.width=128;c.height=56;const x=c.getContext('2d');x.fillStyle='rgba(74,47,34,.82)';x.beginPath();x.roundRect?x.roundRect(4,8,120,40,20):x.rect(4,8,120,40);x.fill();x.fillStyle='#fff';x.font='600 26px Inter,system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,29);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true}));sp.scale.set(4.2,1.84,1);sp.renderOrder=5;return sp;};
  for(let L=Math.ceil(D.hmin/5)*5;L<=D.hmax;L+=5){const Lr=L-F;let best=null;
   for(let j=0;j<G.ny-1;j++)for(let i=0;i<G.nx-1;i++){const p=hn(i,j),q=hn(i+1,j);if((p<Lr)!=(q<Lr)){const x=G.x0+i+(Lr-p)/(q-p),z=G.z0-j;if(inP(x,z)){const d=Math.hypot(x-pc[0],z-pc[1]);if(!best||d<best.d)best={x,z,d};}}}
   if(best){const sp=mk(L+' m');sp.position.set(best.x,Lr+1.4,best.z);ctL.add(sp);}}}

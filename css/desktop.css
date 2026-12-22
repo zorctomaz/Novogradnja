@@ -23,7 +23,7 @@ nav>.in.band{max-width:none;padding-left:max(5vw,calc((100% - 1240px)/2));paddin
 .ctl>button{width:36px;height:36px}
 .ctl>button:hover{border-color:#fff}
 .dots button{cursor:pointer}
-.dots button:not([aria-current=true]):hover{background:#8a9096}
+.dots button:not([aria-current=true]):hover{background:#b08f7a}
 .bar{border-radius:0 0 0 16px}
 
 /* poudarki, cena, povezave */
@@ -39,8 +39,8 @@ nav>.in.band{max-width:none;padding-left:max(5vw,calc((100% - 1240px)/2));paddin
 #nav .logo{flex:none}
 #mnav{flex-wrap:nowrap;gap:0 clamp(12px,1.4vw,20px);white-space:nowrap}
 #mnav a{font-size:14.5px;padding-block:6px;border-bottom:2px solid transparent}
-#mnav a[aria-current=true]{color:#fff;border-bottom-color:var(--brick)}
-#mnav li:first-child a{color:#ffb79c;font-weight:600}
+#mnav a[aria-current=true]{color:var(--ink);border-bottom-color:var(--brick)}
+#mnav li:first-child a{color:var(--brickd);font-weight:600}
 #mnav li:first-child a::before{content:"‹ "}
 #nav .btn{flex:none}
 @media(max-width:1360px){#mnav li:has(a[href="#za-koga"]),#mnav li:has(a[href="#izvoz"]){display:none}}
@@ -48,8 +48,8 @@ nav>.in.band{max-width:none;padding-left:max(5vw,calc((100% - 1240px)/2));paddin
 @media(max-width:1000px){#mnav li:has(a[href="#iskalnik"]){display:none}}
 
 /* povezava nazaj na ogled nad naslovom */
-.back{display:inline-flex;align-items:center;gap:6px;margin-bottom:14px;color:#ffb79c;font-weight:600;font-size:15px;text-decoration:none}
-.back:hover{color:#fff}
+.back{display:inline-flex;align-items:center;gap:6px;margin-bottom:14px;color:var(--brickd);font-weight:600;font-size:15px;text-decoration:none}
+.back:hover{color:var(--ink)}
 
 /* glava podrobnosti: manj višine, manj teže */
 .hero:has(#m3d) h1{font-size:clamp(34px,3.6vw,52px)}
@@ -74,7 +74,8 @@ details.df>summary::after{content:"+";font:600 22px/1 Inter,sans-serif;color:var
 details.df[open]>summary::after{content:"−"}
 details.df>summary:hover{color:var(--brick)}
 details.df>:not(summary){margin:0 20px 18px}
-.dash details.df{background:none;border-color:#3a4045;margin-top:18px}
+.dash details.df{background:none;border-color:#6b4a39;margin-top:18px}
 .dash details.df>summary{color:#fff}
-.dash details.df>summary small{color:#c9cdd1}
-.dash details.df>summary:hover{color:#ffb79c}
+.dash details.df>summary small{color:#e6d5c0}
+.dash details.df>summary:hover{color:#f0c27a}
+.dash details.df>summary::after{color:#f0c27a}

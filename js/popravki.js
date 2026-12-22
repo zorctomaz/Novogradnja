@@ -3,24 +3,24 @@
 // Gumb stoji velik na levi strani 3D pogleda; okno je eno samo, zato menjava modela ne izbriše vpisanega.
 (() => {
   const CSS = `
-  #ppGumb{position:fixed;left:16px;top:50%;transform:translateY(-50%);z-index:2147483640;display:inline-flex;align-items:center;gap:12px;min-height:64px;padding:0 28px 0 22px;border:3px solid #fff;border-radius:999px;background:#c4512b;color:#fff;font:700 20px system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 26px rgba(0,0,0,.45)}
-  #ppGumb:hover{background:#a94322}
-  #ppGumb:focus-visible{outline:4px solid #1d2124;outline-offset:2px}
+  #ppGumb{position:fixed;left:16px;top:50%;transform:translateY(-50%);z-index:2147483640;display:inline-flex;align-items:center;gap:12px;min-height:64px;padding:0 28px 0 22px;border:3px solid #fff;border-radius:999px;background:#b35234;color:#fff;font:700 20px system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 26px rgba(0,0,0,.45)}
+  #ppGumb:hover{background:#96412a}
+  #ppGumb:focus-visible{outline:4px solid #4a2f22;outline-offset:2px}
   @media(max-width:600px){#ppGumb{left:10px;min-height:56px;padding:0 20px 0 16px;font-size:18px}}
-  #ppOkno{position:fixed;left:12px;top:calc(50% + 26px);transform:translateY(-50%);z-index:2147483647;width:min(400px,calc(100vw - 24px));max-height:calc(100vh - 76px);overflow:auto;box-sizing:border-box;background:#fbf8f3;color:#1d2124;border-radius:14px;padding:14px 16px 16px;box-shadow:0 8px 34px rgba(0,0,0,.45);font:14px/1.45 system-ui,sans-serif}
+  #ppOkno{position:fixed;left:12px;top:calc(50% + 26px);transform:translateY(-50%);z-index:2147483647;width:min(400px,calc(100vw - 24px));max-height:calc(100vh - 76px);overflow:auto;box-sizing:border-box;background:#fffaf1;color:#4a2f22;border-radius:14px;padding:14px 16px 16px;box-shadow:0 8px 34px rgba(0,0,0,.45);font:14px/1.45 system-ui,sans-serif}
   #ppOkno[hidden]{display:none}
   #ppOkno h2{font:700 18px system-ui,sans-serif;margin:0}
   #ppOkno p{margin:8px 0}
   #ppOkno .v{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
   #ppOkno fieldset{border:0;margin:8px 0 0;padding:0;display:flex;gap:16px}
-  #ppOkno textarea{display:block;width:100%;box-sizing:border-box;min-height:96px;margin:10px 0;padding:10px;border:1px solid #a9a297;border-radius:10px;background:#fff;color:inherit;font:16px/1.4 system-ui,sans-serif;resize:vertical}
-  #ppOkno button{min-height:40px;border-radius:10px;padding:8px 14px;font:600 14px system-ui,sans-serif;cursor:pointer;border:1px solid #1d2124;background:transparent;color:#1d2124}
+  #ppOkno textarea{display:block;width:100%;box-sizing:border-box;min-height:96px;margin:10px 0;padding:10px;border:1px solid #c3a785;border-radius:10px;background:#fff;color:inherit;font:16px/1.4 system-ui,sans-serif;resize:vertical}
+  #ppOkno button{min-height:40px;border-radius:10px;padding:8px 14px;font:600 14px system-ui,sans-serif;cursor:pointer;border:1px solid #4a2f22;background:transparent;color:#4a2f22}
   #ppOkno button:disabled{opacity:.5;cursor:default}
-  #ppOkno #ppPoslji{background:#c8553d;border-color:#c8553d;color:#fff}
-  #ppOkno #ppZapri{background:#1d2124;color:#fff;min-height:0;padding:6px 12px}
-  #ppMic[aria-pressed=true]{background:#1d2124!important;color:#fff!important}
+  #ppOkno #ppPoslji{background:#b35234;border-color:#b35234;color:#fff}
+  #ppOkno #ppZapri{background:#4a2f22;color:#fff;min-height:0;padding:6px 12px}
+  #ppMic[aria-pressed=true]{background:#4a2f22!important;color:#fff!important}
   #ppOkno .n{color:#a3271a;font-weight:600}
-  #ppOkno a{color:#a33f2a;font-weight:600}
+  #ppOkno a{color:#96412a;font-weight:600}
   #ppOkno [role=status]:empty,#ppOkno .n:empty{display:none}`;
 
   let projekt = "", deli = {}, okno = null, vrstniRed = 0;

@@ -18,8 +18,8 @@
     if (!b || b.dataset.ngDesno) return !!b;
     b.dataset.ngDesno = "1";
     const st = document.createElement("style");
-    st.textContent = `button[data-ng-desno="1"]{position:static!important;order:3;transform:none!important;margin:0!important;width:auto!important;height:auto!important;min-height:36px!important;padding:0 14px 0 12px!important;border:0!important;border-radius:999px 0 0 999px!important;background:#555!important;color:#fff!important;font:600 13px system-ui,sans-serif!important;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.3)!important}
-button[data-ng-desno="1"][aria-pressed=true]{background:#c4512b!important}`;
+    st.textContent = `button[data-ng-desno="1"]{position:static!important;order:3;transform:none!important;margin:0!important;width:auto!important;height:auto!important;min-height:36px!important;padding:0 14px 0 12px!important;border:0!important;border-radius:999px 0 0 999px!important;background:#6b4f3f!important;color:#fff!important;font:600 13px system-ui,sans-serif!important;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.3)!important}
+button[data-ng-desno="1"][aria-pressed=true]{background:#b35234!important}`;
     document.head.appendChild(st);
     skupina().appendChild(b);
     return true;
