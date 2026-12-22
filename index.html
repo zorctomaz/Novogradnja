@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Zgradimo</title>
 <meta name="description" content="Povejte številko parcele. Teren, pogoje občine in zasnovo objekta vidite v 3D, še preden začnete graditi.">
-<meta name="theme-color" content="#1d2124">
+<meta name="theme-color" content="#fbf6ec">
 <meta property="og:title" content="Zgradimo">
 <meta property="og:description" content="Gradnja, preverjena še pred prvim izkopom: teren, OPN in 3D zasnova iz številke parcele.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Cstyle%3E.w%7Bstroke:%231d2124%7D@media(prefers-color-scheme:dark)%7B.w%7Bstroke:%23fff%7D%7D%3C/style%3E%3Cg%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M6%2058V27L32%206%2058%2027V58M18%2058V33.5L32%2022%2046%2033.5V58%27%20class=%27w%27%20stroke-width=%276%27/%3E%3Cpath%20d=%27M27%2061V41.5L32%2037.5%2037%2041.5V61Z%27%20fill=%27%23c4512b%27%20stroke=%27%23c4512b%27%20stroke-width=%272%27/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Cstyle%3E.w%7Bstroke:%234a2f22%7D@media(prefers-color-scheme:dark)%7B.w%7Bstroke:%23fff%7D%7D%3C/style%3E%3Cg%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M6%2058V27L32%206%2058%2027V58M18%2058V33.5L32%2022%2046%2033.5V58%27%20class=%27w%27%20stroke-width=%276%27/%3E%3Cpath%20d=%27M27%2061V41.5L32%2037.5%2037%2041.5V61Z%27%20fill=%27%23b35234%27%20stroke=%27%23b35234%27%20stroke-width=%272%27/%3E%3C/g%3E%3C/svg%3E">
 <meta name="claude:search" content="Vstopna stran za novogradnjo: kratek voden 3D ogled, kaj je možno (parcela in teren, zasnova zidanice skladna z OPN, notranjost, izkop, gozdni sadovnjak, izvoz za projektanta), trije ključni poudarki, cena paketa in povezave do podrobnosti. Podrobnosti so na drugi strani.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141618);--ink:light-dark(#17191c,#eceae6);--mut:light-dark(#555b61,#a9aeb3);--brick:#c4512b;--char:#1d2124;--soft:light-dark(#f3f1ed,#1c1f22);--line:light-dark(#e0ddd7,#2d3135)}
+:root{color-scheme:light;--bg:light-dark(#fbf6ec,#211812);--ink:light-dark(#4a2f22,#f3e7d6);--mut:light-dark(#6b4f3f,#c7b09b);--brick:#b35234;--char:#4a2f22;--soft:light-dark(#f1e4cf,#2b2018);--line:light-dark(#e2d0b3,#4a3729)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
@@ -28,15 +28,16 @@ a{color:inherit}
 .in{max-width:1240px;margin-inline:auto}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;font:600 16px Inter,sans-serif;text-decoration:none;border:2px solid transparent;cursor:pointer;white-space:nowrap}
 .btn.p{background:var(--brick);color:#fff}
-.btn.p:hover{background:#a94322}
-.btn.g{border-color:currentColor;background:none;color:inherit}
+.btn.p:hover{background:#96412a}
+.btn.g{border-color:#d9a441;background:#d9a441;color:#4a2f22}
+.btn.g:hover{border-color:#e6b65c;background:#e6b65c}
 :focus-visible{outline:3px solid var(--brick);outline-offset:2px}
 
-nav{position:sticky;top:0;z-index:20;background:var(--char);color:#fff}
+nav{position:sticky;top:0;z-index:20;background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line)}
 nav .in{display:flex;align-items:center;gap:12px 24px;min-height:64px}
 .logo{display:flex;align-items:center;gap:10px;font:800 19px Archivo,sans-serif;text-decoration:none;margin-right:auto}
-nav .lk{color:#d7dadd;text-decoration:none;font-weight:500}
-nav .lk:hover{color:#fff}
+nav .lk{color:var(--mut);text-decoration:none;font-weight:500}
+nav .lk:hover{color:var(--ink)}
 nav .lk{white-space:nowrap}
 .naroci .cena{margin-left:.35em}
 @media(max-width:560px){.skrij-ozko{display:none!important}.naroci .cena{display:none}}
@@ -50,18 +51,18 @@ nav .lk{white-space:nowrap}
 .tour{position:relative;border-radius:22px;overflow:hidden;background:#d3e2ea;aspect-ratio:16/8.2;box-shadow:0 1px 0 var(--line)}
 .tour iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;transition:opacity .5s}
 .tour iframe.off{opacity:0;pointer-events:none}
-.cap{position:absolute;left:clamp(12px,2vw,24px);bottom:clamp(12px,2vw,24px);width:min(420px,calc(100% - 24px));background:rgba(20,22,24,.86);color:#fff;border-radius:18px;padding:18px 20px 14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.cap .n{font:600 13px Inter,sans-serif;color:#ffb79c;letter-spacing:.02em}
+.cap{position:absolute;left:clamp(12px,2vw,24px);bottom:clamp(12px,2vw,24px);width:min(420px,calc(100% - 24px));background:rgba(58,36,25,.86);color:#fff;border-radius:18px;padding:18px 20px 14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.cap .n{font:600 13px Inter,sans-serif;color:#f0c27a;letter-spacing:.02em}
 .cap h3{font-size:clamp(20px,2vw,24px);margin-top:4px}
-.cap p{color:#d7dadd;font-size:15px;margin-top:6px;min-height:3em}
+.cap p{color:#f1e4cf;font-size:15px;margin-top:6px;min-height:3em}
 .ctl{display:flex;align-items:center;gap:8px;margin-top:12px}
-.ctl button{width:40px;height:40px;border-radius:50%;border:1px solid #4a5056;background:none;color:#fff;font:600 16px Inter,sans-serif;cursor:pointer;display:grid;place-items:center}
-.ctl button:hover{background:#2c3135}
+.ctl button{width:40px;height:40px;border-radius:50%;border:1px solid #8a6650;background:none;color:#fff;font:600 16px Inter,sans-serif;cursor:pointer;display:grid;place-items:center}
+.ctl button:hover{background:#5f4030}
 .dots{display:flex;gap:6px;margin-left:auto}
-.dots button{width:10px;height:10px;border-radius:50%;border:0;padding:0;background:#5b6167}
+.dots button{width:10px;height:10px;border-radius:50%;border:0;padding:0;background:#6b4f3f}
 .dots button[aria-current=true]{background:var(--brick);width:24px;border-radius:5px}
 .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--brick);width:0}
-.ld{position:absolute;inset:0;display:grid;place-items:center;color:#46525a;font-weight:600;pointer-events:none}
+.ld{position:absolute;inset:0;display:grid;place-items:center;color:#6b4f3f;font-weight:600;pointer-events:none}
 
 /* trije poudarki */
 .pts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.4vw,32px)}
@@ -73,11 +74,10 @@ nav .lk{white-space:nowrap}
 /* cena */
 .price{background:var(--char);color:#fff;border-radius:22px;padding:clamp(22px,3vw,40px);display:flex;flex-wrap:wrap;align-items:center;gap:20px 40px}
 .price .v{font:800 clamp(40px,5vw,60px)/1 Archivo,sans-serif}
-.price .v small{font-size:.32em;font-weight:600;color:#c4c8cc;margin-left:8px}
-.price ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;color:#d7dadd;flex:1 1 260px}
-.price li::before{content:"✓ ";color:#ffb79c;font-weight:700}
+.price .v small{font-size:.32em;font-weight:600;color:#e6d5c0;margin-left:8px}
+.price ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;color:#f1e4cf;flex:1 1 260px}
+.price li::before{content:"✓ ";color:#f0c27a;font-weight:700}
 .price .acts{display:flex;flex-wrap:wrap;gap:10px}
-.price .btn.g{color:#fff}
 
 /* podrobnosti */
 .more h2{margin-bottom:6px}
@@ -89,18 +89,18 @@ nav .lk{white-space:nowrap}
 .tiles b::after{content:" →";color:var(--brick)}
 .tiles span{color:var(--mut);font-size:14.5px}
 
-footer{background:#121416;color:#aeb3b8;font-size:14px}
+footer{background:#3a2419;color:#dcc6ae;font-size:14px}
 footer .in{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}
 footer b{color:#fff;font-family:Archivo,sans-serif}
 </style>
-<link rel="stylesheet" href="css/desktop.css" media="(min-width: 901px)">
-<link rel="stylesheet" href="css/mobile.css" media="(max-width: 900px)">
+<link rel="stylesheet" href="css/desktop.css?v=20261222" media="(min-width: 901px)">
+<link rel="stylesheet" href="css/mobile.css?v=20261222" media="(max-width: 900px)">
 <script src="js/meni.js?v=20261221" defer></script>
 </head>
 <body>
 
 <nav aria-label="Glavni meni"><div class="in band" style="padding-block:8px">
-  <a class="logo" href="#top"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6 58V27L32 6 58 27V58M18 58V33.5L32 22 46 33.5V58" stroke="currentColor" stroke-width="6"/><path d="M27 61V41.5L32 37.5 37 41.5V61Z" fill="#c4512b" stroke="#c4512b" stroke-width="2"/></g></svg>Zgradimo</a>
+  <a class="logo" href="#top"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6 58V27L32 6 58 27V58M18 58V33.5L32 22 46 33.5V58" stroke="currentColor" stroke-width="6"/><path d="M27 61V41.5L32 37.5 37 41.5V61Z" fill="#b35234" stroke="#b35234" stroke-width="2"/></g></svg>Zgradimo</a>
   <a class="lk skrij-ozko" href="podrobnosti.html">Podrobnosti</a>
   <a class="lk prijava" href="moj.html" data-prijava>Prijava</a>
   <a class="btn p naroci" href="narocilo.html?izdelek=paket">Naročite<span class="cena">· 29,99 €</span></a>

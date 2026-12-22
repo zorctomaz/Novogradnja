@@ -486,7 +486,8 @@
     "naroci": { "verify_jwt": false },
     "placaj-simulacija": { "verify_jwt": false },
     "poslji-kodo": { "verify_jwt": false },
-    "stripe-webhook": { "verify_jwt": false }
+    "stripe-webhook": { "verify_jwt": false },
+    "obvesti-konec": { "verify_jwt": false }
   },
 
   "edge_runtime": {

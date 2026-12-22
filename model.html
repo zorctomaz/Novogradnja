@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="sl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Cstyle%3E.w%7Bstroke:%231d2124%7D@media(prefers-color-scheme:dark)%7B.w%7Bstroke:%23fff%7D%7D%3C/style%3E%3Cg%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M6%2058V27L32%206%2058%2027V58M18%2058V33.5L32%2022%2046%2033.5V58%27%20class=%27w%27%20stroke-width=%276%27/%3E%3Cpath%20d=%27M27%2061V41.5L32%2037.5%2037%2041.5V61Z%27%20fill=%27%23c4512b%27%20stroke=%27%23c4512b%27%20stroke-width=%272%27/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Cstyle%3E.w%7Bstroke:%234a2f22%7D@media(prefers-color-scheme:dark)%7B.w%7Bstroke:%23fff%7D%7D%3C/style%3E%3Cg%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M6%2058V27L32%206%2058%2027V58M18%2058V33.5L32%2022%2046%2033.5V58%27%20class=%27w%27%20stroke-width=%276%27/%3E%3Cpath%20d=%27M27%2061V41.5L32%2037.5%2037%2041.5V61Z%27%20fill=%27%23b35234%27%20stroke=%27%23b35234%27%20stroke-width=%272%27/%3E%3C/g%3E%3C/svg%3E">
 <script>if(/[?&]in=1/.test(location.search))document.documentElement.classList.add("inpage");</script>
 <script>if(/[?&]tour=1/.test(location.search))document.documentElement.classList.add("tour");</script>
 <style>.tour #bar,.tour #info,.tour #legend,.tour #side,.tour body>header,.tour #rooms,.tour #card{display:none!important}.tour main{display:block!important}.tour #stage{position:fixed!important;inset:0!important;height:auto!important}.tour #c{touch-action:none!important}.tour #digBox small{display:none}@media(min-width:601px){.tour #digBox{max-width:none}.tour #digBox dt{white-space:nowrap}}@media(max-width:600px){.tour #digBox{display:none!important}}</style>
-<style>.np-cta{margin-left:auto;display:flex;gap:16px;align-items:center;align-self:center}.np-cta a{color:#fff;font:600 14px Inter,system-ui,sans-serif;text-decoration:none;white-space:nowrap}.np-cta .nar{background:#c4512b;padding:8px 16px;border-radius:999px}.np-cta .nar:hover{background:#a9431f}</style>
+<style>.np-cta{margin-left:auto;display:flex;gap:16px;align-items:center;align-self:center}.np-cta a{color:#4a2f22;font:600 14px Inter,system-ui,sans-serif;text-decoration:none;white-space:nowrap}.np-cta .nar{color:#fff;background:#b35234;padding:8px 16px;border-radius:999px}.np-cta .nar:hover{background:#96412a}</style>
 <script src="js/meni.js?v=20261221" defer></script>
 <title>Zidanica Korita 861</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -14,10 +14,10 @@
 /* VOICE work: idejna zasnova za lastnika parcele
    IDEA list iz projektne mape: maketa na pravem pobočju, ob njej tehnični podatki
    PICTURE 3D maketa zidanice na terenu parcele 861 (plastnice GURS)
-   COLOUR temno zelena #00463c pas, belo, limeta #e6f5c8, koralna za opozorila
+   COLOUR topla: krem #fbf6ec, pesek #f1e4cf, terakota #b35234, med #d9a441, kakav #4a2f22
    TYPE Inter Tight 700 + Inter
    LAYOUT naslov v pasu, maketa čez ves zaslon, kontrole spodaj, podatki v vogalu; na telefonu enako, podatki zložljivi */
-:root{color-scheme:light dark;--bg:light-dark(#f4f6f3,#0f1513);--ink:light-dark(#10201c,#e7efe9);--band:#00463c;--bandink:#ffffff;--lime:#e6f5c8;--coral:#ff6f59;--panel:light-dark(rgba(255,255,255,.92),rgba(16,26,23,.92));--line:light-dark(#cfd8d2,#2c3a35);--btn:light-dark(#ffffff,#18231f);--btnon:#00463c;--muted:light-dark(#4a5a54,#a9b8b1)}
+:root{color-scheme:light;--bg:light-dark(#fbf6ec,#211812);--ink:light-dark(#4a2f22,#f3e7d6);--band:#fbf6ec;--bandink:#4a2f22;--lime:#6b4f3f;--coral:#d9a441;--panel:light-dark(rgba(255,250,241,.94),rgba(33,24,18,.92));--line:light-dark(#e2d0b3,#4a3729);--btn:light-dark(#fffaf1,#2b2018);--btnon:#b35234;--muted:light-dark(#6b4f3f,#c7b09b)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -34,8 +34,8 @@ header p{margin:0;color:var(--lime);font-size:14px}
 #info dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0 6px}
 #info dt{color:var(--muted)}
 #info dd{margin:0;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
-#digBox{position:absolute;right:12px;top:12px;z-index:3;display:none;background:rgba(255,255,255,.95);color:#17191c;border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:270px}
-#digBox.on{display:block}#digBox b{font-size:14.5px}#digBox dl{display:grid;grid-template-columns:auto auto;gap:2px 14px;margin:8px 0}#digBox dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}#digBox i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}#digBox small{color:#555b61;display:block}
+#digBox{position:absolute;right:12px;top:12px;z-index:3;display:none;background:rgba(255,255,255,.95);color:#4a2f22;border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:270px}
+#digBox.on{display:block}#digBox b{font-size:14.5px}#digBox dl{display:grid;grid-template-columns:auto auto;gap:2px 14px;margin:8px 0}#digBox dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}#digBox i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}#digBox small{color:#6b4f3f;display:block}
 @media(max-width:600px){#digBox{left:8px;right:8px;top:8px;max-width:none;font-size:12.5px;padding:9px 11px}#digBox dl{margin:4px 0}#digBox small{display:none}}
 #legend{margin:6px 0 0;color:var(--muted);font-size:13px}
 #info .src{font-size:13px;color:var(--muted);margin:6px 0 0}
@@ -48,7 +48,7 @@ button{font:500 14px Inter,sans-serif;color:var(--ink);background:var(--btn);bor
 button:hover{border-color:var(--btnon)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
 button[aria-pressed=true]{background:var(--btnon);color:#fff;border-color:var(--btnon)}
-input[type=range]{width:120px;accent-color:#00463c}
+input[type=range]{width:120px;accent-color:#b35234}
 select{font:14px Inter,sans-serif;padding:6px;border-radius:7px;border:1px solid var(--line);background:var(--btn);color:var(--ink)}
 #clk{font-variant-numeric:tabular-nums;font-size:13px;min-width:3.2em}
 #walk{position:absolute;inset:0;display:none;pointer-events:none}
@@ -74,7 +74,7 @@ select{font:14px Inter,sans-serif;padding:6px;border-radius:7px;border:1px solid
 /* vgrajeno v stran: en prst navpično pomika stran, vodoravno vrti, dva prsta približata */
 html.inpage:not(.fs) #stage:not(.walking) #c{touch-action:pan-y!important}
 </style>
-<style id="emb">:root{--band:#1d2124;--btnon:#c4512b;--lime:#ffd9c9}html.emb header{display:none}</style>
+<style id="emb">html.emb header{display:none}</style>
 <script>if(window.top!==window.self){document.documentElement.classList.add("emb");addEventListener("DOMContentLoaded",()=>{const d=document.getElementById("info");if(d)d.open=false;});}</script>
 
 
@@ -299,7 +299,7 @@ function buildContours(){const a=[],b=[]; const lo=Math.ceil(D.hmin), hi=Math.fl
 
 // izohipse na terenu (1 m, vsakih 5 m poudarjene, z višinskimi oznakami)
 function isoLabel(t){const c=document.createElement('canvas'); c.width=128; c.height=56; const x=c.getContext('2d');
- x.fillStyle='rgba(29,33,36,.82)'; x.beginPath(); x.roundRect?x.roundRect(4,8,120,40,20):x.rect(4,8,120,40); x.fill(); x.fillStyle='#fff'; x.font='600 26px Inter,system-ui,sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(t,64,29);
+ x.fillStyle='rgba(74,47,34,.82)'; x.beginPath(); x.roundRect?x.roundRect(4,8,120,40,20):x.rect(4,8,120,40); x.fill(); x.fillStyle='#fff'; x.font='600 26px Inter,system-ui,sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(t,64,29);
  const tx=new THREE.CanvasTexture(c); tx.colorSpace=THREE.SRGBColorSpace; const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true})); sp.scale.set(2.6,1.14,1); sp.renderOrder=5; return sp;}
 function buildIso(){const a=[],b=[],lab={}; const nx=G.nx, ny=G.ny, H=new Float32Array(nx*ny);
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++) H[j*nx+i]=hMod(G.x0+i,G.z0-j)+F;
@@ -531,7 +531,7 @@ function setRoof(k){for(const p of roofPanels){p.material[2]=k=='tile'?mTile:mSh
 
 // napisi prostorov
 function label(t1,t2){const c=document.createElement('canvas'); c.width=512;c.height=150; const g=c.getContext('2d');
- g.fillStyle='rgba(0,70,60,.92)'; g.beginPath(); g.roundRect(4,4,504,142,26); g.fill(); g.fillStyle='#fff'; g.font='600 46px Inter, sans-serif'; g.textAlign='center'; g.fillText(t1,256,66,480); g.fillStyle='#e6f5c8'; g.font='500 40px Inter, sans-serif'; g.fillText(t2,256,120);
+ g.fillStyle='rgba(74,47,34,.92)'; g.beginPath(); g.roundRect(4,4,504,142,26); g.fill(); g.fillStyle='#fff'; g.font='600 46px Inter, sans-serif'; g.textAlign='center'; g.fillText(t1,256,66,480); g.fillStyle='#e6f5c8'; g.font='500 40px Inter, sans-serif'; g.fillText(t2,256,120);
  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true})); s.scale.set(2.3,0.67,1); s.renderOrder=10; return s;}
 const labels={klet:new THREE.Group(),etaza:new THREE.Group()}; bldg.add(labels.klet,labels.etaza); labels.klet.visible=labels.etaza.visible=false;
 for(const r of RM){const s=label(r.n,fmt(r.a,1)+' m²'); const fy=r.f=='klet'?0:B.hK; s.position.set((r.x0+r.x1)/2,fy+1.9,(r.z0+r.z1)/2); if(r.n.length>18) s.scale.set(2.6,0.76,1); labels[r.f].add(s);}
@@ -822,8 +822,8 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.1); if(!vis|
 <script type="module">
 // primer gozdnega vrta (src/plan.json, parcela 861) v istem prizoru kot zidanica; ?vrt=0 ga izklopi
 if (!/[?&]vrt=0/.test(location.search)) {
-  try { window.__NG_VRT = await (await fetch('src/plan.json')).json(); await import('./js/vrt-v-prizoru.js?v=20261221a'); }
+  try { window.__NG_VRT = await (await fetch('src/plan.json')).json(); await import('./js/vrt-v-prizoru.js?v=20261222a'); }
   catch (e) { console.warn('gozdni vrt', e); }
 }
 </script>
-<script src="js/izkop-desno.js?v=20261221b"></script>
+<script src="js/izkop-desno.js?v=20261222a"></script>
