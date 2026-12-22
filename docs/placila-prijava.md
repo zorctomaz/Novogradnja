@@ -5,7 +5,7 @@
 1. **narocilo.html**: kupec izbere paket (29,99 €), zasaditev (20 €) ali iskalnik (10 €), vpiše e-mail in potrdi soglasji (pogoji, odpoved odstopu pri digitalni vsebini).
 2. **Plačilo**: zaenkrat simulirano (`NACIN_PLACILA=simulacija`). S Stripom (`NACIN_PLACILA=stripe`) se odpre Stripe Checkout, plačilo pa potrdi `stripe-webhook`.
 3. Po plačilu strežnik ustvari **aktivacijsko kodo** `NG-XXXXX-XXXXX` in jo pošlje na e-mail. V bazi je shranjen le hash kode.
-4. **moj.html**: prijava z **Googlom**, **Facebookom** ali **6-mestno kodo po e-mailu** (Supabase Auth). Kupec vnese aktivacijsko kodo, ali pa jo povezava v e-mailu vnese sama, in nastane **projekt** v njegovi lasti.
+4. **moj.html**: prijava z **Googlom**, **Facebookom** ali **kodo po e-mailu** (Supabase Auth). Kupec vnese aktivacijsko kodo, ali pa jo povezava v e-mailu vnese sama, in nastane **projekt** v njegovi lasti.
 5. V projektu ureja parcelo, objekt, sadovnjak in iskalnik (glede na kupljeno) ter želje z glasom ali besedilom. Vsaka shranjena sprememba gre v zgodovino in jo lahko razveljavi.
 6. Funkcije, ki niso v naročilu, so zaklenjene. Stanje projekta (`prejeto` → `v_pripravi` → `pripravljeno`) nastavi izvajalec v Supabase.
 
