@@ -124,3 +124,37 @@ def test_en_del_pade_drugi_se_zapise(monkeypatch, lazni):
     assert len(zapisi) == 1 and zapisi[0]["p_datoteke"][0] in s.datoteke
     konec = s.klici[-1]
     assert konec[0] == "zakljuci_lokalno" and konec[1]["p_napaka"] == "Gozdni vrt: ni terena"
+
+
+def test_kljuc_se_shrani_le_ce_deluje(tmp_path, monkeypatch):
+    import httpx
+    import seja
+
+    monkeypatch.setattr(seja, "DATOTEKA", tmp_path / "d" / "seja.json")
+    s = seja.Seja("https://x.supabase.co")
+    s.http = httpx.Client(transport=httpx.MockTransport(
+        lambda r: httpx.Response(200 if r.headers["apikey"] == "sb_secret_dober" and "authorization" not in r.headers else 401, json=[])))
+    for slab in ("sb_publishable_x", "geslo", "sb_secret_slab"):
+        with pytest.raises(seja.NapakaSupabase):
+            s.shrani_kljuc(slab)
+    with pytest.raises(seja.NiKljuca):
+        s.rpc("prevzemi_lokalno")
+    s.shrani_kljuc(" sb_secret_dober\n")
+    assert seja.DATOTEKA.exists() and s.rpc("prevzemi_lokalno") == []
+
+
+def test_cakanje_ujame_klik_in_prezivi_izpad(monkeypatch):
+    import httpx
+
+    monkeypatch.setattr(delavec.time, "sleep", lambda _: None)
+    odg = iter([[], httpx.ConnectError("x"), [], [{"id": "o"}]])
+
+    class S:
+        def rpc(self, ime):
+            o = next(odg)
+            if isinstance(o, Exception):
+                raise o
+            return o
+    assert delavec.pocakaj_opravilo(S()) == {"id": "o"}
+    odg = iter([[]])
+    assert delavec.pocakaj_opravilo(S(), 0) is None

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Lokalna gradnja za novogradnja.fotra.net (ukaz /zgradi_web v Claude Code).
 
-  python lokalno/zgradi_web.py             prevzame zadnje opravilo, zgradi in vrne rezultat
-  python lokalno/zgradi_web.py prijava     odpre prijavo v brskalniku (enkrat)
-  python lokalno/zgradi_web.py odjava      pozabi prijavo na tem računalniku
+  python lokalno/zgradi_web.py             počaka na klik »Pošlji lokalno«, zgradi in vrne rezultat
+  python lokalno/zgradi_web.py enkrat      enako, a brez čakanja, če opravila ni
+  python lokalno/zgradi_web.py kljuc       odpre obrazec za skrivni ključ Supabase (enkrat)
+  python lokalno/zgradi_web.py izbrisi-kljuc
 
 Ta datoteka uporablja le standardno knjižnico: ob prvem zagonu pripravi lokalno/.venv s
 knjižnicami strežnika in se zažene v njem.

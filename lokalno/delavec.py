@@ -1,7 +1,7 @@
 """Lokalni delavec: prevzame zadnje opravilo iz Supabase, ga zgradi z isto kodo kot strežnik
 (streznik/app) in s Claude Code namesto Claude API ter rezultat vrne na stran.
 
-Zažene ga lokalno/zgradi_web.py. Izhodne kode: 0 končano, 1 napaka, 2 potrebna prijava, 3 ni opravila.
+Zažene ga lokalno/zgradi_web.py. Izhodne kode: 0 končano, 1 napaka, 2 potreben ključ, 3 ni opravila.
 """
 
 from __future__ import annotations
@@ -31,6 +31,9 @@ from shramba import DiskShramba  # noqa: E402
 IME = {"opn": "Pogoji OPN", "zgradi": "3D model", "sadovnjak": "Gozdni vrt"}
 STRAN = "https://novogradnja.fotra.net/moj.html"
 UTRIP_S = 45
+PREVERI_S = 15  # kako pogosto pogleda, ali je kdo kliknil »Pošlji lokalno«
+# najdaljše čakanje; s 30 min gradnje ostane pod 2 h, kolikor sme teči ukaz v ozadju Claude Code
+CAKANJE_S = 80 * 60
 
 
 def st(n: int) -> str:
@@ -131,34 +134,55 @@ class Gradnja:
         print(f"  Po ceniku API bi bilo {c.usd:.2f} USD; poraba gre v naročnino Claude Code.")
 
 
+def pocakaj_opravilo(seja, cas_s: float = CAKANJE_S) -> dict | None:
+    """Preverja bazo, dokler ne pride opravilo; kratek izpad omrežja čakanja ne ustavi."""
+    konec, obvesceno, napak = time.monotonic() + cas_s, False, 0
+    while True:
+        try:
+            v = seja.rpc("prevzemi_lokalno")
+            napak = 0
+            if v:
+                return v[0]
+        except (sj.NapakaSupabase, httpx.HTTPError) as e:
+            napak += 1
+            if napak >= 20:
+                raise
+            print(f"(Supabase se ne odziva: {type(e).__name__}; poskušam naprej)")
+        if time.monotonic() + PREVERI_S > konec:
+            return None
+        if not obvesceno:
+            print("Čakam na klik »Pošlji lokalno« …")
+            obvesceno = True
+        time.sleep(PREVERI_S)
+
+
 def main() -> int:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     ukaz = sys.argv[1] if len(sys.argv) > 1 else "zgradi"
-    if ukaz == "odjava":
+    if ukaz == "izbrisi-kljuc":
         sj.DATOTEKA.unlink(missing_ok=True)
-        print("Prijava na tem računalniku je izbrisana.")
+        print("Ključ na tem računalniku je izbrisan.")
         return 0
     seja = sj.Seja()
-    if ukaz == "prijava":
-        ok = sj.prijava_v_brskalniku(seja)
-        print("PRIJAVA USPEŠNA" if ok else "Prijava ni bila dokončana.")
+    if ukaz == "kljuc":
+        ok = sj.vnos_kljuca(seja)
+        print("KLJUČ SHRANJEN" if ok else "Ključ ni bil vnesen.")
         return 0 if ok else 1
-    if ukaz != "zgradi":
+    if ukaz not in ("zgradi", "enkrat"):
         print(__doc__)
         return 1
     try:
         claude = ClaudeCLI()  # pred prevzemom, da manjkajoči Claude Code ne porabi opravila
-        v = seja.rpc("prevzemi_lokalno")
-    except sj.NiPrijave:
-        print("POTREBNA PRIJAVA: zaženite »prijava«.")
+        o = pocakaj_opravilo(seja, 0 if ukaz == "enkrat" else CAKANJE_S)
+    except sj.NiKljuca:
+        print("POTREBEN KLJUČ: zaženite »kljuc«.")
         return 2
     except (NapakaObdelave, sj.NapakaSupabase, httpx.HTTPError) as e:
         print(f"NAPAKA: {e}")
         return 1
-    if not v:
-        print("NI OPRAVILA: na strani Moj projekt kliknite »Pošlji lokalno«.")
+    if not o:
+        print("NI OPRAVILA: nihče ni kliknil »Pošlji lokalno«.")
         return 3
-    o = v[0]
     vhod = next(iter(o["vhod"].values()))
     kdaj = datetime.fromisoformat(o["ustvarjeno"]).astimezone()
     print(f"Opravilo z dne {kdaj:%d. %m. %Y %H:%M}: parcela {vhod.get('st')}, k. o. {vhod.get('ko')}")
@@ -167,9 +191,9 @@ def main() -> int:
     g = Gradnja(seja, o, claude)
     try:
         ok = g.zazeni()
-    except (sj.NiPrijave, sj.NapakaSupabase, httpx.HTTPError) as e:
+    except (sj.NiKljuca, sj.NapakaSupabase, httpx.HTTPError) as e:
         g.izpisi()
-        print(f"\nNAPAKA: rezultata ni bilo mogoče zaključiti v Supabase ({e or 'prijava je potekla'}).")
+        print(f"\nNAPAKA: rezultata ni bilo mogoče zaključiti v Supabase ({e or 'ključ ne velja več'}).")
         return 1
     g.izpisi()
     print(f"\n{'KONČANO' if ok else 'KONČANO Z NAPAKAMI'}. Na {STRAN} kliknite »Prikaži lokalno«.")
