@@ -3,7 +3,7 @@
 Isti paket kot »Izdelaj celoten paket«, le da ga zgradi uporabnikov računalnik: PIS in GURS kliče z domačega naslova,
 Claude pa teče prek Claude Code (`claude -p`), zato poraba gre v naročnino in ne na račun Claude API.
 
-1. `moj.html` → »Pošlji lokalno« zapiše opravilo v tabelo `lokalna_opravila` (starejše čakajoče istega projekta nadomesti).
+1. Moj projekt → »Odpri konfigurator« → Obdelava → »Pošlji lokalno« zapiše opravilo v tabelo `lokalna_opravila` (starejše čakajoče istega projekta nadomesti).
 2. V Claude Code vpišite `/zgradi_web`. Skripta `lokalno/zgradi_web.py` enkrat
    preveri bazo, prevzame zadnje čakajoče opravilo in požene iste vrste kot
    strežnik (`streznik/app/vrste`: `opn`, nato hkrati `zgradi` in `sadovnjak`).

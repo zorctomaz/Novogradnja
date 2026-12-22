@@ -18,9 +18,9 @@ da se žetoni ne porabljajo dvakrat. Uporabniku piši slovensko in kratko.
    - `2` ali »POTREBEN KLJUČ«: zaženi `python ~/zgradimo/lokalno/zgradi_web.py kljuc` (v ozadju). Odpre se brskalnik
      z navodili, kjer uporabnik enkrat prilepi skrivni ključ Supabase. Ključa nikoli ne sprašuj v pogovoru in ne beri
      datoteke `~/.zgradimo/seja.json`. Po »KLJUČ SHRANJEN« ponovi korak 2.
-   - `3`: opravila ni. Povej, naj na https://novogradnja.fotra.net/moj.html klikne »Pošlji lokalno« in nato znova pokliče ukaz. Končaj.
+   - `3`: opravila ni. Povej, naj na https://novogradnja.fotra.net/moj.html odpre konfigurator in pod »Obdelava« klikne »Pošlji lokalno« in nato znova pokliče ukaz. Končaj.
    - `1`: povej, kateri del ni uspel in zakaj (iz izpisa). Uspešni deli so že na strani. Istega opravila ne ponavljaj sam.
    - `0`: končano.
 4. **Zaključek.** Naj se začne z »✅ GRADNJA KONČANA« (ali »❌ GRADNJA NI USPELA«), nato v eni vrstici, ali je bila polna gradnja ali popravek
    (in kaj je popravljeno), tabela porabe žetonov po delih in skupaj, kot jo izpiše skripta, in povezava https://novogradnja.fotra.net/moj.html z navodilom
-   »kliknite Prikaži lokalno«.
+   »odprite konfigurator, zadnji model se pokaže sam«.

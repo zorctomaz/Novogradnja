@@ -1,9 +1,8 @@
 // Gumb »Popravki« v 3D ogledu (ogled.html): popravek napišete ali poveste, stran pa ga takoj zapiše kot
 // opravilo za lokalno gradnjo (NG.posljiPopravek). Opravilo vsebuje le popravljeni del odprte verzije.
+// Gumb stoji v orodni vrstici konfiguratorja; okno je eno samo, zato menjava modela ne izbriše vpisanega.
 (() => {
   const CSS = `
-  #ppGumb{position:fixed;right:0;top:calc(50% + 180px);z-index:2147483647;writing-mode:vertical-rl;background:#c8553d;color:#fff;border:0;border-radius:10px 0 0 10px;padding:12px 8px;font:600 13px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.35)}
-  @media(max-height:570px){#ppGumb{right:42px;top:calc(50% + 96px);border-radius:10px}}
   #ppOkno{position:fixed;right:12px;bottom:12px;z-index:2147483647;width:min(400px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;background:#fbf8f3;color:#1d2124;border-radius:14px;padding:14px 16px 16px;box-shadow:0 8px 34px rgba(0,0,0,.45);font:14px/1.45 system-ui,sans-serif}
   #ppOkno[hidden]{display:none}
   #ppOkno h2{font:700 18px system-ui,sans-serif;margin:0}
@@ -20,15 +19,25 @@
   #ppOkno a{color:#a33f2a;font-weight:600}
   #ppOkno [role=status]:empty,#ppOkno .n:empty{display:none}`;
 
-  // pot in vrt sta poti datotek odprtega ogleda: <projekt>/<obdelava>/<datoteka>
-  async function pripravi(pot, vrt) {
-    const NG = window.NG;
-    if (!(await NG.smemGenerirati())) return;  // gradnjo sme sprožiti le račun s seznama
-    const [projekt, verzija, stran] = pot.split("/");
-    const objekt = stran === "model.html";
-    const deli = objekt ? { zgradi: verzija } : { sadovnjak: verzija };
-    if (objekt && vrt) deli.sadovnjak = vrt.split("/")[1];
+  let projekt = "", deli = {}, okno = null, vrstniRed = 0;
 
+  // pot in vrt sta poti datotek odprtega ogleda: <projekt>/<obdelava>/<datoteka>
+  // moznosti (upošteva se prvi klic): { vrstica, obOdpiranju(), obPoslano(), odpriVerzijo(href) }
+  async function pripravi(pot, vrt, moznosti) {
+    const jaz = ++vrstniRed;
+    if (!(await window.NG.smemGenerirati()) || jaz !== vrstniRed) return;  // gradnjo sme sprožiti le račun s seznama
+    const [p, verzija, stran] = pot.split("/"), objekt = stran === "model.html";
+    projekt = p; deli = objekt ? { zgradi: verzija } : { sadovnjak: verzija };
+    if (objekt && vrt) deli.sadovnjak = vrt.split("/")[1];
+    if (!okno) okno = ustvari(moznosti);
+    okno.osvezi();
+  }
+  // brez modela ni česa popravljati
+  const skrij = () => { vrstniRed++; if (okno) okno.skrij(); };
+  const zapri = () => { if (okno) okno.zapri(); };
+
+  function ustvari(moznosti) {
+    const NG = window.NG;
     const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
     const g = document.createElement("button");
     g.id = "ppGumb"; g.type = "button"; g.textContent = "Popravki";
@@ -37,11 +46,11 @@
     const o = document.createElement("section");
     o.id = "ppOkno"; o.hidden = true; o.setAttribute("aria-labelledby", "ppNaslov");
     o.innerHTML = `<div class="v"><h2 id="ppNaslov">Popravki</h2><button type="button" id="ppZapri">Zapri</button></div>
-      ${Object.keys(deli).length > 1 ? `<fieldset aria-label="Kaj popravljamo"><label><input type="radio" name="ppDel" value="zgradi" checked> Objekt</label><label><input type="radio" name="ppDel" value="sadovnjak"> Gozdni vrt</label></fieldset>` : ""}
+      <fieldset id="ppDeli" aria-label="Kaj popravljamo"><label><input type="radio" name="ppDel" value="zgradi" checked> Objekt</label><label><input type="radio" name="ppDel" value="sadovnjak"> Gozdni vrt</label></fieldset>
       <textarea id="ppBesedilo" maxlength="1000" aria-label="Popravek" placeholder="Napišite ali povejte, kaj naj popravimo, npr. »teraso podaljšaj za 2 m proti jugu«"></textarea>
       <div class="v"><button type="button" id="ppMic" aria-pressed="false">🎤 <span>Govori</span></button><button type="button" id="ppPoslji">Pošlji v obdelavo</button></div>
       <p id="ppMicStanje" role="status"></p><p id="ppNapaka" class="n" role="alert"></p><p id="ppStanje" role="status"></p>`;
-    document.body.append(g, o);
+    moznosti.vrstica.append(g); document.body.append(o);
     const $ = (id) => o.querySelector("#" + id), besedilo = $("ppBesedilo");
     let govorjeno = false, tik = null;
 
@@ -52,12 +61,13 @@
       obStanju: (da) => { $("ppPoslji").disabled = da; },  // da se zadnje povedane besede ne izgubijo
     });
     const odpri = (da) => {
-      o.hidden = !da; g.hidden = da; g.setAttribute("aria-expanded", String(da));
-      if (da) besedilo.focus(); else { if (mic) mic.ustavi(); g.focus(); }
+      if (da) moznosti.obOdpiranju();
+      o.hidden = !da; g.setAttribute("aria-expanded", String(da));
+      if (da) besedilo.focus(); else if (mic) mic.ustavi();
     };
-    g.addEventListener("click", () => odpri(true));
-    $("ppZapri").addEventListener("click", () => odpri(false));
-    o.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); odpri(false); } });
+    g.addEventListener("click", () => odpri(o.hidden));
+    $("ppZapri").addEventListener("click", () => { odpri(false); g.focus(); });
+    o.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); odpri(false); g.focus(); } });
 
     // stanje poslanega opravila; ko je končano, ponudi povezavo na novo verzijo
     async function spremljaj(id) {
@@ -72,7 +82,7 @@
         else {
           s.textContent = "✓ Popravek je izdelan. ";
           const href = window.NGVerzije.povezavaOpravila(l, await NG.seznamObdelav());
-          if (href) { const a = document.createElement("a"); a.href = href; a.textContent = "Odpri novo verzijo"; s.append(a); }
+          if (href) { const a = document.createElement("a"); a.href = href; a.textContent = "Odpri novo verzijo"; a.addEventListener("click", (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); moznosti.odpriVerzijo(href); }); s.append(a); }
           return;
         }
       } catch { /* kratek izpad povezave: poskusimo znova */ }
@@ -83,15 +93,20 @@
       const t = besedilo.value.trim(), b = $("ppPoslji");
       $("ppNapaka").textContent = "";
       if (!t) { $("ppNapaka").textContent = "Najprej napišite ali povejte popravek."; besedilo.focus(); return; }
-      const izbran = o.querySelector("[name=ppDel]:checked"), del = izbran ? izbran.value : Object.keys(deli)[0];
+      const vrste = Object.keys(deli), del = vrste.length > 1 ? o.querySelector("[name=ppDel]:checked").value : vrste[0];
       b.disabled = true; $("ppStanje").textContent = "Pošiljam …"; clearTimeout(tik);
       try {
         const l = await NG.posljiPopravek(projekt, del, deli[del], t, govorjeno);
-        besedilo.value = ""; govorjeno = false;
+        besedilo.value = ""; govorjeno = false; moznosti.obPoslano();
         await spremljaj(l.id);
       } catch (e) { $("ppStanje").textContent = ""; $("ppNapaka").textContent = (e && e.message) || "Popravka ni bilo mogoče poslati."; }
       finally { b.disabled = false; }
     });
+    return {
+      osvezi: () => { g.hidden = false; $("ppDeli").hidden = Object.keys(deli).length < 2; },
+      zapri: () => { if (!o.hidden) odpri(false); },
+      skrij: () => { if (!o.hidden) odpri(false); g.hidden = true; },
+    };
   }
-  window.NGPopravki = { pripravi };
+  window.NGPopravki = { pripravi, skrij, zapri };
 })();

@@ -3,20 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>3D model · Zgradimo</title>
+<title>Konfigurator · Zgradimo</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1d2124">
 <style>
   html,body{height:100%;margin:0;background:#1d2124;color:#f3efe8;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-  iframe{display:block;border:0;width:100%;height:100%;background:#1d2124}
-  #sporocilo{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+  #model{display:block;position:fixed;top:52px;left:0;border:0;width:100%;height:calc(100% - 52px);background:#1d2124}
+  /* prazen prostor: mreža tal, dokler projekt še nima modela */
+  #prazno{position:fixed;inset:52px 0 0;overflow:hidden;perspective:700px;background:linear-gradient(#2b3238,#1d2124 55%)}
+  #prazno::before{content:"";position:absolute;left:-60%;right:-60%;top:45%;height:130%;transform-origin:50% 0;transform:rotateX(62deg);background:repeating-linear-gradient(0deg,#4a535b 0 1px,transparent 1px 48px),repeating-linear-gradient(90deg,#4a535b 0 1px,transparent 1px 48px);-webkit-mask:linear-gradient(transparent,#000 30%);mask:linear-gradient(transparent,#000 30%)}
+  #sporocilo{position:fixed;inset:52px 0 0;flex-direction:column;gap:14px;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
   #sporocilo a{color:#f0b49f}
-  /* pregled celotnega paketa: gumb na desni strani na sredini, pas se odpre čez model */
-  #pgGumb{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:2147483647;writing-mode:vertical-rl;background:#c8553d;color:#fff;border:0;border-radius:10px 0 0 10px;padding:14px 8px;font:600 14px system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.35)}
-  #pgGumb[aria-expanded=true],#pgVdGumb.odprto{right:min(460px,100vw)}
-  #pgVdGumb{position:fixed;right:0;top:calc(50% + 96px);z-index:2147483647;writing-mode:vertical-rl;background:#1d2124;color:#fff;border:1px solid #5d646b;border-right:0;border-radius:10px 0 0 10px;padding:12px 8px;font:600 13px system-ui,sans-serif;cursor:pointer}
+  #sporocilo p{margin:0;max-width:30em}
+  #sporocilo button{border:0;border-radius:999px;background:#c4512b;color:#fff;min-height:48px;padding:0 24px;font:600 16px system-ui,sans-serif;cursor:pointer}
+  @media(min-width:901px){body:has(#orPas.on,#pgPas.on) #sporocilo{right:480px}}
+  [hidden]{display:none!important}
+  /* pregled celotnega paketa: pas, ki ga odpreta gumba »Pregled projekta« in »Vodnik« v vrstici */
   #pgVodnik{scroll-margin-top:48px}
-  #pgPas{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);z-index:2147483647;background:#fbf8f3;color:#1d2124;overflow:auto;padding:16px 18px 28px;box-sizing:border-box;box-shadow:-8px 0 30px rgba(0,0,0,.35);font-size:14px;transform:translateX(105%);transition:transform .2s ease;visibility:hidden}
+  #pgPas{position:fixed;top:52px;right:0;bottom:0;width:min(460px,100vw);z-index:2147483647;background:#fbf8f3;color:#1d2124;overflow:auto;padding:16px 18px 28px;box-sizing:border-box;box-shadow:-8px 0 30px rgba(0,0,0,.35);font-size:14px;transform:translateX(105%);transition:transform .2s ease;visibility:hidden}
   #pgPas.on{transform:none;visibility:visible}
   #pgPas h2{font:700 18px system-ui,sans-serif;margin:0}
   #pgPas h3{font:700 15px system-ui,sans-serif;margin:20px 0 6px}
@@ -25,10 +29,10 @@
   #pgPas a{color:#a33f2a}
   #pgGlava{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-16px;background:#fbf8f3;padding:4px 0 8px;margin-top:-4px}
   #pgZapri{border:0;background:#1d2124;color:#fff;border-radius:8px;padding:6px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}
-  @media(max-width:520px){#pgGumb[aria-expanded=true],#pgVdGumb.odprto{display:none}}
 </style>
 </head>
 <body>
+<div id="prazno"></div>
 <div id="sporocilo" role="status">Nalagam 3D ogled …</div>
 <script src="js/nastavitve.js?v=20261217c"></script>
 <script src="js/zaledje.js?v=20261222b"></script>
@@ -36,99 +40,178 @@
 <script src="js/vodnik.js?v=20261221a"></script>
 <script src="js/pregled.js?v=20261222a"></script>
 <script src="js/verzije.js?v=20261222b"></script>
-<script src="js/popravki.js?v=20261222a"></script>
+<script src="js/popravki.js?v=20261222b"></script>
+<script src="js/orodja3d.js?v=20261222a"></script>
 <script>
-// Prikaz strani, ki jo je za projekt napisal Claude (vrsta »zgradi«). Datoteka je v zasebnem
-// vedru, zato jo prenesemo s prijavo lastnika in prikažemo v izoliranem okvirju (sandbox brez
-// dostopa do prijave in podatkov te strani).
-(async () => {
-  const sp = document.getElementById("sporocilo");
-  const pot = new URLSearchParams(location.search).get("pot") || "";
-  if (!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/(model|sadovnjak)\.html$/.test(pot)) { sp.innerHTML = 'Povezava ni veljavna. <a href="moj.html">Nazaj na projekt</a>'; return; }
+// Konfigurator: 3D pogled projekta z orodji na vrhu (js/orodja3d.js).
+//   ?projekt=<id>            zadnji model projekta; brez modela prazen prostor, ki se dograjuje
+//   ?pot=…&vrt=…             izbrana verzija
+//   &plosca=<ime>[&opn=<id>] odprta plošča ob nalaganju
+// Model je stran, ki jo je za projekt napisal Claude (vrsta »zgradi«). Datoteka je v zasebnem vedru, zato
+// jo prenesemo s prijavo lastnika in prikažemo v izoliranem okvirju (sandbox brez dostopa do prijave).
+const POT = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/(model|sadovnjak)\.html$/, VRT = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/plan\.json$/;
+const sp = document.getElementById("sporocilo"), qs = new URLSearchParams(location.search);
+const stanje = { projekt: "", parcela: null, pot: "", vrt: "" };  // kar je zdaj prikazano
+let zaporedje = 0, zadnjiRezultat = null;
+
+function obvestilo(besedilo, gumb, dejanje) {
+  sp.replaceChildren(Object.assign(document.createElement("p"), { textContent: besedilo }));
+  if (gumb) {
+    const b = Object.assign(document.createElement(typeof dejanje === "string" ? "a" : "button"), { textContent: gumb });
+    if (typeof dejanje === "string") b.href = dejanje; else { b.type = "button"; b.addEventListener("click", dejanje); }
+    sp.append(b);
+  }
+  sp.hidden = false;
+}
+function pocisti() {
+  zaporedje++;
+  const f = document.getElementById("model"); if (f) f.remove();
+  stanje.pot = stanje.vrt = ""; document.title = "Konfigurator · Zgradimo"; pregled.osvezi(); window.NGPopravki.skrij();
+}
+function prazno() {
+  pocisti();
+  const st = stanje.parcela && stanje.parcela.st;
+  if (st) obvestilo(`Za parcelo ${st} modela še ni. Dodajte želje, nato zaženite obdelavo; model se pokaže tukaj.`, "Odpri obdelavo", () => orodja.odpri("obdelava"));
+  else obvestilo("Prostor je še prazen. Začnite s parcelo, nato dodajte objekt in sadovnjak.", "Vpiši parcelo", () => orodja.odpri("parcela"));
+}
+
+async function prikazi(pot, vrt) {
+  const jaz = ++zaporedje;
+  stanje.pot = pot; stanje.vrt = vrt;
+  if (!document.getElementById("model")) obvestilo("Nalagam 3D ogled …");
   try {
     let html = await window.NG.datotekaRezultata(pot);
-    // gumb »Izkop« v desno skupino gumbov nad »Pregled projekta«
+    // gumb »Izkop« v desno skupino gumbov
     if (/model\.html$/.test(pot)) {
       try {
         const k = await fetch("js/izkop-desno.js?v=20261221b").then((r) => { if (!r.ok) throw new Error(); return r.text(); });
-        const v = `<script>${k.replace(/<\/script/gi, "<\\/script")}<\/script>`;
-        const j = html.toLowerCase().lastIndexOf("</body>");
-        html = j >= 0 ? html.slice(0, j) + v + html.slice(j) : html + v;
+        html = vstavi(html, `<script>${k.replace(/<\/script/gi, "<\\/script")}<\/script>`);
       } catch { /* gumb ostane, kjer je */ }
     }
-    // ?vrt=<projekt>/<obdelava>/plan.json: gozdni vrt v istem prizoru kot 3D objekt
-    const vrt = new URLSearchParams(location.search).get("vrt") || "";
-    if (/model\.html$/.test(pot) && /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/plan\.json$/.test(vrt)) {
+    // gozdni vrt v istem prizoru kot 3D objekt
+    if (/model\.html$/.test(pot) && VRT.test(vrt)) {
       try {
         const [plan, koda] = await Promise.all([
           window.NG.datotekaRezultata(vrt).then(JSON.parse),
           fetch("js/vrt-v-prizoru.js?v=20261221a").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
         ]);
         const podatki = JSON.stringify({ plants: plan.plants, guild: plan.guild, swales: plan.swales, stats: plan.stats }).replace(/</g, "\\u003c");
-        const vstavek = `<script>window.__NG_VRT=${podatki};<\/script><script type="module">${koda.replace(/<\/script/gi, "<\\/script")}<\/script>`;
-        const i = html.toLowerCase().lastIndexOf("</body>");
-        html = i >= 0 ? html.slice(0, i) + vstavek + html.slice(i) : html + vstavek;
+        html = vstavi(html, `<script>window.__NG_VRT=${podatki};<\/script><script type="module">${koda.replace(/<\/script/gi, "<\\/script")}<\/script>`);
       } catch { /* brez vrta prikažemo samo objekt */ }
     }
+    if (jaz !== zaporedje) return;  // medtem je bila izbrana druga verzija
     const f = document.createElement("iframe");
+    f.id = "model";
     f.setAttribute("sandbox", "allow-scripts allow-popups");
     f.setAttribute("allow", "fullscreen");
     f.title = /sadovnjak\.html$/.test(pot) ? "3D zasnova gozdnega vrta" : "3D model objekta";
     f.srcdoc = html;
-    document.body.appendChild(f);
-    sp.remove();
+    const prej = document.getElementById("model");
+    if (prej) prej.replaceWith(f); else document.getElementById("prazno").after(f);
+    sp.hidden = true;
     const m = html.match(/<title>([^<]{1,80})<\/title>/i);
-    if (m) document.title = m[1] + " · Zgradimo";
-    pregled(pot, vrt);
-    window.NGPopravki.pripravi(pot, vrt).catch(() => {});  // brez gumba ogled deluje naprej
+    document.title = (m ? m[1] : "3D model") + " · Zgradimo";
+    pregled.osvezi();
+    window.NGPopravki.pripravi(pot, vrt, { vrstica: orodja.vrstica, obOdpiranju: () => { orodja.zapri(); pregled.zapri(); },
+      obPoslano: orodja.osvezi, odpriVerzijo: (href) => obSporocilu({ ng: "odpri", href }) }).catch(() => {});  // brez gumba ogled deluje naprej
   } catch (e) {
-    sp.innerHTML = (e && e.message ? e.message.replace(/[<>&]/g, "") : "Modela ni bilo mogoče naložiti.") + ' <a href="moj.html">Nazaj na projekt</a>';
+    if (jaz !== zaporedje) return;
+    pocisti();
+    obvestilo((e && e.message) || "Modela ni bilo mogoče naložiti.", "Nazaj na Moj projekt", "moj.html");
   }
-})();
-// Gumb »Pregled projekta« na desni strani na sredini: stroški po fazah, parcela, analiza OPN,
-// 3D objekt, gozdni vrt in vodnik za gradnjo, prilagojen objektu (odprta verzija in zadnji rezultati za isto parcelo). Levo v modelu ostanejo
-// njegove plošče (izkop, gozdni vrt, OPN), pas jih ne prekrije, dokler ga ne odprete.
-function pregled(pot, vrt) {
-  const [projekt, verzija, stran] = pot.split("/");
-  const st = document.createElement("style"); st.textContent = window.NGPregled.css; document.head.appendChild(st);
-  const g = document.createElement("button");
-  g.id = "pgGumb"; g.type = "button"; g.textContent = "Pregled projekta";
-  g.setAttribute("aria-expanded", "false"); g.setAttribute("aria-controls", "pgPas");
+}
+function vstavi(html, koda) {
+  const i = html.toLowerCase().lastIndexOf("</body>");
+  return i >= 0 ? html.slice(0, i) + koda + html.slice(i) : html + koda;
+}
+
+function obSporocilu(d) {
+  if (d.ng === "prijava") { pocisti(); orodja.zapri(); obvestilo("Za konfigurator se prijavite.", "Prijava", "moj.html"); }
+  else if (d.ng === "brezProjekta") { pocisti(); orodja.zapri(); obvestilo("Projekta še nimate. Naročite ga ali vpišite kodo na strani Moj projekt.", "Moj projekt", "moj.html"); }
+  else if (d.ng === "projekt") {
+    const drug = stanje.projekt !== d.projekt;
+    stanje.projekt = d.projekt; stanje.parcela = d.parcela || null;
+    if (drug) { zadnjiRezultat = null; naslov(); pocisti(); obvestilo("Nalagam projekt …"); }
+    else pregled.osvezi();
+  } else if (d.ng === "rezultat") {
+    if (d.projekt !== stanje.projekt) return;
+    // prvo sporočilo ne zamenja verzije, ki jo je uporabnik odprl sam; vsaka poznejša sprememba
+    // (končana obdelava, druga parcela) pokaže novo stanje
+    const kljuc = d.pot + "|" + d.vrt, prvic = zadnjiRezultat === null, enak = zadnjiRezultat === kljuc;
+    zadnjiRezultat = kljuc;
+    if (enak) { if (!stanje.pot && !d.pot) prazno(); return; }
+    if (prvic && stanje.pot) return;
+    if (POT.test(d.pot)) { naslov(); prikazi(d.pot, d.vrt); } else prazno();
+  } else if (d.ng === "odpri") {
+    const q = new URLSearchParams(String(d.href).split("?")[1] || ""), pot = q.get("pot") || "", vrt = q.get("vrt") || "";
+    if (!POT.test(pot)) return;
+    naslov(pot, vrt); prikazi(pot, vrt);
+    if (matchMedia("(max-width:900px)").matches) orodja.zapri();
+  }
+}
+// naslov strani: osvežitev pokaže isto (izbrano verzijo ali zadnji model projekta)
+function naslov(pot, vrt) {
+  const q = pot ? { pot, ...(vrt ? { vrt } : {}) } : { projekt: stanje.projekt };
+  history.replaceState(null, "", "ogled.html?" + new URLSearchParams(q));
+}
+
+const orodja = window.NGOrodja.pripravi({
+  projekt: qs.get("projekt") || (POT.test(qs.get("pot") || "") ? qs.get("pot").split("/")[0] : ""),
+  opn: qs.get("opn") || "", obSporocilu, obOdpiranju: () => { pregled.zapri(); window.NGPopravki.zapri(); },
+});
+// Gumba »Pregled projekta« in »Vodnik«: stroški po fazah, parcela, analiza OPN, 3D objekt, gozdni vrt in vodnik
+// za gradnjo (prikazana verzija in zadnji rezultati za isto parcelo).
+const pregled = (() => {
+  const st = document.createElement("style"); st.textContent = window.NGPregled.css; document.head.append(st);
+  const gumb = (id, napis, opis) => {
+    const b = Object.assign(document.createElement("button"), { id, type: "button", textContent: napis, title: opis });
+    b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-controls", "pgPas"); orodja.vrstica.append(b); return b;
+  };
+  const g = gumb("pgGumb", "Pregled projekta", "Stroški po fazah, analiza OPN, objekt in gozdni vrt");
+  const gv = gumb("pgVdGumb", "Vodnik", "Vodnik za gradnjo: etape, stroški, pasti in odločitve za ta objekt");
   const pas = document.createElement("aside");
   pas.id = "pgPas"; pas.setAttribute("aria-label", "Pregled projekta");
-  pas.innerHTML = '<div id="pgGlava"><h2>Pregled projekta</h2><button id="pgZapri" type="button">Zapri</button></div><div id="pgVsebina"><p>Nalagam …</p></div>';
-  const gv = document.createElement("button");
-  gv.id = "pgVdGumb"; gv.type = "button"; gv.textContent = "Vodnik";
-  gv.title = "Vodnik za gradnjo: etape, stroški, pasti in odločitve za ta objekt";
-  document.body.append(g, gv, pas);
-  let nalozeno = false;
-  const odpri = (da) => {
-    pas.classList.toggle("on", da); g.setAttribute("aria-expanded", String(da)); gv.classList.toggle("odprto", da);
-    if (da) { pas.querySelector("#pgZapri").focus(); if (!nalozeno) { nalozeno = true; return nalozi(); } } else g.focus();
-    return Promise.resolve();
-  };
-  const nalozi = async () => {
-    const v = pas.querySelector("#pgVsebina");
+  pas.innerHTML = '<div id="pgGlava"><h2>Pregled projekta</h2><button id="pgZapri" type="button">Zapri</button></div><div id="pgVsebina"></div>';
+  document.body.append(pas);
+  const v = pas.querySelector("#pgVsebina");
+  let nalozeno = "", odprt = null;
+  const oznaci = (b) => { odprt = b; pas.classList.toggle("on", !!b); [g, gv].forEach((x) => x.setAttribute("aria-expanded", String(x === b))); };
+  async function nalozi() {
+    const kljuc = JSON.stringify(stanje);
+    if (nalozeno === kljuc) return;
+    nalozeno = kljuc; v.textContent = "Nalagam …";
     try {
       const V = window.NGVerzije, seznam = await window.NG.seznamObdelav();
-      const odprta = seznam.find((o) => o.id === verzija);
+      const [projekt, verzija, stran] = stanje.pot ? stanje.pot.split("/") : [stanje.projekt];
+      const odprta = stanje.pot ? seznam.find((o) => o.id === verzija) : stanje.parcela || {};
       if (!odprta) throw new Error("Te verzije ni na seznamu obdelav.");
-      const vrtId = stran === "sadovnjak.html" ? verzija : vrt.split("/")[1];
+      const vrtId = stran === "sadovnjak.html" ? verzija : stanje.vrt.split("/")[1];
       const zadnja = (vrsta) => V.zadnja(seznam, projekt, vrsta, odprta);
       const vrstice = { opn: zadnja("opn"), zgradi: stran === "model.html" ? odprta : zadnja("zgradi"),
         sadovnjak: seznam.find((o) => o.id === vrtId) || zadnja("sadovnjak") };
       const { r, casi } = await V.nalozi(vrstice);
-      const objekt = (vrstice.zgradi && vrstice.zgradi.objekt) || {};
+      if (nalozeno !== kljuc) return;
+      const objekt = (vrstice.zgradi || vrstice.opn || {}).objekt || {};
       v.innerHTML = window.NGPregled.html({ ...r, objekt }, casi);
-    } catch (e) { nalozeno = false; v.textContent = (e && e.message) || "Pregleda ni bilo mogoče naložiti."; }
-  };
-  g.addEventListener("click", () => odpri(!pas.classList.contains("on")));
-  gv.addEventListener("click", async () => {
-    if (!pas.classList.contains("on")) await odpri(true);
-    const v = pas.querySelector("#pgVodnik"); if (v) v.scrollIntoView({ behavior: "smooth", block: "start" });
-  });
-  pas.querySelector("#pgZapri").addEventListener("click", () => odpri(false));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && pas.classList.contains("on")) odpri(false); });
+    } catch (e) { if (nalozeno === kljuc) { nalozeno = ""; v.textContent = (e && e.message) || "Pregleda ni bilo mogoče naložiti."; } }
+  }
+  async function odpri(b) {
+    orodja.zapri(); window.NGPopravki.zapri(); oznaci(b); await nalozi();
+    const c = b === gv && pas.querySelector("#pgVodnik");
+    if (c) c.scrollIntoView({ block: "start" }); else pas.scrollTo({ top: 0 });
+  }
+  const zapri = () => { if (odprt) { const b = odprt; oznaci(null); b.focus(); } };
+  [g, gv].forEach((b) => b.addEventListener("click", () => (odprt === b ? zapri() : odpri(b))));
+  pas.querySelector("#pgZapri").addEventListener("click", zapri);
+  addEventListener("keydown", (e) => { if (e.key === "Escape") zapri(); });
+  return { zapri: () => oznaci(null), osvezi: () => { if (odprt) nalozi(); } };
+})();
+
+{
+  const pot = qs.get("pot") || "", vrt = qs.get("vrt") || "";
+  if (POT.test(pot)) { stanje.projekt = pot.split("/")[0]; prikazi(pot, vrt); }
+  else { obvestilo("Nalagam projekt …"); orodja.nalozi(qs.get("plosca")); }
+  if (qs.get("plosca")) orodja.odpri(qs.get("plosca"));
 }
 </script>
 </body>
