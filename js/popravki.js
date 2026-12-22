@@ -1,9 +1,13 @@
-// Gumb »Popravki« v 3D ogledu (ogled.html): popravek napišete ali poveste, stran pa ga takoj zapiše kot
+// Gumb »Posodobi« v 3D ogledu (ogled.html): popravek napišete ali poveste, stran pa ga takoj zapiše kot
 // opravilo za lokalno gradnjo (NG.posljiPopravek). Opravilo vsebuje le popravljeni del odprte verzije.
-// Gumb stoji v orodni vrstici konfiguratorja; okno je eno samo, zato menjava modela ne izbriše vpisanega.
+// Gumb stoji velik na levi strani 3D pogleda; okno je eno samo, zato menjava modela ne izbriše vpisanega.
 (() => {
   const CSS = `
-  #ppOkno{position:fixed;right:12px;bottom:12px;z-index:2147483647;width:min(400px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;background:#fbf8f3;color:#1d2124;border-radius:14px;padding:14px 16px 16px;box-shadow:0 8px 34px rgba(0,0,0,.45);font:14px/1.45 system-ui,sans-serif}
+  #ppGumb{position:fixed;left:16px;top:50%;transform:translateY(-50%);z-index:2147483640;display:inline-flex;align-items:center;gap:12px;min-height:64px;padding:0 28px 0 22px;border:3px solid #fff;border-radius:999px;background:#c4512b;color:#fff;font:700 20px system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 26px rgba(0,0,0,.45)}
+  #ppGumb:hover{background:#a94322}
+  #ppGumb:focus-visible{outline:4px solid #1d2124;outline-offset:2px}
+  @media(max-width:600px){#ppGumb{left:10px;min-height:56px;padding:0 20px 0 16px;font-size:18px}}
+  #ppOkno{position:fixed;left:12px;top:calc(50% + 26px);transform:translateY(-50%);z-index:2147483647;width:min(400px,calc(100vw - 24px));max-height:calc(100vh - 76px);overflow:auto;box-sizing:border-box;background:#fbf8f3;color:#1d2124;border-radius:14px;padding:14px 16px 16px;box-shadow:0 8px 34px rgba(0,0,0,.45);font:14px/1.45 system-ui,sans-serif}
   #ppOkno[hidden]{display:none}
   #ppOkno h2{font:700 18px system-ui,sans-serif;margin:0}
   #ppOkno p{margin:8px 0}
@@ -22,7 +26,7 @@
   let projekt = "", deli = {}, okno = null, vrstniRed = 0;
 
   // pot in vrt sta poti datotek odprtega ogleda: <projekt>/<obdelava>/<datoteka>
-  // moznosti (upošteva se prvi klic): { vrstica, obOdpiranju(), obPoslano(), odpriVerzijo(href) }
+  // moznosti (upošteva se prvi klic): { obOdpiranju(), obPoslano(), odpriVerzijo(href) }
   async function pripravi(pot, vrt, moznosti) {
     const jaz = ++vrstniRed;
     if (!(await window.NG.smemGenerirati()) || jaz !== vrstniRed) return;  // gradnjo sme sprožiti le račun s seznama
@@ -40,17 +44,18 @@
     const NG = window.NG;
     const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
     const g = document.createElement("button");
-    g.id = "ppGumb"; g.type = "button"; g.textContent = "Popravki";
+    g.id = "ppGumb"; g.type = "button"; 
+    g.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></svg>Posodobi';
     g.title = "Napišite ali povejte, kaj naj popravimo";
     g.setAttribute("aria-expanded", "false"); g.setAttribute("aria-controls", "ppOkno");
     const o = document.createElement("section");
     o.id = "ppOkno"; o.hidden = true; o.setAttribute("aria-labelledby", "ppNaslov");
-    o.innerHTML = `<div class="v"><h2 id="ppNaslov">Popravki</h2><button type="button" id="ppZapri">Zapri</button></div>
+    o.innerHTML = `<div class="v"><h2 id="ppNaslov">Posodobi</h2><button type="button" id="ppZapri">Zapri</button></div>
       <fieldset id="ppDeli" aria-label="Kaj popravljamo"><label><input type="radio" name="ppDel" value="zgradi" checked> Objekt</label><label><input type="radio" name="ppDel" value="sadovnjak"> Gozdni vrt</label></fieldset>
       <textarea id="ppBesedilo" maxlength="1000" aria-label="Popravek" placeholder="Napišite ali povejte, kaj naj popravimo, npr. »teraso podaljšaj za 2 m proti jugu«"></textarea>
       <div class="v"><button type="button" id="ppMic" aria-pressed="false">🎤 <span>Govori</span></button><button type="button" id="ppPoslji">Pošlji v obdelavo</button></div>
       <p id="ppMicStanje" role="status"></p><p id="ppNapaka" class="n" role="alert"></p><p id="ppStanje" role="status"></p>`;
-    moznosti.vrstica.append(g); document.body.append(o);
+    document.body.append(g, o);
     const $ = (id) => o.querySelector("#" + id), besedilo = $("ppBesedilo");
     let govorjeno = false, tik = null;
 

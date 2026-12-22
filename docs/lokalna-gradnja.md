@@ -31,7 +31,7 @@ Oznake: izpis »popravek obstoječe gradnje«, `poraba.nacin` (`polna`, `poprave
 
 ## Popravki iz 3D ogleda
 
-Gumb »Popravki« v `ogled.html` (`js/popravki.js`) popravek (besedilo ali govor) takoj zapiše kot opravilo. Vhod vsebuje le
+Gumb »Posodobi« na levi strani v `ogled.html` (`js/popravki.js`) popravek (besedilo ali govor) takoj zapiše kot opravilo. Vhod vsebuje le
 popravljeni del: `zgradi` ali `sadovnjak`, kopijo vhoda odprte verzije s popravkom na koncu `zelje` in ključem
 `popravek: { osnova: "<id v obdelave>", popravki: ["…"] }`. Več popravkov pred gradnjo se združi v eno opravilo. Če že
 čaka polna gradnja iste parcele, se popravek doda njenim željam. Nato poženete `/zgradi_web` kot običajno.

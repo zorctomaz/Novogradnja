@@ -71,7 +71,7 @@
   .vd body .vz-h{display:none}.vd body .vz{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.vd body .vz-o{grid-column:1/-1;order:-1}.vd body .vz-p{grid-column:1/-1}.vd body .vz-p small{display:inline;margin-left:6px}.vd body .vz-m{display:block}
   .vd body .lepljivo{margin-left:0;margin-right:0}.vd body fieldset.sk{margin-top:8px}
   .zacetek{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:20px}
-  .zacetek .btn.p{min-height:56px;padding:0 30px;font-size:18px}
+  .zacetek>.btn{min-height:56px;padding:0 30px;font-size:18px}
   .zacetek details{flex:1 1 260px}.zacetek summary{cursor:pointer;color:var(--mut);font-size:15px;min-height:44px;display:flex;align-items:center}
 </style>
 <script>
@@ -145,6 +145,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     <div id="zacetek">
       <div class="zacetek">
         <a class="btn p" id="bKonf" href="ogled.html" hidden>Odpri konfigurator</a>
+        <button class="btn g" type="button" id="bNov">+ Nov projekt</button>
         <details id="kodaOkvir">
           <summary>Imate kodo za nov projekt?</summary>
           <form id="fKoda" class="vrsta" novalidate>
@@ -316,7 +317,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
 
 <script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261222b"></script>
+<script src="js/zaledje.js?v=20261222c"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261221a"></script>
 <script src="js/izvoz.js?v=20261221a"></script>
@@ -1159,6 +1160,14 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     finally { b.disabled = false; }
   });
   $("#bDrugEmail").addEventListener("click", () => { $("#fOtp").hidden = true; $("#fEmail").hidden = false; $("#prOtp").value = ""; });
+  $("#bNov").addEventListener("click", async () => {
+    const b = $("#bNov"); b.disabled = true; obvesti($("#obvKoda"), "");
+    try {
+      const p = await NG.novProjekt();
+      location.href = p ? "ogled.html?plosca=parcela&projekt=" + encodeURIComponent(p.id) : "narocilo.html?izdelek=paket";
+    } catch (e) { obvesti($("#obvKoda"), e.message); }
+    finally { b.disabled = false; }
+  });
   $("#bOdjava").addEventListener("click", () => NG.odjava());
   $("#fKoda").addEventListener("submit", (e) => { e.preventDefault(); const k = $("#koda").value.trim(); if (k) aktiviraj(k); else obvesti($("#obvKoda"), "Vpišite kodo iz e-maila."); });
   $("#verzije").addEventListener("click", (e) => { const b = e.target.closest("[data-opn]"); if (b) odpriOpn(b.dataset.opn); });
