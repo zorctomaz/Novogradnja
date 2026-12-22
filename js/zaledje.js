@@ -118,6 +118,12 @@
         if (error) throw new Napaka(prevod(error));
         return data;
       },
+      // nov prazen projekt brez naročila; null = račun ga mora najprej naročiti
+      async novProjekt() {
+        const { data, error } = await (await c()).rpc("ustvari_projekt");
+        if (error) throw new Napaka(prevod(error));
+        return data && data.id ? data : null;
+      },
       async shraniProjekt(id, sprememba) {
         const { data, error } = await (await c()).from("projekti").update(sprememba).eq("id", id).select().single();
         if (error) throw new Napaka(prevod(error));
@@ -350,6 +356,7 @@
         return nova;
       },
       async projekti() { return st.uporabnik ? st.projekti.filter((p) => p.lastnik === st.uporabnik.id).slice().reverse() : []; },
+      async novProjekt() { return null; },  // v predstavitvi vodi na (simulirano) naročilo
       async shraniProjekt(pid, sprememba) {
         await zakasni(200);
         const p = st.projekti.find((x) => x.id === pid && st.uporabnik && x.lastnik === st.uporabnik.id);
