@@ -12,6 +12,7 @@
     ["sadovnjak", "Sadovnjak", ["sadovnjak"], "Želje za gozdni vrt in zasnova vrta"],
     ["iskalnik", "Iskalnik", ["iskalnik"], "Pogoji za iskanje parcele"],
     ["opn", "OPN", ["opn"], "Pogoji občinskega prostorskega načrta"],
+    ["zahteve", "Moje zahteve", null, "Vaše želje in popravki po datumu ter kaj je iz njih nastalo"],
     ["verzije", "Verzije", null, "Vse obdelave; klik odpre verzijo"],
     ["izvoz", "Izvoz", null, "Izvoz projekta v dokument za PDF"],
   ];

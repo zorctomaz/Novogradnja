@@ -192,6 +192,14 @@
         const v = data || [];
         return { zadnje: v[0] || null, odprta: v.filter((o) => !o.konec).length, rezultat: v.find((o) => o.konec && (o.rezultati.zgradi || o.rezultati.sadovnjak)) || null };
       },
+      // vsa poslana opravila projekta z vsebino, najnovejše prvo (plošča »Moje zahteve«)
+      async zahteve(projektId) {
+        const { data, error } = await (await c()).from("lokalna_opravila")
+          .select("id,vhod,stanje,napredek,rezultati,poraba,napaka,ustvarjeno,konec")
+          .eq("projekt_id", projektId).order("ustvarjeno", { ascending: false }).limit(200);
+        if (error) throw new Napaka(prevod(error));
+        return data || [];
+      },
       // zadnja uspešna obdelava izbrane vrste za projekt (RLS: samo lastnik)
       async zadnjaObdelava(projektId, vrsta) {
         const { data, error } = await (await c()).from("obdelave").select("id,rezultat,datoteke,konec")
@@ -203,7 +211,7 @@
       // vse obdelave prijavljenega lastnika, najnovejša prva (RLS); brez polnih rezultatov, ker so veliki
       async seznamObdelav() {
         const { data, error } = await (await c()).from("obdelave")
-          .select("id,projekt_id,vrsta,stanje,napaka,datoteke,ustvarjeno,zacetek,konec,ko:vhod->>ko,st:vhod->>st,objekt:vhod->objekt,zelje:vhod->zelje,"
+          .select("id,projekt_id,vrsta,stanje,delavec,napaka,datoteke,ustvarjeno,zacetek,konec,ko:vhod->>ko,st:vhod->>st,objekt:vhod->objekt,zelje:vhod->zelje,"
             + "sifra_ko:rezultat->parcela->>ko,stroski:rezultat->stroski,ocena:rezultat->skladnost->>skupna_ocena,stevilo:rezultat->stevilo")
           .in("vrsta", ["opn", "zgradi", "sadovnjak"]).order("ustvarjeno", { ascending: false }).limit(500);
         if (error) throw new Napaka(prevod(error));
@@ -357,6 +365,7 @@
       async posljiPopravek() { throw new Napaka("V predstavitvenem načinu lokalna gradnja ni na voljo."); },
       async lokalnoOpravilo() { return null; },
       async lokalnaOpravila() { return { zadnje: null, odprta: 0, rezultat: null }; },
+      async zahteve() { return []; },
       async zadnjaObdelava() { return null; },
       async datotekaRezultata() { throw new Napaka("V predstavitvenem načinu ni shranjenih rezultatov."); },
       ponastavi() { localStorage.removeItem(K); location.reload(); },
