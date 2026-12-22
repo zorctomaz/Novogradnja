@@ -75,10 +75,15 @@
     return povezava(objekt || o, seznam);
   }
 
-  function html(seznam, najvec = Infinity) {
-    // številka verzije: zaporedna za isto parcelo in vrsto obdelave (seznam je od najnovejše); neuspeli poskusi se ne štejejo
+  // številka verzije: zaporedna za isto parcelo in vrsto obdelave (seznam je od najnovejše); neuspeli poskusi se ne štejejo
+  function stevilke(seznam) {
     const st = {}, verzija = {};
     [...seznam].reverse().filter((o) => o.stanje !== "napaka").forEach((o) => { const k = `${o.projekt_id}|${o.vrsta}|${kljuc(o, seznam)}`; verzija[o.id] = st[k] = (st[k] || 0) + 1; });
+    return verzija;
+  }
+
+  function html(seznam, najvec = Infinity) {
+    const verzija = stevilke(seznam);
     return seznam.slice(0, najvec).map((o) => {
       const od = o.zacetek || o.ustvarjeno;
       const ko = o.ko || o.sifra_ko;
@@ -93,5 +98,5 @@
     }).join("");
   }
 
-  window.NGVerzije = { kljuc, zadnja, nalozi, povezavaOpravila, html, tece, kdaj };
+  window.NGVerzije = { IME, kljuc, zadnja, nalozi, povezava, povezavaOpravila, stevilke, strosek, html, tece, kdaj };
 })();
