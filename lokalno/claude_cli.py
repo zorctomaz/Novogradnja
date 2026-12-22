@@ -43,6 +43,12 @@ def najdi_claude() -> str:
     return pot
 
 
+def okolje_narocnine() -> dict:
+    """Brez ključa API v okolju: poraba mora iti v naročnino, ne na račun API."""
+    return {k: v for k, v in os.environ.items()
+            if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")}
+
+
 def _besedilo(x) -> str:
     return x if isinstance(x, str) else "\n\n".join(b["text"] for b in x if b.get("type") == "text")
 
@@ -55,8 +61,10 @@ def _json(s: str) -> str:
 
 
 class ClaudeCLI:
-    def __init__(self, exe: str | None = None, prehod=None):
-        """prehod: skupen semafor vseh opravil, ki omeji število hkratnih procesov `claude -p`."""
+    def __init__(self, exe: str | None = None, prehod=None, merilec=None):
+        """prehod: skupen semafor vseh opravil, ki omeji število hkratnih procesov `claude -p`.
+        merilec: skupen omejitev.Merilec; brez njega se odstotki naročnine ne merijo."""
+        self.merilec = merilec
         self.exe = exe or najdi_claude()
         self.prehod = prehod or nullcontext()
         self.omejitev = False  # naročnina je izčrpana
@@ -74,9 +82,7 @@ class ClaudeCLI:
 
     def _klic(self, *, model, max_tokens, system, messages, output_config=None, orodja: str = "", **_):
         sporocilo = "\n\n".join(_besedilo(m["content"]) for m in messages)
-        # brez ključa API v okolju: poraba mora iti v naročnino, ne na račun API
-        okolje = {k: v for k, v in os.environ.items()
-                  if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")}
+        okolje = okolje_narocnine()
         okolje["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = str(max(max_tokens, 32000))
         with tempfile.TemporaryDirectory() as mapa:
             navodila = Path(mapa) / "navodila.txt"

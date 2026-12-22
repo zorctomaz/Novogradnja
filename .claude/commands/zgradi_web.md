@@ -27,7 +27,8 @@ da se žetoni ne porabljajo dvakrat. Uporabniku piši slovensko in kratko.
    - `1`: povej, katero opravilo (parcela) in kateri del ni uspel in zakaj (iz izpisa). Uspešni deli so že na strani. Istega opravila ne ponavljaj sam.
    - `0`: končano.
 4. **Zaključek** (kodi `0` in `1`). Naj se začne z »✅ GRADNJA KONČANA« (ali »❌ GRADNJA NI USPELA«), nato za vsako opravilo (vrstice z oznako `[n]`) parcela in v eni vrstici, ali je bila polna gradnja ali popravek
-   (in kaj je popravljeno), tabela porabe žetonov po opravilih, delih in skupaj, kot jo izpiše skripta, in povezava https://novogradnja.fotra.net/moj.html z navodilom
+   (in kaj je popravljeno), tabela porabe žetonov po opravilih, delih in skupaj, kot jo izpiše skripta, pod njo poraba omejitve naročnine v odstotkih
+   (vrstici »Okno 5 ur« in »Teden«: pred, po, poraba; če ju v izpisu ni, povej, da odstotkov ni bilo mogoče prebrati), in povezava https://novogradnja.fotra.net/moj.html z navodilom
    »odprite konfigurator, zadnji model se pokaže sam«.
    Administrator in lastnik dobita e-mail sama od sebe (pošlje ga Supabase); tega ne delaj ti.
 5. **Znova čakaj.** Če je zadnja vrstica izpisa `NADALJUJ: da`, takoj znova zaženi isti ukaz kot v koraku 2 (brez `git pull` in brez novega

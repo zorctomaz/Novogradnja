@@ -21,6 +21,17 @@ Ustavitev: v Claude Code napišite »ustavi« ali kjerkoli zaženite `python ~/z
 se dokončajo); če skripto poganjate sami v terminalu, med čakanjem tudi Ctrl+C. Čaka le, dokler je Claude Code odprt in računalnik
 buden; zahtevki sicer ostanejo v vrsti. Enkratno preverjanje brez čakanja: `zgradi_web.py` brez ukaza (tako dela gumb v aplikaciji).
 
+## Poraba omejitve naročnine v odstotkih
+
+Pred vsakim opravilom in po njem skripta (`lokalno/omejitev.py`) prebere `claude -p "/usage"`. Ukaz se izvede brez modela, traja
+okoli sekunde in ne porabi žetonov. Izpis: `Okno 5 ur: Pred: 11 % / Po: 19 % (poraba 8 %)` in enako `Teden`; pri več opravilih še
+vrstici `SKUPAJ …` za cel zagon. Isto je v `poraba.omejitev`, v e-mailu administratorju in v aplikaciji »novogradnja«.
+
+Claude Code izpiše cela števila za ves račun, zato je razlika natančna na približno 1 % in vsebuje tudi drugo delo s Claude v
+istem času. Pri hkratnih opravilih se odstotki po opravilih prekrivajo (`hkrati`); pravi seštevek je v vrsticah `SKUPAJ`. Če se
+okno vmes ponastavi, poraba ni znana. Če Claude Code izpis spremeni ali se ne odzove, gradnja teče naprej brez odstotkov.
+V Git Bash na Windows ročni klic potrebuje `MSYS_NO_PATHCONV=1`, sicer »/usage« postane pot in vprašanje dobi model.
+
 ## E-mail ob koncu
 
 Ko opravilo preide v `koncano` ali `napaka`, sprožilec `obvesti_konec` prek `pg_net` pokliče funkcijo
