@@ -48,6 +48,13 @@ Primer vsebuje tudi nalaganje prek `?teren=` za vzorec 861; tega v tvoji strani 
    Tloris obrni vzporedno s plastnicami: lokalna os +z gleda navzdol po pobočju,
    `rotation.y = atan2(sin(az), −cos(az))`. Upoštevaj odmike od meje parcele iz OPN (privzeto vsaj 4 m,
    oziroma kot piše v pogojih).
+   Če stranka v željah pove smer hiše ali slemena (npr. vzhod–zahod), ima ta prednost pred plastnicami:
+   zasukaj celo hišo, ne le strehe, in sleme pusti vzdolž daljše stranice, razen če OPN ali stranka zahteva drugače.
+   Celoten tloris (stene, balkon, napušči, terasa) mora biti 100 % znotraj zone. To je trd pogoj, ne točkovanje:
+   koda za iskanje lege naj zavrne vsako lego, pri kateri je kakšno oglišče zunaj zone ali rob tlorisa seka rob zone.
+   Obstoječe stavbe na parceli niso razlog za lego zunaj zone. Če je prostora dovolj le brez njih, hišo postavi
+   v zone in v legendi napiši, katero stavbo (m²) bi bilo treba odstraniti. Če tloris ne gre v zone, ga zmanjšaj
+   in to napiši v legendi.
 3. Iz padca terena čez tloris določi etažnost (npr. vkopana klet na pobočju) in tla najnižje etaže
    postavi na teren dolinskega roba. Spoštuj omejitve OPN (višina, etažnost, naklon strehe, FZ).
    Če želja stranke krši OPN, naredi skladno različico in to jasno napiši v legendi.
