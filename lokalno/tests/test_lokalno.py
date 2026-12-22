@@ -3,6 +3,7 @@
 import json
 import stat
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -124,3 +125,39 @@ def test_en_del_pade_drugi_se_zapise(monkeypatch, lazni):
     assert len(zapisi) == 1 and zapisi[0]["p_datoteke"][0] in s.datoteke
     konec = s.klici[-1]
     assert konec[0] == "zakljuci_lokalno" and konec[1]["p_napaka"] == "Gozdni vrt: ni terena"
+
+
+def test_prazna_povezava_ne_zablokira_prijave():
+    """Chrome odpre dodatno povezavo, po kateri nič ne pošlje; stran se mora vseeno naložiti."""
+    import socket
+    from urllib.parse import urlsplit
+
+    import httpx
+
+    import seja as sj
+
+    class Seja:
+        def poslji_kodo(self, email):
+            pass
+
+        def potrdi_kodo(self, email, koda):
+            pass
+
+    odgovori, niti = [], []
+
+    def brskalnik(naslov):
+        u = urlsplit(naslov)
+        prazna = socket.create_connection((u.hostname, u.port))
+
+        def teci():
+            with prazna, httpx.Client(timeout=3, trust_env=False) as c:
+                odgovori.append(c.get(naslov).text)
+                odgovori.append(c.post(naslov, data={"email": "a@b.si"}).text)
+                odgovori.append(c.post(naslov, data={"koda": "123456"}).text)
+
+        niti.append(threading.Thread(target=teci))
+        niti[0].start()
+
+    assert sj.prijava_v_brskalniku(Seja(), cas_s=8, odpri=brskalnik)
+    niti[0].join()
+    assert "Pošlji kodo" in odgovori[0] and "Koda iz e-maila" in odgovori[1] and "Prijava uspešna" in odgovori[2]
