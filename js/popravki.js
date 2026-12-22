@@ -81,7 +81,7 @@
       try {
         const l = await NG.lokalnoOpravilo(id), s = $("ppStanje");
         if (!l || l.stanje === "preklicano") { s.textContent = "To opravilo je nadomestilo novejše."; return; }
-        if (l.stanje === "cakajoce") s.textContent = "✓ Popravek je poslan v obdelavo. Na računalniku v Claude Code vpišite /zgradi_web.";
+        if (l.stanje === "cakajoce") s.textContent = "✓ Popravek je poslan v obdelavo. Na računalniku v Claude Code vpišite /zgradi_web. Ko bo končan, dobite obvestilo na e-mail.";
         else if (l.stanje === "v_teku") { s.textContent = "Popravek se izdeluje. " + (l.napredek || ""); cas = 10000; }
         else if (l.stanje === "napaka") { s.textContent = ""; $("ppNapaka").textContent = "Obdelava ni uspela: " + (l.napaka || "neznana napaka"); return; }
         else {

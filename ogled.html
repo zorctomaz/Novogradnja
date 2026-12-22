@@ -42,8 +42,9 @@
 <script src="js/vodnik.js?v=20261221a"></script>
 <script src="js/pregled.js?v=20261222a"></script>
 <script src="js/verzije.js?v=20261222b"></script>
-<script src="js/popravki.js?v=20261222d"></script>
+<script src="js/popravki.js?v=20261222e"></script>
 <script src="js/orodja3d.js?v=20261222c"></script>
+<script src="js/potrdi-obdelavo.js?v=20261222a"></script>
 <script>
 // Konfigurator: 3D pogled projekta z orodji na vrhu (js/orodja3d.js).
 //   ?projekt=<id>            zadnji model projekta; brez modela prazen prostor, ki se dograjuje
@@ -75,7 +76,10 @@ function prazno() {
   const st = stanje.parcela && stanje.parcela.st;
   if (!st) { obvestilo("Prostor je še prazen. Začnite s parcelo, nato dodajte objekt in sadovnjak.", "Vpiši parcelo", () => orodja.odpri("parcela")); return; }
   if (obdelava.tece) { obvestilo(`Parcela ${st}: ${obdelava.besedilo} Model se pokaže tukaj.`); return; }
-  obvestilo(obdelava.besedilo || `Za parcelo ${st} modela še ni. Dodajte želje in kliknite »Obdelaj«; model se pokaže tukaj.`, "Obdelaj", (e) => { e.currentTarget.disabled = true; orodja.obdelaj(); });
+  obvestilo(obdelava.besedilo || `Za parcelo ${st} modela še ni. Dodajte želje in kliknite »Obdelaj«; model se pokaže tukaj.`, "Obdelaj", async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    if (await window.NGPotrdi()) orodja.obdelaj(); else b.disabled = false;
+  });
 }
 
 async function prikazi(pot, vrt) {

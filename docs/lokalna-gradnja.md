@@ -3,13 +3,20 @@
 Pogoje OPN, 3D model in gozdni vrt zgradi uporabnikov računalnik (gradnje prek strežnika na strani ni več): PIS in GURS kliče z domačega naslova,
 Claude pa teče prek Claude Code (`claude -p`), zato poraba gre v naročnino in ne na račun Claude API.
 
-1. Moj projekt → »Odpri konfigurator« → »Obdelaj« zapiše opravilo v tabelo `lokalna_opravila` (starejše čakajoče istega projekta nadomesti).
+1. Moj projekt → »Odpri konfigurator« → »Obdelaj« pokaže opozorilo (do 30 minut, ob koncu e-mail; `js/potrdi-obdelavo.js`) in po potrditvi zapiše opravilo v tabelo `lokalna_opravila` (starejše čakajoče istega projekta nadomesti).
 2. V Claude Code vpišite `/zgradi_web`. Skripta `lokalno/zgradi_web.py` enkrat
    preveri bazo, prevzame zadnje čakajoče opravilo in požene iste vrste kot
    strežnik (`streznik/app/vrste`: `opn`, nato hkrati `zgradi` in `sadovnjak`).
 3. Vsak končan del naloži v vedro `rezultati` in vpiše kot novo vrstico v `obdelave`, zato je takoj med verzijami.
 4. Na koncu izpiše porabo žetonov in »KONČANO«; stran isto pokaže pod gumboma. Nov model se v konfiguratorju pokaže sam.
    Za naslednjo gradnjo ukaz pokličete znova. (Stikalo za kasneje: `zgradi_web.py cakaj` do 80 minut čaka na klik.)
+
+## E-mail ob koncu
+
+Ko opravilo preide v `koncano` ali `napaka`, sprožilec `obvesti_konec` prek `pg_net` pokliče funkcijo
+`obvesti-konec`, ta pa lastniku (e-mail njegovega računa) pošlje obvestilo s povezavo na verzijo. SMTP geslo je samo v
+skrivnostih Supabase, delavec na računalniku za pošto ne ve. Vsako opravilo dobi največ eno sporočilo
+(`lokalna_opravila.obvesceno`); neuspešno pošiljanje gradnje ne ustavi, napaka je v dnevniku funkcije.
 
 ## Popravek iste parcele
 
