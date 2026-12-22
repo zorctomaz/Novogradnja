@@ -59,6 +59,12 @@ En zagon zgradi vse, kar čaka: privzeto 3 opravila hkrati, ostala pridejo na vr
   poraba in napaka v svoji vrstici `lokalna_opravila`. Vsak klic Claude ima svojo začasno mapo. Napaka enega opravila drugih ne ustavi.
 - Pogoje OPN bere le eno opravilo naenkrat, da naslednje v isti občini odlok dobi iz predpomnilnika.
 
+## Aktivni projekti in zgodovina
+
+`zgradi_web.py seznam` (`lokalno/seznam.py`) samo bere bazo in izpiše vrstico `SEZNAM {json}`. Namizna aplikacija »novogradnja«
+iz nje napolni zavihka »Aktivni projekti« (čaka ali v delu, faze, dosedanja poraba) in »Zgodovina 3D projektov« (tudi starejše
+gradnje prek strežnika). Ob spremembi polj popravite tudi aplikacijo.
+
 ## Prvič
 
 - Potrebno: Claude Code (prijavljen), git, Python 3.12+. Knjižnice se namestijo same v `lokalno/.venv`.

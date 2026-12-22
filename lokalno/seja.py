@@ -89,18 +89,18 @@ class Seja:
 
     def koncane(self, projekt_id: str) -> list[dict]:
         """Končane obdelave projekta, najnovejša prva; brez rezultatov, ker so veliki."""
-        return self._beri("obdelave?select=id,vrsta,vhod,datoteke,konec&stanje=eq.koncano&vrsta=in.(opn,zgradi,sadovnjak)"
+        return self.beri("obdelave?select=id,vrsta,vhod,datoteke,konec&stanje=eq.koncano&vrsta=in.(opn,zgradi,sadovnjak)"
                           f"&projekt_id=eq.{quote(projekt_id)}&order=konec.desc&limit=200")
 
     def rezultat(self, obdelava_id: str) -> dict:
-        return self._beri(f"obdelave?select=rezultat&id=eq.{quote(obdelava_id)}")[0]["rezultat"] or {}
+        return self.beri(f"obdelave?select=rezultat&id=eq.{quote(obdelava_id)}")[0]["rezultat"] or {}
 
-    def _beri(self, pot: str):
+    def beri(self, pot: str):
         r = self.http.get(f"{self.url}/rest/v1/{pot}", headers=self._glave())
         if r.status_code == 401:
             raise NiKljuca
         if r.status_code >= 400:
-            raise NapakaSupabase(f"branje prejšnjih obdelav: {r.status_code} {r.text[:200]}")
+            raise NapakaSupabase(f"branje iz baze: {r.status_code} {r.text[:200]}")
         return r.json()
 
     def prenesi(self, pot: str) -> bytes:

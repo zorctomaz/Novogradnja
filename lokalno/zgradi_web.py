@@ -6,6 +6,7 @@
   python lokalno/zgradi_web.py cakaj       enako, a do 80 minut čaka na klik »Obdelaj«
   python lokalno/zgradi_web.py kljuc       odpre obrazec za skrivni ključ Supabase (enkrat)
   python lokalno/zgradi_web.py izbrisi-kljuc
+  python lokalno/zgradi_web.py seznam      izpiše aktivna opravila in zgodovino (bere jo aplikacija »novogradnja«)
 
 Ta datoteka uporablja le standardno knjižnico: ob prvem zagonu pripravi lokalno/.venv s
 knjižnicami strežnika in se zažene v njem.
@@ -45,4 +46,5 @@ def pripravi_okolje() -> None:
 if __name__ == "__main__":
     pripravi_okolje()
     okolje = os.environ | {"PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1"}
-    sys.exit(subprocess.run([str(_python()), str(TU / "delavec.py"), *sys.argv[1:]], env=okolje).returncode)
+    skripta = "seznam.py" if sys.argv[1:] == ["seznam"] else "delavec.py"
+    sys.exit(subprocess.run([str(_python()), str(TU / skripta), *sys.argv[1:]], env=okolje).returncode)
