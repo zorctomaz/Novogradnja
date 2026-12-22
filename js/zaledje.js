@@ -148,13 +148,15 @@
         const [osn, lok] = await Promise.all([
           db.from("obdelave").select("vhod").eq("id", verzija).eq("projekt_id", projektId).eq("vrsta", vrsta).single(),
           db.from("lokalna_opravila").select("stanje,vhod").eq("projekt_id", projektId)
-            .in("stanje", ["cakajoce", "v_teku"]).order("ustvarjeno", { ascending: false }).limit(1),
+            .in("stanje", ["cakajoce", "v_teku"]).order("ustvarjeno", { ascending: false }).limit(50),
         ]);
         if (osn.error || lok.error) throw new Napaka(prevod(osn.error || lok.error));
         const vhod = osn.data.vhod;
-        const enaka = (v) => !!v && String(v.ko) === String(vhod.ko) && String(v.st) === String(vhod.st);
+        // »1432 Korita« in »1432« sta ista k. o. (enako kot parcela_opravila v bazi)
+        const kljuc = (v) => { const ko = String(v.ko || "").trim().toLowerCase(); return ((ko.match(/\d{3,4}/) || [ko])[0]) + "/" + String(v.st || "").trim(); };
+        const enaka = (v) => !!v && kljuc(v) === kljuc(vhod);
         // Novo opravilo nadomesti čakajoče, zato prevzame njegove dele za isto parcelo in še neizdelane popravke.
-        const odprto = lok.data[0], prej = (odprto && odprto.vhod) || {}, isti = enaka(prej[vrsta]) ? prej[vrsta] : null;
+        const odprto = lok.data.find((o) => Object.values(o.vhod).some(enaka)), prej = (odprto && odprto.vhod) || {}, isti = enaka(prej[vrsta]) ? prej[vrsta] : null;
         const caka = !!odprto && odprto.stanje === "cakajoce";
         const deli = caka ? Object.fromEntries(Object.entries(prej).filter(([, v]) => enaka(v))) : {};
         if (caka && isti && !isti.popravek) {
@@ -188,7 +190,7 @@
         const { data, error } = await q;
         if (error) throw new Napaka(prevod(error));
         const v = data || [];
-        return { zadnje: v[0] || null, rezultat: v.find((o) => o.konec && (o.rezultati.zgradi || o.rezultati.sadovnjak)) || null };
+        return { zadnje: v[0] || null, odprta: v.filter((o) => !o.konec).length, rezultat: v.find((o) => o.konec && (o.rezultati.zgradi || o.rezultati.sadovnjak)) || null };
       },
       // zadnja uspešna obdelava izbrane vrste za projekt (RLS: samo lastnik)
       async zadnjaObdelava(projektId, vrsta) {
@@ -354,7 +356,7 @@
       async posljiLokalno() { throw new Napaka("V predstavitvenem načinu lokalna gradnja ni na voljo."); },
       async posljiPopravek() { throw new Napaka("V predstavitvenem načinu lokalna gradnja ni na voljo."); },
       async lokalnoOpravilo() { return null; },
-      async lokalnaOpravila() { return { zadnje: null, rezultat: null }; },
+      async lokalnaOpravila() { return { zadnje: null, odprta: 0, rezultat: null }; },
       async zadnjaObdelava() { return null; },
       async datotekaRezultata() { throw new Napaka("V predstavitvenem načinu ni shranjenih rezultatov."); },
       ponastavi() { localStorage.removeItem(K); location.reload(); },

@@ -89,7 +89,7 @@ class Seja:
 
     def koncane(self, projekt_id: str) -> list[dict]:
         """Končane obdelave projekta, najnovejša prva; brez rezultatov, ker so veliki."""
-        return self._beri("obdelave?select=id,vrsta,vhod,datoteke&stanje=eq.koncano&vrsta=in.(opn,zgradi,sadovnjak)"
+        return self._beri("obdelave?select=id,vrsta,vhod,datoteke,konec&stanje=eq.koncano&vrsta=in.(opn,zgradi,sadovnjak)"
                           f"&projekt_id=eq.{quote(projekt_id)}&order=konec.desc&limit=200")
 
     def rezultat(self, obdelava_id: str) -> dict:

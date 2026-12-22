@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace as NS
 
@@ -24,6 +25,8 @@ from app.napake import NapakaObdelave
 
 KLJUCI = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
 CAS_S = 3000
+# sporočila Claude Code, ko je naročnina izčrpana (»You've hit your session limit«, »usage limit reached«)
+OMEJITEV = re.compile(r"(usage|session|weekly|hourly|5-hour|hit your)\b.{0,30}\blimit", re.I)
 
 
 class NapakaClaude(NapakaObdelave):
@@ -52,8 +55,11 @@ def _json(s: str) -> str:
 
 
 class ClaudeCLI:
-    def __init__(self, exe: str | None = None):
+    def __init__(self, exe: str | None = None, prehod=None):
+        """prehod: skupen semafor vseh opravil, ki omeji število hkratnih procesov `claude -p`."""
         self.exe = exe or najdi_claude()
+        self.prehod = prehod or nullcontext()
+        self.omejitev = False  # naročnina je izčrpana
         self._zaklep = threading.Lock()
         self.poraba = {k: 0 for k in KLJUCI}
         self.klici = 0
@@ -80,8 +86,9 @@ class ClaudeCLI:
             if orodja:
                 ukaz += ["--allowedTools", orodja]
             try:
-                p = subprocess.run(ukaz, input=sporocilo, capture_output=True, text=True, encoding="utf-8",
-                                   errors="replace", cwd=mapa, env=okolje, timeout=CAS_S)
+                with self.prehod:
+                    p = subprocess.run(ukaz, input=sporocilo, capture_output=True, text=True, encoding="utf-8",
+                                       errors="replace", cwd=mapa, env=okolje, timeout=CAS_S)
             except subprocess.TimeoutExpired as e:
                 raise NapakaClaude(f"Claude Code ni odgovoril v {CAS_S // 60} minutah.") from e
         try:
@@ -97,7 +104,9 @@ class ClaudeCLI:
             for k in KLJUCI:
                 self.poraba[k] += int(u.get(k) or 0)
         if d.get("is_error"):
-            raise NapakaClaude(f"Claude Code: {str(d.get('result') or d.get('subtype') or 'neznana napaka')[:400]}")
+            opis = str(d.get("result") or d.get("subtype") or "neznana napaka")
+            self.omejitev = self.omejitev or bool(OMEJITEV.search(opis))
+            raise NapakaClaude(f"Claude Code: {opis[:400]}")
         usage = NS(**{k: int(u.get(k) or 0) for k in KLJUCI}, server_tool_use=None)
         stop = d.get("stop_reason")
         return NS(content=[NS(type="text", text=str(d.get("result") or ""))], usage=usage, model=model,
