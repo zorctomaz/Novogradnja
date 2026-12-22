@@ -15,6 +15,7 @@
   #sporocilo{position:fixed;inset:52px 0 0;flex-direction:column;gap:14px;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
   #sporocilo a{color:#f0b49f}
   #sporocilo p{margin:0;max-width:30em}
+  #sporocilo button:disabled{opacity:.6}
   #sporocilo button{border:0;border-radius:999px;background:#c4512b;color:#fff;min-height:48px;padding:0 24px;font:600 16px system-ui,sans-serif;cursor:pointer}
   @media(min-width:901px){body:has(#orPas.on,#pgPas.on) #sporocilo{right:480px}}
   [hidden]{display:none!important}
@@ -35,13 +36,13 @@
 <div id="prazno"></div>
 <div id="sporocilo" role="status">Nalagam 3D ogled …</div>
 <script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261222c"></script>
+<script src="js/zaledje.js?v=20261222d"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261221a"></script>
 <script src="js/pregled.js?v=20261222a"></script>
 <script src="js/verzije.js?v=20261222b"></script>
 <script src="js/popravki.js?v=20261222c"></script>
-<script src="js/orodja3d.js?v=20261222a"></script>
+<script src="js/orodja3d.js?v=20261222b"></script>
 <script>
 // Konfigurator: 3D pogled projekta z orodji na vrhu (js/orodja3d.js).
 //   ?projekt=<id>            zadnji model projekta; brez modela prazen prostor, ki se dograjuje
@@ -51,8 +52,8 @@
 // jo prenesemo s prijavo lastnika in prikažemo v izoliranem okvirju (sandbox brez dostopa do prijave).
 const POT = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/(model|sadovnjak)\.html$/, VRT = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/plan\.json$/;
 const sp = document.getElementById("sporocilo"), qs = new URLSearchParams(location.search);
-const stanje = { projekt: "", parcela: null, pot: "", vrt: "" };  // kar je zdaj prikazano
-let zaporedje = 0, zadnjiRezultat = null;
+const stanje = { projekt: "", parcela: null, objekt: {}, pot: "", vrt: "" };  // kar je zdaj prikazano
+let zaporedje = 0, zadnjiRezultat = null, obdelava = { besedilo: "", tece: false };
 
 function obvestilo(besedilo, gumb, dejanje) {
   sp.replaceChildren(Object.assign(document.createElement("p"), { textContent: besedilo }));
@@ -71,8 +72,9 @@ function pocisti() {
 function prazno() {
   pocisti();
   const st = stanje.parcela && stanje.parcela.st;
-  if (st) obvestilo(`Za parcelo ${st} modela še ni. Dodajte želje, nato zaženite obdelavo; model se pokaže tukaj.`, "Odpri obdelavo", () => orodja.odpri("obdelava"));
-  else obvestilo("Prostor je še prazen. Začnite s parcelo, nato dodajte objekt in sadovnjak.", "Vpiši parcelo", () => orodja.odpri("parcela"));
+  if (!st) { obvestilo("Prostor je še prazen. Začnite s parcelo, nato dodajte objekt in sadovnjak.", "Vpiši parcelo", () => orodja.odpri("parcela")); return; }
+  if (obdelava.tece) { obvestilo(`Parcela ${st}: ${obdelava.besedilo} Model se pokaže tukaj.`); return; }
+  obvestilo(obdelava.besedilo || `Za parcelo ${st} modela še ni. Dodajte želje in kliknite »Obdelaj«; model se pokaže tukaj.`, "Obdelaj", (e) => { e.currentTarget.disabled = true; orodja.obdelaj(); });
 }
 
 async function prikazi(pot, vrt) {
@@ -130,8 +132,8 @@ function obSporocilu(d) {
   else if (d.ng === "brezProjekta") { pocisti(); orodja.zapri(); obvestilo("Projekta še nimate. Naročite ga ali vpišite kodo na strani Moj projekt.", "Moj projekt", "moj.html"); }
   else if (d.ng === "projekt") {
     const drug = stanje.projekt !== d.projekt;
-    stanje.projekt = d.projekt; stanje.parcela = d.parcela || null;
-    if (drug) { zadnjiRezultat = null; naslov(); pocisti(); obvestilo("Nalagam projekt …"); }
+    stanje.projekt = d.projekt; stanje.parcela = d.parcela || null; stanje.objekt = d.objekt || {};
+    if (drug) { obdelava = { besedilo: "", tece: false }; zadnjiRezultat = null; naslov(); pocisti(); obvestilo("Nalagam projekt …"); }
     else pregled.osvezi();
   } else if (d.ng === "rezultat") {
     if (d.projekt !== stanje.projekt) return;
@@ -142,6 +144,10 @@ function obSporocilu(d) {
     if (enak) { if (!stanje.pot && !d.pot) prazno(); return; }
     if (prvic && stanje.pot) return;
     if (POT.test(d.pot)) { naslov(); prikazi(d.pot, d.vrt); } else prazno();
+  } else if (d.ng === "obdelava") {
+    if (d.projekt !== stanje.projekt) return;
+    obdelava = { besedilo: String(d.besedilo || ""), tece: !!d.tece };
+    if (!stanje.pot && zadnjiRezultat !== null) prazno();
   } else if (d.ng === "odpri") {
     const q = new URLSearchParams(String(d.href).split("?")[1] || ""), pot = q.get("pot") || "", vrt = q.get("vrt") || "";
     if (!POT.test(pot)) return;
@@ -191,7 +197,7 @@ const pregled = (() => {
         sadovnjak: seznam.find((o) => o.id === vrtId) || zadnja("sadovnjak") };
       const { r, casi } = await V.nalozi(vrstice);
       if (nalozeno !== kljuc) return;
-      const objekt = (vrstice.zgradi || vrstice.opn || {}).objekt || {};
+      const objekt = (vrstice.zgradi || vrstice.opn || stanje).objekt || {};
       v.innerHTML = window.NGPregled.html({ ...r, objekt }, casi);
     } catch (e) { if (nalozeno === kljuc) { nalozeno = ""; v.textContent = (e && e.message) || "Pregleda ni bilo mogoče naložiti."; } }
   }

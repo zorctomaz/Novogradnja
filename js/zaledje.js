@@ -129,30 +129,6 @@
         if (error) throw new Napaka(prevod(error));
         return data;
       },
-      // opravilo na strežniku za obdelavo parcel (npr. "opn"); počaka na rezultat
-      async opravilo(projektId, vrsta, vhod, obNapredku) {
-        const url = (N.streznikUrl || "").replace(/\/$/, "");
-        if (!url) throw new Napaka("Strežnik za obdelavo še ni povezan. Poskusite kasneje.");
-        const { data } = await (await c()).auth.getSession();
-        const zeton = data.session && data.session.access_token;
-        if (!zeton) throw new Napaka("Prijava je potekla. Prijavite se znova.");
-        const klic = async (pot, moznosti = {}) => {
-          const r = await fetch(url + pot, { ...moznosti, headers: { "Content-Type": "application/json", Authorization: `Bearer ${zeton}` } })
-            .catch(() => { throw new Napaka("Strežnik se ne odziva. Poskusite znova."); });
-          const d = await r.json().catch(() => ({}));
-          if (!r.ok) throw new Napaka(d.napaka || "Prišlo je do napake na strežniku.");
-          return d;
-        };
-        const { id } = await klic("/opravila", { method: "POST", body: JSON.stringify({ projekt_id: projektId, vrsta, vhod }) });
-        for (let i = 0; i < 270; i++) {
-          await new Promise((ok) => setTimeout(ok, i < 10 ? 2000 : 4000));
-          const o = await klic(`/opravila/${id}`);
-          if (obNapredku) obNapredku(o.stanje);
-          if (o.stanje === "koncano") return Object.assign({}, o.rezultat, { _id: o.id, _datoteke: o.datoteke || [] });
-          if (o.stanje === "napaka") throw new Napaka(razloziNapako(o.napaka) || "Obdelava ni uspela.");
-        }
-        throw new Napaka("Obdelava traja predolgo. Poskusite znova kasneje.");
-      },
       // ali sme ta račun sprožiti generiranje (seznam public.dovoljeni_generatorji); ob napaki »ne«
       async smemGenerirati() {
         const { data, error } = await (await c()).rpc("smem_generirati");
@@ -164,7 +140,7 @@
         if (error) throw new Napaka(prevod(error));
         return data;
       },
-      // Popravek odprte verzije (gumb »Popravki« v ogled.html) kot opravilo za lokalno gradnjo. Vhod vsebuje le
+      // Popravek odprte verzije (gumb »Posodobi« v ogled.html) kot opravilo za lokalno gradnjo. Vhod vsebuje le
       // popravljeni del (vrsta zgradi ali sadovnjak): kopijo vhoda verzije, popravek na koncu želja in
       // popravek = { osnova: <id verzije v obdelave>, popravki: [besedilo, …] }.
       async posljiPopravek(projektId, vrsta, verzija, besedilo, glas) {
@@ -368,21 +344,8 @@
       async zgodovina(pid) { return st.spremembe.filter((s) => s.projekt_id === pid).slice().reverse().slice(0, 50); },
       // samo v predstavitvenem načinu: »nabiralnik« namesto pravega e-maila
       nabiralnik() { return st.posta.slice(0, 20); },
-      // predstavitveni način: vrne primer za parcelo 861 k. o. 1432 Korita (Trebnje)
-      async opravilo(projektId, vrsta, _vhod, obNapredku) {
-        const zacetek = new Date().toISOString();
-        if (vrsta === "zgradi") throw new Napaka("V predstavitvenem načinu 3D modela ne gradimo. Primer: model.html");
-        if (vrsta !== "opn") throw new Napaka("V predstavitvenem načinu je na voljo le primer pogojev OPN.");
-        if (obNapredku) obNapredku("v_teku");
-        if (!window.NG_PRIMER_OPN) await nalozi("js/primer-opn.js");
-        await new Promise((ok) => setTimeout(ok, 1200));
-        const zdaj = new Date().toISOString(), r = window.NG_PRIMER_OPN;
-        st.obdelave.unshift({ id: id(), lastnik: st.uporabnik.id, projekt_id: projektId, vrsta, stanje: "koncano", datoteke: [], ustvarjeno: zacetek, zacetek, konec: zdaj,
-          ko: r.parcela.ko, st: r.parcela.st, sifra_ko: r.parcela.ko, stroski: { skupaj_usd: 0 }, ocena: r.skladnost.skupna_ocena });
-        shrani();
-        return r;
-      },
       async seznamObdelav() { return st.uporabnik ? st.obdelave.filter((o) => o.lastnik === st.uporabnik.id) : []; },
+      // predstavitveni način: primer za parcelo 861 k. o. 1432 Korita (Trebnje)
       async obdelava() {
         if (!window.NG_PRIMER_OPN) await nalozi("js/primer-opn.js");
         return window.NG_PRIMER_OPN;

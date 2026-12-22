@@ -1,17 +1,16 @@
 // Konfigurator: vrstica z gumbi nad 3D pogledom (ogled.html) in stranska plošča z nastavitvami projekta.
 // Nastavitve in obdelave so v moj.html; tu jo vdelamo enkrat (?vdelano=1) in ji povemo, katero ploščo
 // naj pokaže. Tako neshranjeni vnosi in tekoče obdelave preživijo preklop med gumbi.
-// Sporočila (samo isti izvor): moj.html → { ng: projekt | rezultat | odpri | plosca | zapri | prijava | brezProjekta },
-// sem → { ng: plosca | osvezi }.
+// Sporočila (samo isti izvor): moj.html → { ng: projekt | rezultat | obdelava | odpri | plosca | zapri | prijava | brezProjekta },
+// sem → { ng: plosca | obdelaj | osvezi }.
 (() => {
   // [ključ, napis, funkcije projekta (ena zadošča), razlaga]
   const PLOSCE = [
     ["projekt", "Projekt", null, "Ime in izbira projekta, orodja, zgodovina sprememb"],
-    ["parcela", "Parcela", ["parcela"], "Katastrska občina, številka parcele in vaše želje"],
+    ["parcela", "Parcela", ["parcela"], "Katastrska občina, številka parcele, vaše želje in obdelava"],
     ["objekt", "Objekt", ["model3d"], "Vrsta, mere, etaže in streha objekta"],
     ["sadovnjak", "Sadovnjak", ["sadovnjak"], "Želje za gozdni vrt in zasnova vrta"],
     ["iskalnik", "Iskalnik", ["iskalnik"], "Pogoji za iskanje parcele"],
-    ["obdelava", "Obdelava", ["model3d"], "Izdelava modela, celoten paket, pošlji ali prikaži lokalno"],
     ["opn", "OPN", ["opn"], "Pogoji občinskega prostorskega načrta"],
     ["verzije", "Verzije", null, "Vse obdelave; klik odpre verzijo"],
     ["izvoz", "Izvoz", null, "Izvoz projekta v dokument za PDF"],
@@ -85,6 +84,7 @@
       const d = e.data;
       if (d.ng === "zapri") return zapri();
       if (d.ng === "plosca") return odpri(d.plosca);
+      if (d.ng === "projekt") vr.querySelector("a").textContent = d.vec ? "← Moji projekti" : "← Moj projekt";
       if (d.ng === "projekt") vr.querySelectorAll("[data-plosca]").forEach((b) => {
         const f = PLOSCE.find((x) => x[0] === b.dataset.plosca)[2];
         b.hidden = !!f && !f.some((x) => (d.funkcije || []).includes(x));
@@ -92,7 +92,7 @@
       });
       moznosti.obSporocilu(d);
     });
-    return { vrstica: vr, odpri, zapri, nalozi, osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
+    return { vrstica: vr, odpri, zapri, nalozi, obdelaj: () => poslji({ ng: "obdelaj" }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
   }
   window.NGOrodja = { pripravi };
 })();

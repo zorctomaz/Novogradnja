@@ -1,14 +1,14 @@
 # Lokalna gradnja (/zgradi_web)
 
-Isti paket kot »Izdelaj celoten paket«, le da ga zgradi uporabnikov računalnik: PIS in GURS kliče z domačega naslova,
+Pogoje OPN, 3D model in gozdni vrt zgradi uporabnikov računalnik (gradnje prek strežnika na strani ni več): PIS in GURS kliče z domačega naslova,
 Claude pa teče prek Claude Code (`claude -p`), zato poraba gre v naročnino in ne na račun Claude API.
 
-1. Moj projekt → »Odpri konfigurator« → Obdelava → »Pošlji lokalno« zapiše opravilo v tabelo `lokalna_opravila` (starejše čakajoče istega projekta nadomesti).
+1. Moj projekt → »Odpri konfigurator« → »Obdelaj« zapiše opravilo v tabelo `lokalna_opravila` (starejše čakajoče istega projekta nadomesti).
 2. V Claude Code vpišite `/zgradi_web`. Skripta `lokalno/zgradi_web.py` enkrat
    preveri bazo, prevzame zadnje čakajoče opravilo in požene iste vrste kot
    strežnik (`streznik/app/vrste`: `opn`, nato hkrati `zgradi` in `sadovnjak`).
 3. Vsak končan del naloži v vedro `rezultati` in vpiše kot novo vrstico v `obdelave`, zato je takoj med verzijami.
-4. Na koncu izpiše porabo žetonov in »KONČANO«; stran isto pokaže pod gumboma. »Prikaži lokalno« odpre `ogled.html`.
+4. Na koncu izpiše porabo žetonov in »KONČANO«; stran isto pokaže pod gumboma. Nov model se v konfiguratorju pokaže sam.
    Za naslednjo gradnjo ukaz pokličete znova. (Stikalo za kasneje: `zgradi_web.py cakaj` do 80 minut čaka na klik.)
 
 ## Popravek iste parcele

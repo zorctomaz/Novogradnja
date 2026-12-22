@@ -111,7 +111,7 @@ modele ob zavrnitvi). Oba modela podpirata `thinking: adaptive`, `effort` in `fa
 
 ## Vrsta »zgradi«: 3D stran, ki jo napiše Claude (postopek /zgradi1)
 
-Gumb »Zgradi 3D model« v `moj.html` (funkcija `model3d`) požene opravilo `zgradi`:
+(Od 22. 12. 2026 strani strežnika ne kličejo več; isto vrsto požene lokalna gradnja, glej `lokalna-gradnja.md`.)
 
 1. koda pripravi teren parcele (`app/gis/teren.py`, kot vrsta `parcela`) in pogoje OPN (vrsta `opn`, predpomnjeni);
 2. Claude (`ZGRADI_MODEL`, privzeto `claude-opus-5-5`, napor `ZGRADI_NAPOR` = `low`) dobi navodila

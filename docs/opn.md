@@ -72,8 +72,7 @@ pravi klic. Model in napor se nastavita s `OPN_MODEL` in `OPN_NAPOR` (privzeto `
 2. V Cloud Shell: `bash streznik/opn-kljuc.sh <ID-projekta>` shrani ključ v Secret Manager.
 3. GitHub → Settings → Secrets and variables → Actions → Variables: `ANTHROPIC_SKRIVNOST = anthropic-api-key`,
    nato Actions → Strežnik → Run workflow.
-4. Naslov strežnika vpiši v `js/nastavitve.js` (`streznikUrl`). Dokler je prazen, `moj.html` v
-   predstavitvenem načinu pokaže primer za parcelo 861.
+4. Stran strežnika od 22. 12. 2026 ne kliče več; pogoje preveri lokalna gradnja (`lokalna-gradnja.md`).
 
 ## Omejitve
 
