@@ -5,7 +5,7 @@ Claude pa teče prek Claude Code (`claude -p`), zato poraba gre v naročnino in 
 
 1. Moj projekt → »Odpri konfigurator« → »Obdelaj« zapiše opravilo v tabelo `lokalna_opravila` (starejše čakajoče istega projekta nadomesti).
 2. V Claude Code vpišite `/zgradi_web`. Skripta `lokalno/zgradi_web.py` enkrat
-   preveri bazo, prevzame zadnje čakajoče opravilo in požene iste vrste kot
+   prevzame vsa čakajoča opravila (glej »Več opravil hkrati«) in za vsako požene iste vrste kot
    strežnik (`streznik/app/vrste`: `opn`, nato hkrati `zgradi` in `sadovnjak`).
 3. Vsak končan del naloži v vedro `rezultati` in vpiše kot novo vrstico v `obdelave`, zato je takoj med verzijami.
 4. Na koncu izpiše porabo žetonov in »KONČANO«; stran isto pokaže pod gumboma. Nov model se v konfiguratorju pokaže sam.
@@ -36,6 +36,22 @@ popravljeni del: `zgradi` ali `sadovnjak`, kopijo vhoda odprte verzije s popravk
 `popravek: { osnova: "<id v obdelave>", popravki: ["…"] }`. Več popravkov pred gradnjo se združi v eno opravilo. Če že
 čaka polna gradnja iste parcele, se popravek doda njenim željam. Nato poženete `/zgradi_web` kot običajno.
 
+## Več opravil hkrati
+
+En zagon zgradi vse, kar čaka: privzeto 3 opravila hkrati, ostala pridejo na vrsto, ko se mesto sprosti. Med gradnjo vsakih
+15 sekund ujame tudi na novo poslana (prvih 80 minut). Drugo število: `zgradi_web.py --hkrati 5` ali spremenljivka
+`ZGRADIMO_HKRATI` (1 do 6).
+
+- **Poraba.** Ista meja velja za vse procese `claude -p` skupaj. Vsako opravilo porabi enako kot prej (polna gradnja okoli
+  200.000 žetonov), a tri hkrati porabijo naročnino v tretjini časa. Ko Claude Code javi omejitev, delavec novih opravil
+  ne prevzema več; čakajoča ostanejo v vrsti.
+- **Ista parcela** se nikoli ne gradi dvakrat hkrati: `prevzemi_lokalno` jo preskoči, dokler prejšnje opravilo teče (tudi v
+  drugem zagonu). Popravek, oddan med izdelavo prejšnjega popravka iste različice, se izvede na novi različici.
+- **Nadomeščanje.** Novo opravilo nadomesti čakajoče istega projekta le, če gre za isto parcelo.
+- **Ločeno po opravilu:** vrstice izpisa imajo oznako `[1]`, `[2]` …, dnevnik je v `~/.zgradimo/opravila/<datum>_<id>/dnevnik.txt`,
+  poraba in napaka v svoji vrstici `lokalna_opravila`. Vsak klic Claude ima svojo začasno mapo. Napaka enega opravila drugih ne ustavi.
+- Pogoje OPN bere le eno opravilo naenkrat, da naslednje v isti občini odlok dobi iz predpomnilnika.
+
 ## Prvič
 
 - Potrebno: Claude Code (prijavljen), git, Python 3.12+. Knjižnice se namestijo same v `lokalno/.venv`.
@@ -49,7 +65,7 @@ popravljeni del: `zgradi` ali `sadovnjak`, kopijo vhoda odprte verzije s popravk
 Skrivni ključ ima poln dostop do baze (obide RLS), zato ostane samo na tem računalniku: ne v git, ne v pogovor. Ker je
 to svoj ključ, ga lahko v Supabase prekličete, ne da bi ustavili strežnik. Opravilo sme poslati le prijavljen račun s
 seznama `dovoljeni_generatorji` (`poslji_lokalno`); funkcije delavca (`prevzemi_lokalno`, `napredek_lokalno`,
-`zapisi_lokalno`, `prenesi_lokalno`, `zakljuci_lokalno`) sme klicati samo skrivni ključ. Delavec prevzame zadnje opravilo ne glede na
+`zapisi_lokalno`, `prenesi_lokalno`, `zakljuci_lokalno`) sme klicati samo skrivni ključ. Delavec prevzame opravila ne glede na
 račun. Če se računalnik 10 minut ne oglasi, sme opravilo prevzeti nov zagon.
 
 Preizkus: `pip install -r streznik/requirements-dev.txt`, nato `python -m pytest lokalno/tests`.

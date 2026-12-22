@@ -287,7 +287,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
 
 <script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261222d"></script>
+<script src="js/zaledje.js?v=20261222e"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261221a"></script>
 <script src="js/izvoz.js?v=20261222a"></script>
@@ -778,7 +778,7 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
   }
 
   // ------------------------------------------------ lokalna gradnja (ukaz /zgradi_web, mapa lokalno/)
-  let lokTik = null, lokHref = "", lokTeklo = null;
+  let lokTik = null, lokHref = "", lokTeklo = null;  // lokTeklo: { p, n } = koliko opravil projekta je bilo nazadnje odprtih
   const lokPovezava = (r) => {
     const dat = (k, ime) => ((r && r.rezultati[k] && r.rezultati[k].datoteke) || []).find((d) => d.endsWith("/" + ime));
     const m = dat("zgradi", "model.html"), v = dat("sadovnjak", "plan.json"), pot = m || dat("sadovnjak", "sadovnjak.html");
@@ -806,13 +806,14 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     const o = v.zadnje, tece = !!o && !o.konec;
     lokHref = lokPovezava(v.rezultat);
     $("#bLokPrikazi").disabled = !lokHref;
-    $("#lokStanje").textContent = lokBesedilo(o); $("#lokStanje").hidden = !o;
+    const drugih = v.odprta - (tece ? 1 : 0);  // npr. druga parcela istega projekta
+    $("#lokStanje").textContent = lokBesedilo(o) + (drugih ? ` Še odprtih opravil tega projekta: ${drugih}.` : ""); $("#lokStanje").hidden = !o;
     // napaka velja za prikaz v praznem prostoru le, če se projekt po tem opravilu ni spremenil
     javiObdelavo(o && (tece || (o.stanje === "napaka" && new Date(o.ustvarjeno) > new Date(p.spremenjeno))) ? lokBesedilo(o) : "", tece);
     // končalo se je, medtem ko je stran odprta: nove verzije pokaži tudi v karticah
-    if (o && !tece && lokTeklo === o.id) osveziVerzije().then(() => { if (izbran === p) naloziRezultate(p); });
-    lokTeklo = tece ? o.id : null;
-    if (tece) lokTik = setTimeout(osveziLokalno, 10000, p);
+    if (lokTeklo && lokTeklo.p === p.id && v.odprta < lokTeklo.n) osveziVerzije().then(() => { if (izbran === p) naloziRezultate(p); });
+    lokTeklo = { p: p.id, n: v.odprta };
+    if (v.odprta) lokTik = setTimeout(osveziLokalno, 10000, p);
   }
   const javiObdelavo = (besedilo, tece = false) => javi("obdelava", { projekt: izbran && izbran.id, besedilo, tece });
   // »Obdelaj«: shrani morebitne spremembe in pošlje projekt v lokalno gradnjo

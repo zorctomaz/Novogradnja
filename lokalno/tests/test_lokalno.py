@@ -296,3 +296,115 @@ def test_opravilo_z_enim_delom_prenese_ostale(lazni):
     vhod = {"zgradi": {"ko": "1432", "st": "1", "popravek": {"osnova": "m", "popravki": ["b"]}}}
     g = delavec.Gradnja(S(), {"id": "o", "projekt_id": "p", "vhod": vhod}, c)
     assert g.nacrtaj() == "popravek" and g.preneseni == ["v2"] and c.klici == 0
+
+
+# ---------------------------------------------------------------- več opravil hkrati
+def _vrsta(monkeypatch, tmp_path, obdelaj):
+    v = delavec.VRSTE["zgradi"]
+    monkeypatch.setattr(delavec, "VRSTE", {"zgradi": type(v)(v.vhod, obdelaj, None)})
+    monkeypatch.setattr(delavec, "PREVERI_S", 0.02)
+    monkeypatch.setattr(delavec.sj, "DATOTEKA", tmp_path / "z" / "seja.json")
+
+
+class Vrsta(LaznaSeja):
+    """Kot baza: ista parcela ni na voljo, dokler je v teku."""
+    def __init__(self, *parcele):
+        import threading
+        super().__init__()
+        self.z, self.teko, self.zakljuceno = threading.Lock(), {}, {}
+        self.caka = [{"id": f"{i}" * 8, "projekt_id": "p", "ustvarjeno": "2026-12-22T15:00:00+00:00",
+                      "vhod": {"zgradi": {"ko": "1432", "st": st}}} for i, st in enumerate(parcele, 1)]
+
+    def koncane(self, _):
+        return []
+
+    def rpc(self, ime, **t):
+        with self.z:
+            super().rpc(ime, **t)
+            if ime == "prevzemi_lokalno":
+                o = next((o for o in self.caka if o["vhod"]["zgradi"]["st"] not in self.teko.values()), None)
+                if o:
+                    self.caka.remove(o)
+                    self.teko[o["id"]] = o["vhod"]["zgradi"]["st"]
+                return [o] if o else []
+            if ime == "zakljuci_lokalno":
+                self.teko.pop(t["p_id"])
+                self.zakljuceno[t["p_id"]] = t
+
+
+def test_vec_opravil_hkrati_in_napaka_enega(monkeypatch, tmp_path, lazni, capsys):
+    import threading
+    import time
+    zdaj, najvec, z = [], [], threading.Lock()
+
+    def obdelaj(vhod, claude, **_):
+        with z:
+            zdaj.append(vhod.st)
+            najvec.append(list(zdaj))
+        time.sleep(0.15)
+        with z:
+            zdaj.remove(vhod.st)
+        claude.poraba["input_tokens"] += int(vhod.st)
+        if vhod.st == "2":
+            raise delavec.NapakaObdelave("ni terena")
+        return Rezultat({"stroski": {"vhod": int(vhod.st), "izhod": 0}}, {})
+
+    _vrsta(monkeypatch, tmp_path, obdelaj)
+    exe = lazni()[0].exe
+    s = Vrsta("1", "1", "2", "3", "4")
+    izidi = delavec.obdelaj_vse(s, s.rpc("prevzemi_lokalno")[0], lambda: ClaudeCLI(exe), 3)
+    assert max(map(len, najvec)) == 3 and all(len(x) == len(set(x)) for x in najvec)
+    assert sorted(ok for ok, _ in izidi) == [False, True, True, True, True] and not s.caka
+    assert {i[0]: t["p_poraba"]["skupaj"] for i, t in s.zakljuceno.items()} == {"1": 1, "2": 1, "3": 2, "4": 3, "5": 4}
+    assert [i[0] for i, t in s.zakljuceno.items() if t["p_napaka"]] == ["3"]
+    izpis = capsys.readouterr().out
+    assert "[1] ✓ 3D model" in izpis and "ni terena" in izpis
+    dnevniki = [p.read_text(encoding="utf-8") for p in (tmp_path / "z" / "opravila").glob("*/dnevnik.txt")]
+    assert len(dnevniki) == 5 and sum("ni terena" in d for d in dnevniki) == 1
+
+
+def test_omejitev_narocnine_ustavi_prevzem(monkeypatch, tmp_path, lazni):
+    c, _ = lazni({"is_error": True, "result": "You've hit your session limit · resets 3pm"})
+
+    def obdelaj(vhod, claude, **_):
+        claude.messages.create(**KW)
+
+    _vrsta(monkeypatch, tmp_path, obdelaj)
+    s = Vrsta("1", "2")
+    izidi = delavec.obdelaj_vse(s, s.rpc("prevzemi_lokalno")[0], lambda: ClaudeCLI(c.exe), 1)
+    assert [ok for ok, _ in izidi] == [False] and len(s.caka) == 1
+
+
+def test_ne_ponovi_opravila_brez_zapisanega_konca(monkeypatch, tmp_path, lazni):
+    _vrsta(monkeypatch, tmp_path, lambda vhod, **_: Rezultat({"stroski": {"vhod": 1, "izhod": 0}}, {}))
+    s = Vrsta("1")
+    o = s.rpc("prevzemi_lokalno")[0]
+    s.caka, s.teko = [o], {}
+    zakljuci = s.rpc
+    s.rpc = lambda ime, **t: (_ for _ in ()).throw(delavec.sj.NapakaSupabase("x")) if ime == "zakljuci_lokalno" else zakljuci(ime, **t)
+    exe = lazni()[0].exe
+    assert [ok for ok, _ in delavec.obdelaj_vse(s, o, lambda: ClaudeCLI(exe), 1)] == [False]
+
+
+def test_popravek_poslan_med_popravkom_gradi_na_novem():
+    v = {"ko": "1432", "st": "1"}
+    prej = [_obd("m2", "zgradi", popravek={"osnova": "m1", "popravki": ["a"]}) | {"konec": "2026-12-22T15:10:00+00:00"}, _obd("m1", "zgradi")]
+    vhod = {"zgradi": v | {"popravek": {"osnova": "m1", "popravki": ["b"]}}}
+    assert pp.nacrtuj(vhod, prej, "2026-12-22T15:05:00+00:00")["zgradi"].osnova["id"] == "m2"
+    assert pp.nacrtuj(vhod, prej, "2026-12-22T15:15:00+00:00")["zgradi"].osnova["id"] == "m1"
+
+
+def test_stevilo_hkratnih(monkeypatch):
+    assert delavec.argumenti([]).hkrati == 3 and delavec.argumenti(["cakaj", "--hkrati", "5"]).hkrati == 5
+    monkeypatch.setenv("ZGRADIMO_HKRATI", "2")
+    assert delavec.argumenti([]).hkrati == 2
+    with pytest.raises(SystemExit) as e:
+        delavec.argumenti(["--hkrati", "9"])
+    assert e.value.code == 1
+
+
+def test_shramba_dveh_zagonov_se_zdruzi(tmp_path):
+    a, b = DiskShramba(tmp_path / "opn.json"), DiskShramba(tmp_path / "opn.json")
+    a.shrani_pogoje({"kljuc": "a"})
+    b.shrani_pogoje({"kljuc": "b"})
+    assert DiskShramba(tmp_path / "opn.json").pogoji("a")

@@ -1,18 +1,20 @@
-"""Lokalni delavec: prevzame zadnje opravilo iz Supabase, ga zgradi z isto kodo kot strežnik
-(streznik/app) in s Claude Code namesto Claude API ter rezultat vrne na stran.
+"""Lokalni delavec: prevzame čakajoča opravila iz Supabase (več hkrati), jih zgradi z isto kodo kot strežnik
+(streznik/app) in s Claude Code namesto Claude API ter rezultate vrne na stran.
 
 Zažene ga lokalno/zgradi_web.py. Izhodne kode: 0 končano, 1 napaka, 2 potreben ključ, 3 ni opravila.
 """
 
 from __future__ import annotations
 
+import argparse
 import logging
+import os
 import re
 import sys
 import threading
 import time
 import uuid
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -26,7 +28,7 @@ import seja as sj  # noqa: E402
 from app.napake import NapakaObdelave, opis_napake  # noqa: E402
 from app.nastavitve import Nastavitve  # noqa: E402
 from app.vrste import VRSTE, opn  # noqa: E402
-from claude_cli import ClaudeCLI  # noqa: E402
+from claude_cli import ClaudeCLI, najdi_claude  # noqa: E402
 from shramba import DiskShramba  # noqa: E402
 
 IME = {"opn": "Pogoji OPN", "zgradi": "3D model", "sadovnjak": "Gozdni vrt"}
@@ -35,8 +37,10 @@ OPIS_NACINA = {"polna": "polna gradnja", "popravek": "popravek obstoječe gradnj
                "brez_sprememb": "brez sprememb od zadnje gradnje (za novo označite »Zgradi vse znova«)"}
 NASTAVITVE = Nastavitve("", "", "")
 UTRIP_S = 45
+# hkratna opravila; ista meja velja za vse procese `claude -p` skupaj, ker vsi porabljajo isto naročnino
+HKRATI, NAJVEC_HKRATI = 3, 6
 PREVERI_S = 15  # kako pogosto pogleda, ali je kdo kliknil »Obdelaj«
-# najdaljše čakanje; s 30 min gradnje ostane pod 2 h, kolikor sme teči ukaz v ozadju Claude Code
+# najdaljše čakanje oziroma prevzemanje novih opravil; s 30 min gradnje ostane pod 2 h, kolikor sme teči ukaz v ozadju Claude Code
 CAKANJE_S = 80 * 60
 
 
@@ -67,19 +71,23 @@ def oznaci_lokalno(vsebina: bytes, popravek: bool = False) -> bytes:
 
 
 class Gradnja:
-    def __init__(self, seja, opravilo: dict, claude):
-        self.seja, self.o, self.claude = seja, opravilo, claude
+    # OPN bere le eno opravilo naenkrat: naslednje v isti občini dobi odlok iz predpomnilnika
+    _zaklep_opn = threading.Lock()
+
+    def __init__(self, seja, opravilo: dict, claude, pisi=print):
+        self.seja, self.o, self.claude, self.pisi = seja, opravilo, claude, pisi
         self.teka: dict[str, str] = {}
         self.napake: dict[str, str] = {}
         self.koncano: dict[str, dict] = {}
         self.nacrti: dict[str, pp.Nacrt] = {}
         self.preneseni: list[str] = []  # deli, ki jih opravilo ne omenja, a sodijo v prikaz celote
-        self._stoj = threading.Event()
+        self._stoj, self._javlja = threading.Event(), None
 
     def nacrtaj(self) -> str:
         """Določi, kaj se gradi v celoti, kaj popravi in kaj prenese; vrne način opravila za izpis."""
+        self._zacni_javljati()  # tudi načrt lahko čaka na prost proces Claude
         vhodi, prejsnje = self.o["vhod"], self.seja.koncane(self.o["projekt_id"])
-        self.nacrti = pp.nacrtuj(vhodi, prejsnje)
+        self.nacrti = pp.nacrtuj(vhodi, prejsnje, self.o.get("ustvarjeno"))
         pp.izloci_nezadete(self.claude, self.nacrti, model=NASTAVITVE.zgradi_model)
         if self.nacin == "popravek":
             par = pp.parcela(next(iter(vhodi.values())))
@@ -117,14 +125,22 @@ class Gradnja:
         self.seja.rpc("prenesi_lokalno", p_id=self.o["id"], p_obdelava=self.nacrti[vrsta].osnova["id"])
         self.koncano[vrsta] = {"zetoni": zetoni, "cas": round(time.monotonic() - t0)}
         self.teka[vrsta] = "brez sprememb"
-        print(f"✓ {IME[vrsta]}: brez sprememb, {st(zetoni)} žetonov")
+        self.pisi(f"✓ {IME[vrsta]}: brez sprememb, {st(zetoni)} žetonov")
 
     def javi(self) -> None:
         deli = [f"{IME[k]}: {v}" for k, v in self.teka.items()]
         try:
             self.seja.rpc("napredek_lokalno", p_id=self.o["id"], p_besedilo=" · ".join(deli) or "Priprava …")
         except (sj.NapakaSupabase, httpx.HTTPError) as e:
-            print(f"  (napredka ni bilo mogoče zapisati: {e})")
+            self.pisi(f"  (napredka ni bilo mogoče zapisati: {e})")
+
+    def _zacni_javljati(self) -> None:
+        if not self._javlja:
+            self._javlja = threading.Thread(target=self._utrip, daemon=True)
+            self._javlja.start()
+
+    def koncaj_javljati(self) -> None:
+        self._stoj.set()
 
     def _utrip(self) -> None:
         while not self._stoj.wait(UTRIP_S):
@@ -139,7 +155,7 @@ class Gradnja:
         try:
             if nacrt.nacin == pp.PRENOS:
                 return self._prenesi(vrsta, 0, t0)
-            print(f"… {IME[vrsta]}: začenjam" + (" popravek" if popravek else ""))
+            self.pisi(f"… {IME[vrsta]}: začenjam" + (" popravek" if popravek else ""))
             rez = self._popravi(vrsta, nacrt) if popravek else self._polna(vrsta, self.claude)
             oid, poti = str(uuid.uuid4()), []
             for ime, (vsebina, mime) in rez.datoteke.items():
@@ -151,45 +167,47 @@ class Gradnja:
                           p_datoteke=poti, p_zacetek=zacetek)
             self.koncano[vrsta] = povzetek["stroski"] | {"cas": round(time.monotonic() - t0)}
             self.teka[vrsta] = "končano"
-            print(f"✓ {IME[vrsta]}: {'popravek, ' if popravek else ''}{self.koncano[vrsta]['cas']} s, {st(povzetek['stroski']['zetoni'])} žetonov")
+            self.pisi(f"✓ {IME[vrsta]}: {'popravek, ' if popravek else ''}{self.koncano[vrsta]['cas']} s, {st(povzetek['stroski']['zetoni'])} žetonov")
         except pp.BrezSprememb as e:
             self._prenesi(vrsta, e.zetoni, t0)
         except Exception as e:  # noqa: BLE001 — ena faza ne sme ustaviti ostalih
             logging.getLogger("delavec").debug("%s", vrsta, exc_info=True)
             self.napake[vrsta] = str(e) if isinstance(e, (NapakaObdelave, sj.NapakaSupabase, ValueError)) else opis_napake(e)
             self.teka[vrsta] = "ni uspelo"
-            print(f"✗ {IME[vrsta]}: {self.napake[vrsta]}")
+            self.pisi(f"✗ {IME[vrsta]}: {self.napake[vrsta]}")
         self.javi()
 
     def zazeni(self) -> bool:
-        threading.Thread(target=self._utrip, daemon=True).start()
+        self._zacni_javljati()
         vrste = [k for k in IME if k in self.o["vhod"]]
         try:
             for i in self.preneseni:
                 self.seja.rpc("prenesi_lokalno", p_id=self.o["id"], p_obdelava=i)
             # najprej OPN: pogoji ostanejo v predpomnilniku in jih 3D model ne bere še enkrat
             if "opn" in vrste:
-                self.del_opravila("opn")
+                with self._zaklep_opn:
+                    self.del_opravila("opn")
             with ThreadPoolExecutor(2) as bazen:
                 list(bazen.map(self.del_opravila, [k for k in vrste if k != "opn"]))
         finally:
-            self._stoj.set()
-            c = self.claude
-            poraba = c.poraba | {"skupaj": c.zetoni, "klici": c.klici, "po_ceniku_usd": round(c.usd, 4),
-                                 "nacin": self.nacin}
+            self.koncaj_javljati()
             nedokoncane = [k for k in vrste if k not in self.koncano]
             napaka = "; ".join(f"{IME[k]}: {self.napake.get(k, 'prekinjeno')}" for k in nedokoncane) or None
-            self.seja.rpc("zakljuci_lokalno", p_id=self.o["id"], p_poraba=poraba, p_napaka=napaka)
+            self.seja.rpc("zakljuci_lokalno", p_id=self.o["id"], p_poraba=self.poraba(), p_napaka=napaka)
         return napaka is None
+
+    def poraba(self) -> dict:
+        c = self.claude
+        return c.poraba | {"skupaj": c.zetoni, "klici": c.klici, "po_ceniku_usd": round(c.usd, 4), "nacin": self.nacin}
 
     def izpisi(self) -> None:
         c, p = self.claude, self.claude.poraba
-        print("\nPORABA ŽETONOV" + (" (popravek)" if self.nacin == "popravek" else ""))
+        self.pisi("\nPORABA ŽETONOV" + (" (popravek)" if self.nacin == "popravek" else ""))
         for k, s in self.koncano.items():
-            print(f"  {IME[k]:<12} {st(s['zetoni']):>10}   {s['cas']} s")
-        print(f"  {'Skupaj':<12} {st(c.zetoni):>10}   (vhod {st(p['input_tokens'])}, predpomnilnik "
+            self.pisi(f"  {IME[k]:<12} {st(s['zetoni']):>10}   {s['cas']} s")
+        self.pisi(f"  {'Skupaj':<12} {st(c.zetoni):>10}   (vhod {st(p['input_tokens'])}, predpomnilnik "
               f"{st(p['cache_creation_input_tokens'] + p['cache_read_input_tokens'])}, izhod {st(p['output_tokens'])}; {c.klici} klicev)")
-        print(f"  Po ceniku API bi bilo {c.usd:.2f} USD; poraba gre v naročnino Claude Code.")
+        self.pisi(f"  Po ceniku API bi bilo {c.usd:.2f} USD; poraba gre v naročnino Claude Code.")
 
 
 def pocakaj_opravilo(seja, cas_s: float = CAKANJE_S) -> dict | None:
@@ -214,24 +232,118 @@ def pocakaj_opravilo(seja, cas_s: float = CAKANJE_S) -> dict | None:
         time.sleep(PREVERI_S)
 
 
+class Izpis:
+    """Vrstice opravila: na zaslon z oznako »[n] «, ker se opravila prepletajo, in v dnevnik v mapi opravila."""
+    _zaklep = threading.Lock()
+
+    def __init__(self, st_opravila: int, mapa: Path):
+        self.oznaka, self.mapa = f"[{st_opravila}] ", mapa
+        mapa.mkdir(parents=True, exist_ok=True)
+
+    def __call__(self, besedilo: str) -> None:
+        with self._zaklep, (self.mapa / "dnevnik.txt").open("a", encoding="utf-8") as f:
+            for v in filter(str.strip, besedilo.split("\n")):
+                print(self.oznaka + v, flush=True)
+                f.write(f"{datetime.now():%H:%M:%S} {v}\n")
+
+
+def obdelaj(seja, o: dict, claude, pisi) -> bool:
+    """Eno opravilo od načrta do izpisa porabe. Napaka ostane pri tem opravilu, druga tečejo naprej."""
+    g = Gradnja(seja, o, claude, pisi)
+    try:
+        vhod = next(iter(o["vhod"].values()))
+        kdaj = datetime.fromisoformat(o["ustvarjeno"]).astimezone()
+        nacin = g.nacrtaj()
+        pisi(f"Opravilo z dne {kdaj:%d. %m. %Y %H:%M}: parcela {vhod.get('st')}, k. o. {vhod.get('ko')}, {OPIS_NACINA[nacin]}")
+        for k, n in g.nacrti.items():
+            if n.nacin == pp.POPRAVEK:
+                pisi(f"  {IME[k]}: " + " ".join("; ".join(n.spremembe).split())[:500])
+    except Exception as e:  # noqa: BLE001
+        g.koncaj_javljati()
+        opis = str(e) if isinstance(e, (NapakaObdelave, sj.NapakaSupabase)) else opis_napake(e)
+        vhod = next(iter(o["vhod"].values()), {})
+        pisi(f"NAPAKA: parcela {vhod.get('st')}, k. o. {vhod.get('ko')}, {opis}")
+        try:
+            seja.rpc("zakljuci_lokalno", p_id=o["id"], p_poraba=g.poraba(), p_napaka=opis)
+        except (sj.NiKljuca, sj.NapakaSupabase, httpx.HTTPError) as e2:
+            pisi(f"NAPAKA: opravila ni bilo mogoče zaključiti v Supabase ({e2 or 'ključ ne velja več'}).")
+        return False
+    try:
+        ok = g.zazeni()
+    except (sj.NiKljuca, sj.NapakaSupabase, httpx.HTTPError) as e:
+        g.izpisi()
+        pisi(f"NAPAKA: rezultata ni bilo mogoče zaključiti v Supabase ({e or 'ključ ne velja več'}).")
+        return False
+    g.izpisi()
+    pisi("KONČANO" if ok else "KONČANO Z NAPAKAMI")
+    return ok
+
+
+def obdelaj_vse(seja, prvo: dict, nov_claude, hkrati: int) -> list[tuple[bool, ClaudeCLI]]:
+    """Prevzema opravila, dokler je prosto mesto in kaj čaka; vmes ujame tudi nova. Vrne (uspeh, poraba) po opravilih."""
+    videna, tece, izidi, prevzemam = set(), {}, [], True
+    konec = time.monotonic() + CAKANJE_S
+    with ThreadPoolExecutor(hkrati) as bazen:
+        o = prvo
+        while True:
+            while prevzemam and len(tece) < hkrati:
+                if o is None:
+                    try:
+                        o = next(iter(seja.rpc("prevzemi_lokalno") or []), None)
+                    except (sj.NiKljuca, sj.NapakaSupabase, httpx.HTTPError) as e:
+                        print(f"(Novih opravil ni bilo mogoče preveriti: {e or type(e).__name__})")
+                if o is None:
+                    break
+                if o["id"] in videna:  # konca ni bilo mogoče zapisati; ponovna gradnja bi žetone porabila dvakrat
+                    prevzemam = False
+                    break
+                videna.add(o["id"])
+                claude = nov_claude()
+                pisi = Izpis(len(videna), sj.DATOTEKA.parent / "opravila" / f"{datetime.now():%Y-%m-%d}_{o['id'][:8]}")
+                tece[bazen.submit(obdelaj, seja, o, claude, pisi)] = claude
+                o = None
+            if not tece:
+                return izidi
+            for f in wait(tece, timeout=PREVERI_S, return_when=FIRST_COMPLETED).done:
+                claude = tece.pop(f)
+                izidi.append((f.result(), claude))
+            if prevzemam and any(c.omejitev for c in [*tece.values(), *(c for _, c in izidi)]):
+                prevzemam = False
+                print("OMEJITEV NAROČNINE: Claude Code je dosegel omejitev, zato novih opravil ne prevzemam. Čakajoča ostanejo v vrsti.")
+            prevzemam = prevzemam and time.monotonic() < konec
+
+
+class Argumenti(argparse.ArgumentParser):
+    def error(self, message):  # privzeta koda 2 tu pomeni »potreben ključ«
+        self.exit(1, f"NAPAKA: {message}\n")
+
+
+def argumenti(arg: list[str] | None = None) -> argparse.Namespace:
+    a = Argumenti(prog="zgradi_web.py", description="Lokalna gradnja za novogradnja.fotra.net")
+    a.add_argument("ukaz", nargs="?", default="zgradi", choices=("zgradi", "cakaj", "kljuc", "izbrisi-kljuc"))
+    a.add_argument("--hkrati", type=int, default=os.environ.get("ZGRADIMO_HKRATI") or HKRATI, metavar="N",
+                   help=f"največ hkratnih opravil in procesov claude, 1 do {NAJVEC_HKRATI} (privzeto {HKRATI})")
+    n = a.parse_args(arg)
+    if not 1 <= n.hkrati <= NAJVEC_HKRATI:
+        a.error(f"število hkratnih mora biti od 1 do {NAJVEC_HKRATI}")
+    return n
+
+
 def main() -> int:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
-    ukaz = sys.argv[1] if len(sys.argv) > 1 else "zgradi"
-    if ukaz == "izbrisi-kljuc":
+    arg = argumenti()
+    if arg.ukaz == "izbrisi-kljuc":
         sj.DATOTEKA.unlink(missing_ok=True)
         print("Ključ na tem računalniku je izbrisan.")
         return 0
     seja = sj.Seja()
-    if ukaz == "kljuc":
+    if arg.ukaz == "kljuc":
         ok = sj.vnos_kljuca(seja)
         print("KLJUČ SHRANJEN" if ok else "Ključ ni bil vnesen.")
         return 0 if ok else 1
-    if ukaz not in ("zgradi", "cakaj"):
-        print(__doc__)
-        return 1
     try:
-        claude = ClaudeCLI()  # pred prevzemom, da manjkajoči Claude Code ne porabi opravila
-        o = pocakaj_opravilo(seja, CAKANJE_S if ukaz == "cakaj" else 0)
+        exe = najdi_claude()  # pred prevzemom, da manjkajoči Claude Code ne porabi opravila
+        o = pocakaj_opravilo(seja, CAKANJE_S if arg.ukaz == "cakaj" else 0)
     except sj.NiKljuca:
         print("POTREBEN KLJUČ: zaženite »kljuc«.")
         return 2
@@ -241,30 +353,14 @@ def main() -> int:
     if not o:
         print("NI OPRAVILA: na strani Moj projekt kliknite »Obdelaj«.")
         return 3
-    vhod = next(iter(o["vhod"].values()))
-    kdaj = datetime.fromisoformat(o["ustvarjeno"]).astimezone()
     disk = DiskShramba(sj.DATOTEKA.parent / "opn.json")
     opn._pomnilnik = lambda: disk
-    g = Gradnja(seja, o, claude)
-    try:
-        nacin = g.nacrtaj()
-    except (NapakaObdelave, sj.NapakaSupabase, httpx.HTTPError) as e:
-        print(f"NAPAKA: {e}")
-        seja.rpc("zakljuci_lokalno", p_id=o["id"], p_poraba=None, p_napaka=str(e))
-        return 1
-    print(f"Opravilo z dne {kdaj:%d. %m. %Y %H:%M}: parcela {vhod.get('st')}, k. o. {vhod.get('ko')}, {OPIS_NACINA[nacin]}")
-    for k, n in g.nacrti.items():
-        if n.nacin == pp.POPRAVEK:
-            print(f"  {IME[k]}: " + "; ".join(n.spremembe)[:500])
-    try:
-        ok = g.zazeni()
-    except (sj.NiKljuca, sj.NapakaSupabase, httpx.HTTPError) as e:
-        g.izpisi()
-        print(f"\nNAPAKA: rezultata ni bilo mogoče zaključiti v Supabase ({e or 'ključ ne velja več'}).")
-        return 1
-    g.izpisi()
-    print(f"\n{'KONČANO' if ok else 'KONČANO Z NAPAKAMI'}. Na {STRAN} odprite konfigurator, novi model se pokaže sam.")
-    return 0 if ok else 1
+    prehod = threading.BoundedSemaphore(arg.hkrati)
+    izidi = obdelaj_vse(seja, o, lambda: ClaudeCLI(exe, prehod), arg.hkrati)
+    uspelo = sum(ok for ok, _ in izidi)
+    print(f"\nVSA OPRAVILA: {len(izidi)}, uspelo {uspelo}, skupaj {st(sum(c.zetoni for _, c in izidi))} žetonov iz naročnine.")
+    print(f"Na {STRAN} odprite konfigurator, novi model se pokaže sam.")
+    return 0 if uspelo == len(izidi) else 1
 
 
 if __name__ == "__main__":

@@ -12,6 +12,7 @@ import json
 import re
 import time
 from dataclasses import dataclass, field
+from datetime import datetime
 from types import SimpleNamespace as NS
 
 from pydantic import BaseModel, Field, create_model
@@ -71,8 +72,19 @@ def spremembe(vrsta: str, staro: dict, novo: dict) -> list[str]:
     return s
 
 
-def nacrtuj(vhodi: dict, prejsnje: list[dict]) -> dict[str, Nacrt]:
-    """prejsnje: končane obdelave projekta, najnovejša prva."""
+def _zadnji_popravek(osnova: dict, iste: list[dict], poslano: str | None) -> dict:
+    """Če je bil prejšnji popravek iste različice končan šele po oddaji tega, se gradi na njem, da se ne izgubi."""
+    while poslano:
+        nov = next((o for o in iste if (o["vhod"].get("popravek") or {}).get("osnova") == osnova["id"] and o.get("konec")
+                    and datetime.fromisoformat(o["konec"]) > datetime.fromisoformat(poslano)), None)
+        if not nov:
+            break
+        osnova = nov
+    return osnova
+
+
+def nacrtuj(vhodi: dict, prejsnje: list[dict], poslano: str | None = None) -> dict[str, Nacrt]:
+    """prejsnje: končane obdelave projekta, najnovejša prva; poslano: kdaj je uporabnik oddal opravilo."""
     nacrti = {}
     for vrsta, vhod in vhodi.items():
         iste = [o for o in prejsnje if o["vrsta"] == vrsta and parcela(o["vhod"]) == parcela(vhod)]
@@ -82,7 +94,7 @@ def nacrtuj(vhodi: dict, prejsnje: list[dict]) -> dict[str, Nacrt]:
             besedila = [str(x).strip() for x in izrecni.get("popravki") or [] if str(x).strip()]
             if not osnova or not besedila:
                 raise NapakaObdelave("Različice, ki naj se popravi, za to parcelo ni več ali pa popravek nima besedila.")
-            nacrti[vrsta] = Nacrt(POPRAVEK, osnova, besedila, izrecno=True)
+            nacrti[vrsta] = Nacrt(POPRAVEK, _zadnji_popravek(osnova, iste, poslano), besedila, izrecno=True)
             continue
         if vhod.get("znova") or not iste:
             nacrti[vrsta] = Nacrt(POLNA)
