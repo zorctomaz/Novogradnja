@@ -22,7 +22,6 @@
   .opn-tab td.o{white-space:nowrap;font-size:16px}
   .opn-tab .cl{color:var(--mut);font-size:13px;display:block;margin-top:2px}
   .opn-viri{margin:8px 0 0;padding-left:20px;font-size:14px}
-  .pg-faze{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;font-size:14.5px}.pg-faze li{display:flex;gap:8px}.pg-faze .mut{font-size:13px}
   .opn-opozorilo{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--soft);font-size:14px}
   @media(max-width:640px){.opn-tab thead{display:none}.opn-tab tr{display:grid;grid-template-columns:1fr auto;padding:8px 0;border-bottom:1px solid var(--line)}.opn-tab td{border:0;padding:3px 4px}.opn-tab td.p{grid-column:1/-1;font-weight:600}.opn-tab td.z{grid-column:1/-1}}
   /* verzije obdelav: na telefonu vrstica postane kartica */
@@ -71,6 +70,7 @@
   .vd body .vz-h{display:none}.vd body .vz{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.vd body .vz-o{grid-column:1/-1;order:-1}.vd body .vz-p{grid-column:1/-1}.vd body .vz-p small{display:inline;margin-left:6px}.vd body .vz-m{display:block}
   .vd body .lepljivo{margin-left:0;margin-right:0}.vd body fieldset.sk{margin-top:8px}
   .zacetek{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:20px}
+  .projekti button small{display:block;font-weight:400;font-size:13px;opacity:.8}
   .zacetek>.btn{min-height:56px;padding:0 30px;font-size:18px}
   .zacetek details{flex:1 1 260px}.zacetek summary{cursor:pointer;color:var(--mut);font-size:15px;min-height:44px;display:flex;align-items:center}
 </style>
@@ -135,7 +135,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   <section id="app" hidden>
     <div class="glava" id="glavaApp">
       <div>
-        <h1>Moj projekt</h1>
+        <h1 id="hApp">Moj projekt</h1>
         <p class="mut" style="margin-top:6px">Prijavljeni ste kot <b id="uEmail"></b> <span class="znacka" id="uPon"></span></p>
       </div>
       <button class="btn g sm" type="button" id="bOdjava">Odjava</button>
@@ -143,6 +143,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 
     <!-- edini vhod v urejanje: vse funkcije projekta so v konfiguratorju (ogled.html) -->
     <div id="zacetek">
+      <div class="projekti" id="izbiraProjekta" role="group" aria-label="Izbira projekta" hidden></div>
       <div class="zacetek">
         <a class="btn p" id="bKonf" href="ogled.html" hidden>Odpri konfigurator</a>
         <button class="btn g" type="button" id="bNov">+ Nov projekt</button>
@@ -201,27 +202,17 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       </div>
     </div>
 
-    <!-- ===================== celoten paket: OPN + 3D model + gozdni vrt z enim klikom ===================== -->
-    <section class="card" id="kartPaket" data-pl="obdelava" hidden aria-labelledby="hPaket" style="margin-top:20px">
-      <div class="glava" style="margin-bottom:0">
-        <div>
-          <h2 id="hPaket">Celoten paket</h2>
-          <p class="mut small" style="margin-top:6px">En klik naredi vse: preveri pogoje OPN, nato hkrati zgradi 3D model objekta in zasnuje gozdni vrt. Na koncu vidite, koliko žetonov in denarja je šlo za vsako fazo. Traja 15 do 30 minut; stran pustite odprto.</p>
-        </div>
-        <button class="btn p" type="button" id="bPaket">Izdelaj celoten paket</button>
-      </div>
-      <div class="vrsta" style="margin-top:14px">
-        <button class="btn g" type="button" id="bLokPoslji">Pošlji lokalno</button>
-        <button class="btn g" type="button" id="bLokPrikazi" disabled>Prikaži lokalno</button>
+    <!-- ===================== obdelava: gradnja na uporabnikovem računalniku (/zgradi_web) ===================== -->
+    <section class="card" id="kartPaket" data-pl="parcela objekt sadovnjak" hidden aria-label="Obdelava">
+      <div class="vrsta">
+        <button class="btn p" type="button" id="bLokPoslji">Obdelaj</button>
+        <button class="btn g" type="button" id="bLokPrikazi" disabled>Prikaži zadnjo gradnjo</button>
         <label class="small"><input type="checkbox" id="lokZnova"> Zgradi vse znova</label>
       </div>
-      <p class="mut small" style="margin-top:6px">»Pošlji lokalno« pripravi isti paket za vaš računalnik. Tam v Claude Code vpišite <b>/zgradi_web</b>; ko je končano, rezultat odpre »Prikaži lokalno«. Če je ta parcela že zgrajena, se popravi le tisto, kar ste od zadnje gradnje spremenili ali dodali med želje.</p>
+      <p class="mut small" style="margin-top:8px">»Obdelaj« shrani spremembe in pošlje projekt v gradnjo na vaš računalnik. Tam v Claude Code vpišite <b>/zgradi_web</b>; ko je končano, se model pokaže sam. Če je parcela že zgrajena, se popravi le tisto, kar ste spremenili.</p>
       <p id="lokStanje" class="small" role="status" style="margin-top:6px" hidden></p>
       <div id="lokNapaka" class="obv err" role="alert" hidden></div>
-      <ul class="pg-faze" id="paketFaze" hidden></ul>
-      <div id="paketNapaka" class="obv err" role="alert" hidden></div>
       <p id="paketNapake" class="small" style="margin-top:6px;color:#b42318" hidden></p>
-      <div id="paketRezultat"></div>
     </section>
 
     <!-- ===================== pogoji OPN (faza 2) ===================== -->
@@ -229,29 +220,12 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       <div class="glava" style="margin-bottom:0">
         <div>
           <h2 id="hOpn">Pogoji OPN za parcelo</h2>
-          <p class="mut small" style="margin-top:6px">Iz občinskega prostorskega načrta poiščemo, kaj je na vaši parceli dovoljeno, in primerjamo z vašim objektom. Uporabimo shranjeno parcelo in objekt.</p>
+          <p class="mut small" style="margin-top:6px">Iz občinskega prostorskega načrta poiščemo, kaj je na vaši parceli dovoljeno, in primerjamo z vašim objektom. Pogoji se preverijo ob vsaki obdelavi.</p>
         </div>
-        <button class="btn p" type="button" id="bOpn">Preveri pogoje OPN</button>
       </div>
       <p id="opnStanje" class="mut small" role="status" style="margin-top:10px"></p>
       <div id="opnNapaka" class="obv err" role="alert" hidden></div>
       <div id="opnRezultat"></div>
-    </section>
-
-    <!-- ===================== 3D model (Claude po postopku /zgradi1) ===================== -->
-    <section class="card" id="kart3d" data-pl="obdelava" hidden aria-labelledby="h3d" style="margin-top:20px">
-      <div class="glava" style="margin-bottom:0">
-        <div>
-          <h2 id="h3d">3D model objekta</h2>
-          <p class="mut small" style="margin-top:6px">Iz vaše parcele, želja in pogojev OPN Claude zasnuje objekt in pripravi interaktivni 3D ogled na dejanskem terenu. Traja nekaj minut; stran lahko medtem pustite odprto.</p>
-        </div>
-        <button class="btn p" type="button" id="b3d">Zgradi 3D model</button>
-      </div>
-      <p id="m3dStanje" class="mut small" role="status" style="margin-top:6px"></p>
-      <p id="m3dNapake" class="small" style="margin-top:6px;color:#b42318" hidden></p>
-      <div id="m3dNapaka" class="obv err" role="alert" hidden></div>
-      <div id="m3dRezultat"></div>
-      <details class="sk podr" id="m3dVodnikOkvir" style="margin-top:14px"><summary>Vodnik za gradnjo tega objekta</summary><div id="m3dVodnik"></div></details>
     </section>
 
     <!-- ===================== Gozdni vrt (postopek /zasaditev) ===================== -->
@@ -259,13 +233,9 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       <div class="glava" style="margin-bottom:0">
         <div>
           <h2 id="hVrt">Gozdni vrt</h2>
-          <p class="mut small" style="margin-top:6px">Na terenu vaše parcele zasnujemo gozdni sadovnjak: visoka in nizka drevesa po višinskih pasovih, grmovnice, živo mejo, gilde, jarke po plastnicah in gredice začimb. Claude izbere vrste glede na lego in vaše želje. Traja do dve minuti.</p>
+          <p class="mut small" style="margin-top:6px">Na terenu vaše parcele zasnujemo gozdni sadovnjak: visoka in nizka drevesa po višinskih pasovih, grmovnice, živo mejo, gilde, jarke po plastnicah in gredice začimb. Claude izbere vrste glede na lego in vaše želje. Vrt nastane ob obdelavi.</p>
         </div>
-        <button class="btn p" type="button" id="bVrt">Zasnuj gozdni vrt</button>
       </div>
-      <p id="vrtStanje" class="mut small" role="status" style="margin-top:6px"></p>
-      <p id="vrtNapake" class="small" style="margin-top:6px;color:#b42318" hidden></p>
-      <div id="vrtNapaka" class="obv err" role="alert" hidden></div>
       <div id="vrtRezultat"></div>
     </section>
 
@@ -317,10 +287,10 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
 
 <script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261222c"></script>
+<script src="js/zaledje.js?v=20261222d"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261221a"></script>
-<script src="js/izvoz.js?v=20261221a"></script>
+<script src="js/izvoz.js?v=20261222a"></script>
 <script src="js/pregled.js?v=20261222a"></script>
 <script src="js/verzije.js?v=20261222b"></script>
 <script>
@@ -329,18 +299,18 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   const NG = window.NG;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const obvesti = (el, besedilo, vrsta = "err") => { el.className = "obv " + vrsta; el.textContent = besedilo; el.hidden = !besedilo; };
-  // generiranje (obdelave s Claude API) je zaenkrat le za račune s seznama v bazi; strežnik to preveri sam,
+  // generiranje (obdelave s Claude API) je zaenkrat le za račune s seznama v bazi; baza to preveri sama,
   // tu le vnaprej pokažemo sporočilo. null = še ne vemo, true/false = odgovor baze
   const NI_GEN = "Generiranje je trenutno omogočeno le testnemu računu.";
   let smeGen = null;
   const genZaklenjeno = (el) => { if (smeGen !== false) return false; obvesti(el, NI_GEN, "info"); return true; };
   function oznaciZaklep() {
-    ["#kartPaket", "#kartOpn", "#kart3d", "#kartVrt"].forEach((k) => {
-      const kart = $(k);
+    {
+      const kart = $("#kartPaket");
       let el = kart.querySelector("[data-zaklep]");
-      if (!el) { el = document.createElement("p"); el.dataset.zaklep = ""; el.style.marginTop = "10px"; kart.querySelector(".glava").after(el); }
+      if (!el) { el = document.createElement("p"); el.dataset.zaklep = ""; el.style.marginBottom = "10px"; kart.prepend(el); }
       obvesti(el, smeGen === false ? NI_GEN : "", "info");
-    });
+    }
   }
   if (NG.nacin === "demo") $("#demoZnak").hidden = false;
 
@@ -419,6 +389,12 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     const ima = projekti.length > 0;
     $("#bKonf").hidden = !ima; $("#izbire").hidden = ima;
     if (!ima) { $("#kodaOkvir").open = true; }
+    const vec = projekti.length > 1;
+    $("#hApp").textContent = vec ? "Moji projekti" : "Moj projekt";
+    if (!VD) document.title = $("#hApp").textContent + " · Zgradimo";
+    $("#izbiraProjekta").hidden = !vec;
+    $("#izbiraProjekta").innerHTML = vec ? projekti.map((p) => { const par = parcelaProjekta(p); return `<button type="button" data-id="${esc(p.id)}">${esc(p.naziv)}<small>${par.st ? "parcela " + esc(par.st) + (par.ko ? ", k. o. " + esc(par.ko) : "") : "brez parcele"}</small></button>`; }).join("") : "";
+    izberiDoma((privzetiProjekt(domaId) || {}).id);
     $("#izbire").innerHTML = ima ? "" : IZBIRE.map(([k, naslov, opis, , izd, cena, ikona]) => `<article class="izb zakl" role="listitem">
         <svg class="ik" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ikona}</svg>
         <h2>${naslov}</h2>
@@ -426,6 +402,22 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
         <p class="small st-za">${cena}${k !== "gradnja" ? " ali v paketu" : ""}</p>
         <div class="vrsta"><a class="btn p" href="narocilo.html?izdelek=${izd}">Naročite</a></div>
       </article>`).join("");
+  }
+
+  // projekt, izbran na strani Moj projekt: njegove verzije so na seznamu in njega odpre konfigurator.
+  // Izbira se ohrani v brskalniku; zapiše jo tudi konfigurator, ko tam zamenjate projekt.
+  let domaId = "";
+  // nazadnje izbran projekt; brez izbire tisti z zadnjo končano gradnjo, ne najnovejši (ta je lahko prazen)
+  function privzetiProjekt(id) {
+    const najdi = (x) => x && projekti.find((p) => p.id === x);
+    const zgrajen = verzije.find((o) => o.stanje === "koncano" && o.vrsta !== "opn" && najdi(o.projekt_id));
+    return najdi(id) || najdi(localStorage.getItem("ng-projekt")) || najdi(zgrajen && zgrajen.projekt_id) || projekti[0];
+  }
+  function izberiDoma(id) {
+    domaId = id || "";
+    if (VD) return;
+    if (id) { localStorage.setItem("ng-projekt", id); $("#bKonf").href = "ogled.html?projekt=" + encodeURIComponent(id); }
+    document.querySelectorAll("#izbiraProjekta button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.id === id)));
   }
 
   // ------------------------------------------------ konfigurator: ta stran je vdelana v ogled.html
@@ -439,10 +431,11 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     document.querySelectorAll("[data-pl]").forEach((el) => el.classList.toggle("vd-skrij", !el.dataset.pl.split(" ").includes(pl)));
   }
   function odpriProjekt(id) {
-    const p = projekti.find((x) => x.id === id) || (izbran && projekti.find((x) => x.id === izbran.id)) || projekti[0];
+    const p = privzetiProjekt(id || (izbran && izbran.id));
     $("#delo").hidden = !p;
     if (!p) { izberiProjekt(null); javi("brezProjekta"); return; }
     $("#projekti").innerHTML = projekti.length > 1 ? projekti.map((x) => `<button type="button" data-id="${x.id}" aria-pressed="${x.id === p.id}">${esc(x.naziv)}</button>`).join("") : "";
+    localStorage.setItem("ng-projekt", p.id);
     izberiProjekt(p);
   }
   // naslov 3D ogleda za zadnja prikazana rezultata; konfigurator ga pokaže, ko se spremeni
@@ -509,7 +502,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
         obvesti($("#obvKoda"), "");
         await naloziProjekte();
         obvesti($("#obvKoda"), `Nakup je odklenjen: »${nova[0].naziv}«. Kliknite »Odpri konfigurator«.`, "ok");
-        $("#bKonf").href = "ogled.html?projekt=" + encodeURIComponent(nova[0].id);
+        izberiDoma(nova[0].id); izrisiVerzije();
         return true;
       }
     }
@@ -522,8 +515,9 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 
   async function naloziProjekte() {
     try { projekti = await NG.projekti(); } catch (e) { projekti = []; obvesti($("#obvKoda"), e.message); }
-    izrisiIzbire();
-    if (!VD) { osveziVerzije(); return; }
+    await osveziVerzije();  // pred izbiro: privzet je projekt, ki je že zgrajen
+    izrisiIzbire(); izrisiVerzije();
+    if (!VD) return;
     const opn = qs.get("opn");
     odpriProjekt(izbran ? izbran.id : qs.get("projekt"));
     pokaziPlosco();
@@ -622,7 +616,7 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     izbran = p; opnVerzija = null;
     $("#kartIzvoz").hidden = !p;
     $("#kartPaket").hidden = true;
-    $("#urejevalnik").hidden = !p; $("#kartFunkcije").hidden = !p; $("#kartZgod").hidden = !p; $("#kartOpn").hidden = !p; $("#kart3d").hidden = !p;
+    $("#urejevalnik").hidden = !p; $("#kartFunkcije").hidden = !p; $("#kartZgod").hidden = !p; $("#kartOpn").hidden = !p;
     document.querySelectorAll("#projekti button").forEach((b) => b.setAttribute("aria-pressed", String(!!p && b.dataset.id === p.id)));
     if (!p) return;
     $("#pNaziv").value = p.naziv;
@@ -638,20 +632,15 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     }).join("");
     $("#kartOpn").hidden = !p.funkcije.includes("opn");
     pripraviPaket(p);
-    $("#kart3d").hidden = !p.funkcije.includes("model3d");
-    obvesti($("#m3dNapaka"), ""); $("#m3dStanje").textContent = ""; izrisi3d(null);
-    $("#b3d").disabled = false; $("#m3dNapake").hidden = true;
-    if (p.funkcije.includes("model3d") && NG.nacin !== "demo") osveziNapake3d(p);
+    izrisi3d(null);
     $("#kartIzvoz").hidden = false; obvesti($("#izvozNapaka"), ""); $("#izvozStanje").textContent = "";
     $("#kartVrt").hidden = !p.funkcije.includes("sadovnjak");
-    obvesti($("#vrtNapaka"), ""); $("#vrtStanje").textContent = ""; izrisiVrt(null);
-    $("#bVrt").disabled = false; $("#vrtNapake").hidden = true;
-    if (p.funkcije.includes("sadovnjak") && NG.nacin !== "demo") osveziNapake3d(p, $("#vrtNapake"));
+    izrisiVrt(null);
     obvesti($("#opnNapaka"), ""); $("#opnStanje").textContent = "";
     izrisiOpn(opnSeje(p));
     osveziVerzije().then(() => { if (izbran === p) return naloziRezultate(p); });
     osnova = trenutno(); oznaciSpremembo();
-    javi("projekt", { projekt: p.id, naziv: p.naziv, funkcije: p.funkcije, parcela: parcelaProjekta(p) });
+    javi("projekt", { projekt: p.id, vec: projekti.length > 1, naziv: p.naziv, funkcije: p.funkcije, parcela: parcelaProjekta(p), objekt: (p.nastavitve || {}).objekt || {} });
     naloziZgodovino();
     if (NG.nacin !== "demo" && smeGen === null)
       NG.smemGenerirati().then((v) => { smeGen = v; oznaciZaklep(); }).catch(() => {});
@@ -660,7 +649,7 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
 
   // ------------------------------------------------ verzije obdelav (js/verzije.js)
   const VERZIJ_NA_STRANI = 6;
-  let verzije = [], vseVerzije = false, tikVerzij = null, tecejoTu = 0;
+  let verzije = [], vseVerzije = false, tikVerzij = null;
   const parcelaProjekta = (p) => (p.nastavitve || {}).parcela || {};
   // pogoji OPN iz te seje, vendar le za parcelo, ki je zdaj vpisana v projekt
   function opnSeje(p) {
@@ -674,11 +663,12 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
   }
   function izrisiVerzije() {
     $("#kartVerzije").hidden = false;
-    $("#verzijeGlava").hidden = !verzije.length;
-    $("#verzije").innerHTML = NGVerzije.html(verzije, vseVerzije ? Infinity : VERZIJ_NA_STRANI) || '<li class="mut">Obdelav še ni. Ko zaženete prvo, se pokaže tukaj.</li>';
+    const vp = verzije.filter((o) => o.projekt_id === (VD ? izbran && izbran.id : domaId));
+    $("#verzijeGlava").hidden = !vp.length;
+    $("#verzije").innerHTML = NGVerzije.html(vp, vseVerzije ? Infinity : VERZIJ_NA_STRANI) || '<li class="mut">Obdelav še ni. Ko zaženete prvo, se pokaže tukaj.</li>';
     const b = $("#bVerzije");
-    b.hidden = verzije.length <= VERZIJ_NA_STRANI;
-    b.textContent = vseVerzije ? "Pokaži samo zadnje" : `Pokaži vse (${verzije.length})`;
+    b.hidden = vp.length <= VERZIJ_NA_STRANI;
+    b.textContent = vseVerzije ? "Pokaži samo zadnje" : `Pokaži vse (${vp.length})`;
   }
   async function osveziVerzije() {
     clearTimeout(tikVerzij);
@@ -695,19 +685,11 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
       return;
     }
     // obdelava, ki je tekla brez te strani (npr. po osvežitvi), se je končala: pokaži jo tudi v karticah
-    if (izbran && !tecejoTu && verzije.some((o) => prej.has(o.id) && !NGVerzije.tece(o) && o.projekt_id === izbran.id)) {
-      naloziRezultate(izbran); osveziNapake3d(izbran); osveziNapake3d(izbran, $("#vrtNapake"));
+    if (izbran && verzije.some((o) => prej.has(o.id) && !NGVerzije.tece(o) && o.projekt_id === izbran.id)) {
+      naloziRezultate(izbran); osveziNapake(izbran);
     }
     clearTimeout(tikVerzij);
     if (verzije.some(NGVerzije.tece)) tikVerzij = setTimeout(osveziVerzije, 15000);
-  }
-  // opravilo na strežniku: seznam se osveži ob vsaki spremembi stanja in na koncu
-  async function opravilo(projektId, vrsta, vhod, obNapredku) {
-    let zadnje = null;
-    tecejoTu++;
-    try {
-      return await NG.opravilo(projektId, vrsta, vhod, (s) => { if (s !== zadnje) { zadnje = s; osveziVerzije(); } if (obNapredku) obNapredku(s); });
-    } finally { tecejoTu--; osveziVerzije(); }
   }
   // kartice projekta pokažejo zadnje verzije za vpisano parcelo, nikoli rezultata druge parcele
   async function naloziRezultate(p) {
@@ -716,14 +698,12 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     for (const k of ["opn", "zgradi", "sadovnjak"]) v[k] = NGVerzije.zadnja(verzije, p.id, k, par);
     let n;
     try { n = await NGVerzije.nalozi(v); } catch { return; }
-    if (!izbran || izbran.id !== p.id || tecejoTu) return;
-    const { r, casi } = n;
+    if (!izbran || izbran.id !== p.id) return;
+    const { r } = n;
     izrisi3d(r.zgradi); izrisiVrt(r.sadovnjak); javiRezultat();
-    if (r.opn) { sessionStorage.setItem("ng-opn-" + p.id, JSON.stringify(r.opn)); if (!opnVerzija) izrisiOpn(r.opn); izrisiVodnik(); }
-    if (imaPaket(p) && (r.opn || r.zgradi || r.sadovnjak)) izrisiPaket(r, casi);
+    if (r.opn) { sessionStorage.setItem("ng-opn-" + p.id, JSON.stringify(r.opn)); if (!opnVerzija) izrisiOpn(r.opn); }
     const druga = (k) => !v[k] && par.st && verzije.some((o) => o.projekt_id === p.id && o.vrsta === k && o.stanje === "koncano");
     const ni = `<p class="mut small" style="margin-top:10px">Za parcelo ${esc(par.st)} te obdelave še ni. Verzije za druge parcele so na seznamu »Verzije obdelav«.</p>`;
-    if (druga("zgradi")) $("#m3dRezultat").innerHTML = ni;
     if (druga("sadovnjak")) $("#vrtRezultat").innerHTML = ni;
   }
   let opnVerzija = null;  // verzija OPN, ki jo je uporabnik odprl s seznama
@@ -753,7 +733,7 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
   const SKUPNO = { "skladno": "ok", "skladno s pridržki": "preveri", "ni skladno": "krsi" };
   const varenUrl = (u) => /^https:\/\/[^\s"'<>]+$/.test(u || "") ? u : "";
   function izrisiOpn(r) {
-    if (!r) { $("#opnRezultat").innerHTML = ""; return; }
+    if (!r) { $("#opnRezultat").innerHTML = '<p class="mut" style="margin-top:12px">Za to parcelo pogojev še ni. Na plošči »Parcela« kliknite »Obdelaj«.</p>'; return; }
     const p = r.parcela, sk = r.skladnost, pg = r.pogoji;
     const deli = p.deli.map((d) => `${esc(d.raba_podrobna)} (${esc(d.opis)}) ${Math.round(d.povrsina_m2).toLocaleString("sl-SI")} m² v EUP ${esc(d.eup)}${d.oppn ? ", OPPN" : ""}`).join("; ");
     const vrst = sk.vrstice.map((v) => {
@@ -787,76 +767,14 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     return { ko: String(n.parcela.ko), st: String(n.parcela.st), zelje: zeljeVhod(), projekt };
   }
 
-  // ------------------------------------------------ celoten paket (OPN → 3D model + gozdni vrt hkrati)
-  const PAKET = ["opn", "model3d", "sadovnjak"];
-  const imaPaket = (p) => !!p && PAKET.every((f) => (p.funkcije || []).includes(f));
+  // ------------------------------------------------ obdelava: deli, ki jih projekt lahko zgradi
+  const imaPaket = (p) => !!p && ["model3d", "sadovnjak"].some((f) => (p.funkcije || []).includes(f));
   function pripraviPaket(p) {
     $("#kartPaket").hidden = !imaPaket(p);
-    obvesti($("#paketNapaka"), ""); $("#paketFaze").hidden = true; $("#paketRezultat").innerHTML = "";
     $("#paketNapake").hidden = true;
-    if (imaPaket(p) && NG.nacin !== "demo") osveziNapake3d(p, $("#paketNapake"));
+    if (imaPaket(p) && NG.nacin !== "demo") osveziNapake(p);
     lokHref = ""; lokTeklo = null; $("#bLokPrikazi").disabled = true; $("#lokStanje").hidden = true; obvesti($("#lokNapaka"), "");
     osveziLokalno(p);
-  }
-  function izrisiPaket(r, casi) {
-    const m = r.zgradi && (r.zgradi._datoteke || []).find((d) => d.endsWith("/model.html"));
-    const v = r.sadovnjak && (r.sadovnjak._datoteke || []).find((d) => d.endsWith("/plan.json"));
-    const sv = r.sadovnjak && (r.sadovnjak._datoteke || []).find((d) => d.endsWith("/sadovnjak.html"));
-    const pot = m || sv;
-    const href = pot ? "ogled.html?pot=" + encodeURIComponent(pot) + (m && v ? "&vrt=" + encodeURIComponent(v) : "") : "";
-    $("#paketRezultat").innerHTML = `<h3 style="margin-top:16px;font-size:17px">Stroški po fazah</h3>${NGPregled.tabelaStroskov(r, casi)}
-      ${href ? `<p style="margin-top:12px"><a class="btn p" href="${esc(href)}" target="_blank" rel="noopener">Odpri 3D model s pregledom</a></p><p class="mut small">V vrstici nad 3D pogledom kliknite »Pregled projekta«: tam so stroški, analiza OPN, objekt in gozdni vrt.</p>` : ""}`;
-  }
-  async function celotenPaket() {
-    const p = izbran, n = preberiObrazec(), par = n.parcela || {};
-    obvesti($("#paketNapaka"), "");
-    if (genZaklenjeno($("#paketNapaka"))) return;
-    if (trenutno() !== osnova) { obvesti($("#paketNapaka"), "Najprej shranite spremembe, da paket uporabi zadnje podatke."); return; }
-    if (NG.nacin !== "demo" && (!par.ko || !par.st)) { obvesti($("#paketNapaka"), "Najprej vpišite in shranite katastrsko občino in številko parcele."); return; }
-    const b = $("#bPaket"); b.disabled = true; $("#b3d").disabled = true; $("#bVrt").disabled = true; $("#bOpn").disabled = true;
-    const IME = { opn: "Pogoji OPN", zgradi: "3D model objekta", sadovnjak: "Gozdni vrt" };
-    const stanje = { opn: ["○", "čaka"], zgradi: ["○", "čaka"], sadovnjak: ["○", "čaka"] }, t0 = {}, casi = {};
-    const izpis = () => {
-      $("#paketFaze").innerHTML = Object.keys(IME).map((k) => {
-        const [z, o] = stanje[k], sek = z === "✱" && t0[k] ? ` (${Math.round((Date.now() - t0[k]) / 1000)} s)` : "";
-        return `<li><span aria-hidden="true">${z}</span><span><b>${IME[k]}</b> <span class="mut">${esc(o)}${sek}</span></span></li>`;
-      }).join("");
-    };
-    $("#paketFaze").hidden = false; izpis();
-    const tik = setInterval(izpis, 1000);
-    const rez = { opn: null, zgradi: null, sadovnjak: null };
-    // ena faza: zažene opravilo in shrani rezultat
-    const faza = async (k, vhod) => {
-      t0[k] = Date.now(); stanje[k] = ["✱", k === "opn" ? "iščem namensko rabo in odlok …" : k === "zgradi" ? "teren, izkop, Claude piše 3D stran …" : "teren, Claude izbira rastline …"];
-      try {
-        const r = await opravilo(p.id, k, vhod, (s) => { if (s === "cakajoce") stanje[k] = ["✱", "v vrsti za obdelavo …"]; else if (stanje[k][1].startsWith("v vrsti")) stanje[k] = ["✱", "v teku …"]; });
-        r._konec = new Date().toISOString(); rez[k] = r; casi[k] = (Date.now() - t0[k]) / 1000;
-        stanje[k] = ["✓", `končano v ${Math.round(casi[k])} s`];
-      } catch (e) { stanje[k] = ["✗", (e && e.message) || "napaka"]; }
-    };
-    try {
-      if (NG.nacin === "demo") {
-        await faza("opn", {});
-        stanje.zgradi = ["–", "v predstavitvenem načinu ne gradimo; primer: model.html"];
-        stanje.sadovnjak = ["–", "v predstavitvenem načinu ne zasnujemo; primer: sadovnjak.html"];
-      } else {
-        await faza("opn", { ko: String(par.ko), st: String(par.st), objekt: vhodObjekt(n.objekt || {}) });
-        // pogoji OPN so zdaj v predpomnilniku strežnika, zato jih izdelava 3D ne bere še enkrat
-        await Promise.all([faza("zgradi", vhod3d(n)), faza("sadovnjak", vhodVrt(n))]);
-      }
-      if (rez.opn) { sessionStorage.setItem("ng-opn-" + p.id, JSON.stringify(rez.opn)); if (izbran === p) { izrisiOpn(rez.opn); izrisiVodnik(); } }
-      if (izbran !== p) return;
-      if (rez.zgradi) izrisi3d(rez.zgradi);
-      if (rez.sadovnjak) izrisiVrt(rez.sadovnjak);
-      if (rez.zgradi || rez.sadovnjak) javiRezultat();
-      izrisiPaket(rez, casi);
-      osveziNapake3d(p, $("#paketNapake"));
-      if (Object.values(stanje).some(([z]) => z === "✗")) obvesti($("#paketNapaka"), "Del paketa ni uspel. Podrobnosti so ob fazi zgoraj; ostale faze so shranjene.");
-    } finally {
-      clearInterval(tik); izpis();
-      b.disabled = false; $("#bOpn").disabled = false; $("#b3d").disabled = false; $("#bVrt").disabled = false;
-      if (izbran === p && NG.nacin !== "demo") { osveziNapake3d(p); osveziNapake3d(p, $("#vrtNapake")); }
-    }
   }
 
   // ------------------------------------------------ lokalna gradnja (ukaz /zgradi_web, mapa lokalno/)
@@ -889,45 +807,39 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     lokHref = lokPovezava(v.rezultat);
     $("#bLokPrikazi").disabled = !lokHref;
     $("#lokStanje").textContent = lokBesedilo(o); $("#lokStanje").hidden = !o;
+    // napaka velja za prikaz v praznem prostoru le, če se projekt po tem opravilu ni spremenil
+    javiObdelavo(o && (tece || (o.stanje === "napaka" && new Date(o.ustvarjeno) > new Date(p.spremenjeno))) ? lokBesedilo(o) : "", tece);
     // končalo se je, medtem ko je stran odprta: nove verzije pokaži tudi v karticah
     if (o && !tece && lokTeklo === o.id) osveziVerzije().then(() => { if (izbran === p) naloziRezultate(p); });
     lokTeklo = tece ? o.id : null;
     if (tece) lokTik = setTimeout(osveziLokalno, 10000, p);
   }
+  const javiObdelavo = (besedilo, tece = false) => javi("obdelava", { projekt: izbran && izbran.id, besedilo, tece });
+  // »Obdelaj«: shrani morebitne spremembe in pošlje projekt v lokalno gradnjo
   async function posljiLokalno() {
-    const p = izbran, n = preberiObrazec(), par = n.parcela || {}, el = $("#lokNapaka");
+    const el = $("#lokNapaka"), b = $("#bLokPoslji");
+    if (!izbran || b.disabled) return;
+    const napaka = (t, vrsta) => { obvesti(el, t, vrsta); javiObdelavo(t); };
     obvesti(el, "");
-    if (genZaklenjeno(el)) return;
-    if (trenutno() !== osnova) { obvesti(el, "Najprej shranite spremembe, da gradnja uporabi zadnje podatke."); return; }
-    if (NG.nacin !== "demo" && (!par.ko || !par.st)) { obvesti(el, "Najprej vpišite in shranite katastrsko občino in številko parcele."); return; }
-    const b = $("#bLokPoslji"); b.disabled = true;
+    if (smeGen === false) { napaka(NI_GEN, "info"); return; }
+    b.disabled = true;
     try {
-      const opn = { ko: String(par.ko || ""), st: String(par.st || ""), objekt: vhodObjekt(n.objekt || {}) };
-      const vhod = NG.nacin === "demo" ? { opn } : { opn, zgradi: vhod3d(n), sadovnjak: vhodVrt(n) };
+      const par0 = preberiObrazec().parcela || {};
+      if (!par0.ko || !par0.st) { napaka("Najprej vpišite katastrsko občino in številko parcele."); return; }
+      if (trenutno() !== osnova) {
+        const naziv = $("#pNaziv").value.trim();
+        if (!naziv) { napaka("Najprej vpišite ime projekta (plošča Projekt)."); return; }
+        if (!await shrani({ naziv, nastavitve: preberiObrazec() }, "Shranjeno.")) { napaka("Sprememb ni bilo mogoče shraniti: " + $("#shranjeno").textContent); return; }
+      }
+      const p = izbran, n = preberiObrazec(), ima = (f) => p.funkcije.includes(f), vhod = {};
+      if (ima("opn")) vhod.opn = { ko: String(n.parcela.ko), st: String(n.parcela.st), objekt: vhodObjekt(n.objekt || {}) };
+      if (ima("model3d")) vhod.zgradi = vhod3d(n);
+      if (ima("sadovnjak")) vhod.sadovnjak = vhodVrt(n);
       if ($("#lokZnova").checked) Object.values(vhod).forEach((v) => { v.znova = true; });
       await NG.posljiLokalno(p.id, vhod);
       $("#lokZnova").checked = false;
       await osveziLokalno(p);
-    } catch (e) { if (izbran === p) obvesti(el, e.message); }
-    finally { b.disabled = false; }
-  }
-
-  async function preveriOpn() {
-    const n = izbran.nastavitve || {};
-    const par = n.parcela || {}, obj = n.objekt || {};
-    obvesti($("#opnNapaka"), "");
-    if (genZaklenjeno($("#opnNapaka"))) return;
-    if (NG.nacin !== "demo" && (!par.ko || !par.st)) { obvesti($("#opnNapaka"), "Najprej vpišite in shranite katastrsko občino in številko parcele."); return; }
-    const b = $("#bOpn"); b.disabled = true;
-    const st = (s) => { $("#opnStanje").textContent = { cakajoce: "V vrsti za obdelavo …", v_teku: "Iščem namensko rabo, odlok in pogoje … (do ene minute)" }[s] || ""; };
-    st("cakajoce");
-    try {
-      const vhod = { ko: String(par.ko || ""), st: String(par.st || ""), objekt: Object.fromEntries(Object.entries({ vrsta: obj.vrsta || "enodružinska hiša", dolzina: obj.dolzina, sirina: obj.sirina, etaze: obj.etaze, naklon: obj.naklon, streha: obj.streha, kritina: obj.kritina, sleme: obj.sleme }).filter(([, v]) => v !== undefined && v !== "")) };
-      const r = await opravilo(izbran.id, "opn", vhod, st);
-      sessionStorage.setItem("ng-opn-" + izbran.id, JSON.stringify(r)); izrisiVodnik();
-      izrisiOpn(r);
-      $("#opnStanje").textContent = `Preverjeno ${new Date().toLocaleString("sl-SI", { dateStyle: "short", timeStyle: "short" })}.`;
-    } catch (e) { $("#opnStanje").textContent = ""; obvesti($("#opnNapaka"), e.message); }
+    } catch (e) { napaka(e.message); }
     finally { b.disabled = false; }
   }
 
@@ -942,7 +854,7 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
       st.textContent = "Zbiram podatke projekta …";
       let opn = null;
       try { opn = JSON.parse(sessionStorage.getItem("ng-opn-" + p.id) || "null"); } catch { opn = null; }
-      if (!opn && demo && p.funkcije.includes("opn")) opn = await NG.opravilo(p.id, "opn", {});
+      if (!opn && demo && p.funkcije.includes("opn")) opn = await NG.obdelava();
       const besedilo = (pot) => demo ? fetch(pot).then((r) => { if (!r.ok) throw new Error(); return r.text(); }) : NG.datotekaRezultata(pot);
       const najdi = (r, ime) => r && (r._datoteke || []).find((d) => d.endsWith("/" + ime));
       // v predstavitvenem načinu uporabimo primer parcele 861 (model.html, sadovnjak.html, src/plan.json)
@@ -983,35 +895,13 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     if (o && sv) o.href = "ogled.html?pot=" + encodeURIComponent(m && v ? m : sv) + (m && v ? "&vrt=" + encodeURIComponent(v) : "");
     const el = $("#vrtSkupaj");
     if (el) el.innerHTML = m && v && sv ? `<p class="small" style="margin-top:8px"><a href="ogled.html?pot=${encodeURIComponent(sv)}" target="_blank" rel="noopener">Samo gozdni vrt (brez objekta)</a></p>` : "";
-    const ms = $("#m3dSkupaj"); if (ms) ms.innerHTML = "";
-    // glavni gumb 3D modela odpre objekt skupaj z vrtom, če je vrt zasnovan
-    const g = $("#m3dOdpri");
-    if (g && m) g.href = "ogled.html?pot=" + encodeURIComponent(m) + (v ? "&vrt=" + encodeURIComponent(v) : "");
-    const n = $("#m3dBrezVrta");
-    if (n) n.hidden = !!v || !izbran || !(izbran.funkcije || []).includes("sadovnjak");
-  }
-  // vodnik za gradnjo (js/vodnik.js), prilagojen objektu iz obrazca, parceli zadnjega 3D modela in analizi OPN
-  function izrisiVodnik() {
-    if (!izbran || !window.NGVodnik) return;
-    let n = {}; try { n = preberiObrazec(); } catch { n = izbran.nastavitve || {}; }
-    let opn = null; try { opn = JSON.parse(sessionStorage.getItem("ng-opn-" + izbran.id) || "null"); } catch { opn = null; }
-    $("#m3dVodnik").innerHTML = NGVodnik.html({ objekt: n.objekt || {}, opn, parcela: (zadnji3d && zadnji3d.parcela) || {} });
   }
   function izrisi3d(r) {
-    const pot = r && (r._datoteke || []).find((d) => d.endsWith("/model.html"));
-    zadnji3d = pot ? r : null; povezavaSkupaj(); izrisiVodnik();
-    if (!pot) { $("#m3dRezultat").innerHTML = ""; return; }
-    const s = r.stroski || {};
-    const kdaj = r._konec ? new Date(r._konec).toLocaleString("sl-SI", { dateStyle: "short", timeStyle: "short" }) : "";
-    $("#m3dRezultat").innerHTML = `
-      <p style="margin-top:12px"><a class="btn p" id="m3dOdpri" href="ogled.html?pot=${encodeURIComponent(pot)}" target="_blank" rel="noopener">Odpri 3D model</a></p><div id="m3dSkupaj"></div>
-      <p class="mut small" id="m3dBrezVrta" hidden>Gozdni vrt še ni zasnovan. Ko na plošči »Sadovnjak« kliknete »Zasnuj gozdni vrt«, se pokaže tudi na tem 3D modelu.</p>
-      <p class="mut small" style="margin-top:8px">${kdaj ? "Izdelano " + esc(kdaj) + " · " : ""}parcela ${esc(r.parcela && r.parcela.st)}, k. o. ${esc(r.parcela && r.parcela.ko)}${r.opn ? "" : " · pogoji OPN niso bili najdeni"}</p>
-      <p class="mut small">Strošek izdelave: <b>${usd(s.skupaj_usd)}</b> (Claude ${usd(s.izdelava_usd)}${s.opn_usd ? ", OPN " + usd(s.opn_usd) : ""}) · ${(s.vhod || 0).toLocaleString("sl-SI")} vhodnih in ${(s.izhod || 0).toLocaleString("sl-SI")} izhodnih žetonov · ${Math.round(s.cas_s || 0)} s · ${esc(s.model || "")}</p>`;
+    zadnji3d = r && (r._datoteke || []).some((d) => d.endsWith("/model.html")) ? r : null;
     povezavaSkupaj();
   }
   // vrstica z zadnjimi napakami obdelave
-  async function osveziNapake3d(p, el = $("#m3dNapake")) {
+  async function osveziNapake(p, el = $("#paketNapake")) {
     try {
       const v = await NG.napakeObdelav(p.id);
       if (!izbran || izbran.id !== p.id) return;
@@ -1023,38 +913,6 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
       el.hidden = !v.length;
     } catch { el.hidden = true; }
   }
-  async function zgradi3d() {
-    const n = preberiObrazec();
-    const par = n.parcela || {}, obj = n.objekt || {};
-    obvesti($("#m3dNapaka"), "");
-    if (genZaklenjeno($("#m3dNapaka"))) return;
-    if (NG.nacin === "demo") { obvesti($("#m3dNapaka"), "V predstavitvenem načinu modela ne gradimo. Primer si oglejte na model.html.", "ok"); return; }
-    if (!par.ko || !par.st) { obvesti($("#m3dNapaka"), "Najprej vpišite in shranite katastrsko občino in številko parcele."); return; }
-    const b = $("#b3d"); b.disabled = true;
-    const t0 = Date.now();
-    let tik;
-    const st = (s) => {
-      clearInterval(tik);
-      const opis = { cakajoce: "V vrsti za obdelavo …", v_teku: "Pripravljam teren in pogoje OPN, Claude piše stran …" }[s] || "";
-      const izpis = () => { $("#m3dStanje").textContent = opis ? `${opis} (${Math.round((Date.now() - t0) / 1000)} s)` : ""; };
-      izpis(); if (opis) tik = setInterval(izpis, 1000);
-    };
-    st("cakajoce");
-    try {
-      const objekt = Object.fromEntries(Object.entries({ vrsta: obj.vrsta || "enodružinska hiša", dolzina: obj.dolzina, sirina: obj.sirina, etaze: obj.etaze, naklon: obj.naklon, streha: obj.streha, kritina: obj.kritina, sleme: obj.sleme }).filter(([, v]) => v !== undefined && v !== ""));
-      const drugo = Object.fromEntries(Object.entries(n).filter(([k]) => !["zelje", "parcela"].includes(k)));
-      let projekt = drugo;
-      if (JSON.stringify(projekt).length > 8000) projekt = {};
-      const vhod = { ko: String(par.ko), st: String(par.st), objekt, zelje: zelje.map((z) => String(z.besedilo).slice(0, 1000)).slice(-40), projekt };
-      const r = await opravilo(izbran.id, "zgradi", vhod, st);
-      st("");
-      r._konec = new Date().toISOString();
-      izrisi3d(r); javiRezultat();
-      $("#m3dStanje").textContent = "3D model je pripravljen.";
-    } catch (e) { st(""); obvesti($("#m3dNapaka"), e.message); }
-    finally { b.disabled = false; osveziNapake3d(izbran); }
-  }
-
   // ------------------------------------------------ gozdni vrt (vrsta »sadovnjak«)
   function izrisiVrt(r) {
     const pot = r && (r._datoteke || []).find((d) => d.endsWith("/sadovnjak.html"));
@@ -1069,36 +927,6 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
       <p class="mut small">Strošek zasnove: <b>${usd(s.skupaj_usd)}</b> · ${(s.vhod || 0).toLocaleString("sl-SI")} vhodnih in ${(s.izhod || 0).toLocaleString("sl-SI")} izhodnih žetonov · ${Math.round(s.cas_s || 0)} s · ${esc(s.model || "")}</p>`;
     povezavaSkupaj();
   }
-  async function zasnujVrt() {
-    const n = preberiObrazec();
-    const par = n.parcela || {};
-    obvesti($("#vrtNapaka"), "");
-    if (genZaklenjeno($("#vrtNapaka"))) return;
-    if (NG.nacin === "demo") { obvesti($("#vrtNapaka"), "V predstavitvenem načinu vrta ne zasnujemo. Primer si oglejte na sadovnjak.html.", "ok"); return; }
-    if (!par.ko || !par.st) { obvesti($("#vrtNapaka"), "Najprej vpišite in shranite katastrsko občino in številko parcele."); return; }
-    const b = $("#bVrt"); b.disabled = true;
-    const t0 = Date.now();
-    let tik;
-    const st = (s) => {
-      clearInterval(tik);
-      const opis = { cakajoce: "V vrsti za obdelavo …", v_teku: "Pripravljam teren, Claude izbira rastline …" }[s] || "";
-      const izpis = () => { $("#vrtStanje").textContent = opis ? `${opis} (${Math.round((Date.now() - t0) / 1000)} s)` : ""; };
-      izpis(); if (opis) tik = setInterval(izpis, 1000);
-    };
-    st("cakajoce");
-    try {
-      let projekt = Object.fromEntries(Object.entries(n).filter(([k]) => !["zelje", "parcela", "objekt"].includes(k)));
-      if (JSON.stringify(projekt).length > 6000) projekt = {};
-      const vhod = { ko: String(par.ko), st: String(par.st), zelje: zelje.map((z) => String(z.besedilo).slice(0, 1000)).slice(-40), projekt };
-      const r = await opravilo(izbran.id, "sadovnjak", vhod, st);
-      st("");
-      r._konec = new Date().toISOString();
-      izrisiVrt(r); javiRezultat();
-      $("#vrtStanje").textContent = "Gozdni vrt je zasnovan.";
-    } catch (e) { st(""); obvesti($("#vrtNapaka"), e.message); }
-    finally { b.disabled = false; osveziNapake3d(izbran, $("#vrtNapake")); }
-  }
-
   async function naloziZgodovino() {
     try { zgod = await NG.zgodovina(izbran.id); } catch { zgod = []; }
     $("#bRazveljavi").disabled = !zgod.length;
@@ -1112,7 +940,8 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
       projekti = projekti.map((p) => (p.id === izbran.id ? izbran : p));
       izberiProjekt(izbran);
       $("#shranjeno").textContent = sporocilo;
-    } catch (e) { $("#shranjeno").textContent = e.message; }
+      return true;
+    } catch (e) { $("#shranjeno").textContent = e.message; return false; }
     finally { b.disabled = false; }
   }
 
@@ -1124,7 +953,7 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
       $("#koda").value = "";
       obvesti($("#obvKoda"), `Koda je aktivirana: »${p.naziv}«.`, "ok");
       await naloziProjekte();
-      $("#bKonf").href = "ogled.html?projekt=" + encodeURIComponent(p.id);
+      izberiDoma(p.id); izrisiVerzije();
     } catch (e) { obvesti($("#obvKoda"), e.message); await naloziProjekte(); }
     finally { b.disabled = false; }
   }
@@ -1160,10 +989,13 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     finally { b.disabled = false; }
   });
   $("#bDrugEmail").addEventListener("click", () => { $("#fOtp").hidden = true; $("#fEmail").hidden = false; $("#prOtp").value = ""; });
+  $("#izbiraProjekta").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) { vseVerzije = false; izberiDoma(b.dataset.id); izrisiVerzije(); } });
   $("#bNov").addEventListener("click", async () => {
     const b = $("#bNov"); b.disabled = true; obvesti($("#obvKoda"), "");
     try {
-      const p = await NG.novProjekt();
+      // še nedotaknjen prazen projekt odpremo znova, da se prazni ne nabirajo
+      const prazen = projekti.find((x) => x.funkcije.includes("model3d") && !Object.keys(x.nastavitve || {}).length && !verzije.some((o) => o.projekt_id === x.id));
+      const p = prazen || await NG.novProjekt();
       location.href = p ? "ogled.html?plosca=parcela&projekt=" + encodeURIComponent(p.id) : "narocilo.html?izdelek=paket";
     } catch (e) { obvesti($("#obvKoda"), e.message); }
     finally { b.disabled = false; }
@@ -1177,7 +1009,6 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     odpriProjekt(b.dataset.id); });
   $("#urejevalnik").addEventListener("input", oznaciSpremembo);
   $("#urejevalnik").addEventListener("change", oznaciSpremembo);
-  $("#urejevalnik").addEventListener("change", izrisiVodnik);
   $("#urejevalnik").addEventListener("click", (e) => { const b = e.target.closest("#zelje button[data-i]"); if (b) { zelje.splice(Number(b.dataset.i), 1); izrisiZelje(zelje); oznaciSpremembo(); } });
   $("#urejevalnik").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -1188,13 +1019,9 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
   $("#bRazveljavi").addEventListener("click", () => { const z = zgod[0]; if (z) shrani({ naziv: z.naziv, nastavitve: z.nastavitve }, "Zadnja sprememba je razveljavljena."); });
   $("#zgod").addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b) { const z = zgod[Number(b.dataset.i)]; shrani({ naziv: z.naziv, nastavitve: z.nastavitve }, "Različica je obnovljena."); } });
   $("#bPonastavi").addEventListener("click", () => NG.ponastavi());
-  $("#bOpn").addEventListener("click", preveriOpn);
-  $("#b3d").addEventListener("click", zgradi3d);
-  $("#bPaket").addEventListener("click", celotenPaket);
   $("#bLokPoslji").addEventListener("click", posljiLokalno);
   $("#bLokPrikazi").addEventListener("click", () => { if (lokHref) odpriOgled(lokHref); });
   { const st = document.createElement("style"); st.textContent = NGPregled.css; document.head.appendChild(st); }
-  $("#bVrt").addEventListener("click", zasnujVrt);
   $("#bIzvoz").addEventListener("click", izvoziProjekt);
   addEventListener("beforeunload", (e) => { if (izbran && !$("#delo").hidden && trenutno() !== osnova) e.preventDefault(); });
 
@@ -1226,6 +1053,7 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     addEventListener("message", (e) => {
       if (e.source !== parent || e.origin !== location.origin || !e.data) return;
       if (e.data.ng === "plosca") pokaziPlosco(String(e.data.plosca));
+      if (e.data.ng === "obdelaj") posljiLokalno();
       // nekaj je bilo poslano v obdelavo mimo teh kartic (npr. popravek iz 3D pogleda)
       if (e.data.ng === "osvezi" && izbran) { osveziLokalno(izbran); osveziVerzije(); prevzemiZelje(); }
     });

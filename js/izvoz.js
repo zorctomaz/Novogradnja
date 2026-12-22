@@ -141,7 +141,7 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
   const OCENA = { ok: "✅ skladno", krsi: "❌ krši pogoj", preveri: "⚠️ preveri" };
   const SKUPNO = { "skladno": "ok", "skladno s pridržki": "preveri", "ni skladno": "krsi" };
   function delOpn(r) {
-    if (!r || !r.skladnost) return `<section><h2>2. Pogoji OPN</h2><p class="mut">Pogoji OPN za ta projekt še niso bili preverjeni. V projektu kliknite »Preveri pogoje OPN« in izvoz ponovite.</p></section>`;
+    if (!r || !r.skladnost) return `<section><h2>2. Pogoji OPN</h2><p class="mut">Pogoji OPN za ta projekt še niso bili preverjeni. V projektu kliknite »Obdelaj« in izvoz ponovite.</p></section>`;
     const sk = r.skladnost, pg = r.pogoji || {};
     const vrst = (sk.vrstice || []).map((v) => {
       const vir = varenUrl(v.url) ? `<a href="${esc(v.url)}">${esc(v.clen)}</a>` : esc(v.clen);

@@ -35,7 +35,7 @@ OPIS_NACINA = {"polna": "polna gradnja", "popravek": "popravek obstoječe gradnj
                "brez_sprememb": "brez sprememb od zadnje gradnje (za novo označite »Zgradi vse znova«)"}
 NASTAVITVE = Nastavitve("", "", "")
 UTRIP_S = 45
-PREVERI_S = 15  # kako pogosto pogleda, ali je kdo kliknil »Pošlji lokalno«
+PREVERI_S = 15  # kako pogosto pogleda, ali je kdo kliknil »Obdelaj«
 # najdaljše čakanje; s 30 min gradnje ostane pod 2 h, kolikor sme teči ukaz v ozadju Claude Code
 CAKANJE_S = 80 * 60
 
@@ -209,7 +209,7 @@ def pocakaj_opravilo(seja, cas_s: float = CAKANJE_S) -> dict | None:
         if time.monotonic() + PREVERI_S > konec:
             return None
         if not obvesceno:
-            print("Čakam na klik »Pošlji lokalno« …")
+            print("Čakam na klik »Obdelaj« …")
             obvesceno = True
         time.sleep(PREVERI_S)
 
@@ -239,7 +239,7 @@ def main() -> int:
         print(f"NAPAKA: {e}")
         return 1
     if not o:
-        print("NI OPRAVILA: na strani Moj projekt kliknite »Pošlji lokalno«.")
+        print("NI OPRAVILA: na strani Moj projekt kliknite »Obdelaj«.")
         return 3
     vhod = next(iter(o["vhod"].values()))
     kdaj = datetime.fromisoformat(o["ustvarjeno"]).astimezone()
@@ -263,7 +263,7 @@ def main() -> int:
         print(f"\nNAPAKA: rezultata ni bilo mogoče zaključiti v Supabase ({e or 'ključ ne velja več'}).")
         return 1
     g.izpisi()
-    print(f"\n{'KONČANO' if ok else 'KONČANO Z NAPAKAMI'}. Na {STRAN} kliknite »Prikaži lokalno«.")
+    print(f"\n{'KONČANO' if ok else 'KONČANO Z NAPAKAMI'}. Na {STRAN} odprite konfigurator, novi model se pokaže sam.")
     return 0 if ok else 1
 
 
