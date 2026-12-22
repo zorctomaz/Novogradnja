@@ -408,3 +408,39 @@ def test_shramba_dveh_zagonov_se_zdruzi(tmp_path):
     a.shrani_pogoje({"kljuc": "a"})
     b.shrani_pogoje({"kljuc": "b"})
     assert DiskShramba(tmp_path / "opn.json").pogoji("a")
+
+
+def test_seznam_za_aplikacijo():
+    import seznam as sz
+    from datetime import datetime, timedelta, timezone
+    zdaj = datetime.now(timezone.utc)
+    cas = lambda m: (zdaj - timedelta(minutes=m)).isoformat()  # noqa: E731
+    vhod = {k: {"ko": "1432 Korita", "st": "856/1", "zelje": ["več oken"]} for k in ("opn", "zgradi", "sadovnjak")}
+    vhod["zgradi"]["objekt"] = {"vrsta": "hiša", "dolzina": 9.5, "sirina": 7}
+    osnova = {"vhod": vhod, "projekti": {"naziv": "Projekt 1"}, "poraba": None, "napaka": None, "obvesceno": None, "konec": None,
+              "napredek": None, "rezultati": {}, "zacetek": None, "osvezeno": None, "ustvarjeno": cas(60)}
+    odprta = [
+        osnova | {"id": "a", "stanje": "v_teku", "zacetek": cas(5), "osvezeno": cas(0), "napredek": "Pogoji OPN: končano · 3D model: v delu",
+                  "rezultati": {"opn": {"id": "b1"}, "sadovnjak": {"id": "b0"}}},
+        osnova | {"id": "b", "stanje": "v_teku", "zacetek": cas(50), "osvezeno": cas(30)},
+        osnova | {"id": "c", "stanje": "cakajoce"}]
+    zaprta = [osnova | {"id": "d", "stanje": "koncano", "zacetek": cas(30), "konec": cas(20), "obvesceno": cas(20),
+                        "poraba": {"skupaj": 173627, "po_ceniku_usd": 0.9},
+                        "rezultati": {"zgradi": {"id": "x", "datoteke": ["p/x/model.html"]}, "sadovnjak": {"id": "y", "datoteke": ["p/y/plan.json"]}}}]
+    stara = [{"id": "s", "vrsta": "sadovnjak", "stanje": "napaka", "vhod": vhod["sadovnjak"], "napaka": "x", "datoteke": None, "stroski": None,
+              "projekti": None, "ustvarjeno": cas(9), "zacetek": None, "konec": cas(8)}]
+    # b0 je prenesena starejša različica, zato se njeni žetoni ne štejejo
+    dela = [{"id": "b1", "zacetek": cas(4), "stroski": {"zetoni": 1000}}, {"id": "b0", "zacetek": cas(900), "stroski": {"zetoni": 7}}]
+
+    class Seja:
+        def beri(self, pot):
+            return dela if "id=in." in pot else stara if pot.startswith("obdelave") else odprta if "cakajoce" in pot else zaprta
+
+    r = sz.seznam(Seja())
+    a, b, c = r["aktivni"]
+    assert [x["stanje"] for x in (a, b, c)] == ["dela", "prekinjeno", "caka"] and a["zetoni"] == 1000
+    assert [f["stanje"] for f in a["faze"]] == ["končano", "v delu", "končano"]
+    assert a["opis"] == "hiša · 9,5 × 7 m · »več oken«" and a["st"] == "856/1"
+    s, d = r["zgodovina"]
+    assert s["id"] == "s" and not s["povezava"] and not s["lokalno"]
+    assert d["povezava"].endswith("?pot=p%2Fx%2Fmodel.html&vrt=p%2Fy%2Fplan.json") and d["email"] and d["zetoni"] == 173627
