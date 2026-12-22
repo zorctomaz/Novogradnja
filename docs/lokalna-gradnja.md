@@ -11,6 +11,27 @@ Claude pa teče prek Claude Code (`claude -p`), zato poraba gre v naročnino in 
 4. Na koncu izpiše porabo žetonov in »KONČANO«; stran isto pokaže pod gumboma. »Prikaži lokalno« odpre `ogled.html`.
    Za naslednjo gradnjo ukaz pokličete znova. (Stikalo za kasneje: `zgradi_web.py cakaj` do 80 minut čaka na klik.)
 
+## Popravek iste parcele
+
+Nova parcela pomeni polno gradnjo. Če ima projekt za isto parcelo že končano različico, delavec (`lokalno/popravek.py`)
+primerja vhod opravila z vhodom zadnje različice, za vsak del posebej:
+
+- brez razlik: del se ne gradi, v rezultate se vpiše prejšnja različica (`prenesi_lokalno`), 0 žetonov;
+- 3D model: Claude dobi prejšnji `model.html` iz vedra `rezultati` (brez terena) in seznam razlik (nove ali umaknjene
+  želje, spremenjene mere …), vrne pa le zamenjave besedila, ne cele strani;
+- gozdni vrt: Claude vrne le spremenjena polja izbora rastlin, razporeditev naredi koda;
+- pogoji OPN: preverijo se znova iz predpomnilnika na računalniku.
+
+Preden se bere cel 3D model, kratko vprašanje presodi, katerega dela se spremembe tičejo. Polna gradnja iste parcele:
+potrditveno polje »Zgradi vse znova« (`"znova": true`) ali druga vrsta objekta. Če zamenjav dvakrat ni mogoče vnesti,
+del javi napako in prejšnja različica ostane; polna gradnja se nikoli ne zažene sama.
+
+Popravek določene različice: vhod vsebuje samo popravljeni del in v njem
+`"popravek": {"osnova": "<id obdelave>", "popravki": ["besedilo", …]}`.
+
+Oznake: izpis »popravek obstoječe gradnje«, `poraba.nacin` (`polna`, `popravek`, `brez_sprememb`),
+`rezultat.stroski.popravek` in `rezultat.popravek` (osnova, spremembe).
+
 ## Prvič
 
 - Potrebno: Claude Code (prijavljen), git, Python 3.12+. Knjižnice se namestijo same v `lokalno/.venv`.
