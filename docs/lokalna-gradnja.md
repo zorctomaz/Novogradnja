@@ -26,11 +26,15 @@ Preden se bere cel 3D model, kratko vprašanje presodi, katerega dela se spremem
 potrditveno polje »Zgradi vse znova« (`"znova": true`) ali druga vrsta objekta. Če zamenjav dvakrat ni mogoče vnesti,
 del javi napako in prejšnja različica ostane; polna gradnja se nikoli ne zažene sama.
 
-Popravek določene različice: vhod vsebuje samo popravljeni del in v njem
-`"popravek": {"osnova": "<id obdelave>", "popravki": ["besedilo", …]}`.
-
 Oznake: izpis »popravek obstoječe gradnje«, `poraba.nacin` (`polna`, `popravek`, `brez_sprememb`),
 `rezultat.stroski.popravek` in `rezultat.popravek` (osnova, spremembe).
+
+## Popravki iz 3D ogleda
+
+Gumb »Popravki« v `ogled.html` (`js/popravki.js`) popravek (besedilo ali govor) takoj zapiše kot opravilo. Vhod vsebuje le
+popravljeni del: `zgradi` ali `sadovnjak`, kopijo vhoda odprte verzije s popravkom na koncu `zelje` in ključem
+`popravek: { osnova: "<id v obdelave>", popravki: ["…"] }`. Več popravkov pred gradnjo se združi v eno opravilo. Če že
+čaka polna gradnja iste parcele, se popravek doda njenim željam. Nato poženete `/zgradi_web` kot običajno.
 
 ## Prvič
 
@@ -45,7 +49,7 @@ Oznake: izpis »popravek obstoječe gradnje«, `poraba.nacin` (`polna`, `poprave
 Skrivni ključ ima poln dostop do baze (obide RLS), zato ostane samo na tem računalniku: ne v git, ne v pogovor. Ker je
 to svoj ključ, ga lahko v Supabase prekličete, ne da bi ustavili strežnik. Opravilo sme poslati le prijavljen račun s
 seznama `dovoljeni_generatorji` (`poslji_lokalno`); funkcije delavca (`prevzemi_lokalno`, `napredek_lokalno`,
-`zapisi_lokalno`, `zakljuci_lokalno`) sme klicati samo skrivni ključ. Delavec prevzame zadnje opravilo ne glede na
+`zapisi_lokalno`, `prenesi_lokalno`, `zakljuci_lokalno`) sme klicati samo skrivni ključ. Delavec prevzame zadnje opravilo ne glede na
 račun. Če se računalnik 10 minut ne oglasi, sme opravilo prevzeti nov zagon.
 
 Preizkus: `pip install -r streznik/requirements-dev.txt`, nato `python -m pytest lokalno/tests`.
