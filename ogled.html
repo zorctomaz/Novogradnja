@@ -116,7 +116,7 @@ async function prikazi(pot, vrt) {
       try {
         const [plan, koda] = await Promise.all([
           window.NG.datotekaRezultata(vrt).then(JSON.parse),
-          fetch("js/vrt-v-prizoru.js?v=20261222c").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
+          fetch("js/vrt-v-prizoru.js?v=20261222d").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
         ]);
         const podatki = JSON.stringify({ plants: plan.plants, guild: plan.guild, swales: plan.swales, stats: plan.stats }).replace(/</g, "\\u003c");
         html = vstavi(html, `<script>window.__NG_VRT=${podatki};<\/script><script type="module">${koda.replace(/<\/script/gi, "<\\/script")}<\/script>`);
