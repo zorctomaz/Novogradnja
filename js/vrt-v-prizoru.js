@@ -468,7 +468,7 @@ function dodaj(renderer, scene, camera) {
   const pl = ploscaCen(cen);
   c.insertBefore(pl, kart);
   gCen.addEventListener('click', () => { pl.hidden = !pl.hidden; gCen.setAttribute('aria-pressed', !pl.hidden); gCen.setAttribute('aria-expanded', !pl.hidden); gCen.style.background = pl.hidden ? '#6b4f3f' : '#b35234'; });
-  kart.textContent = `${st.canopy || 0} visokih, ${st.low || 0} nizkih dreves, ${st.shrub || 0} grmovnic, ${st.hedge || 0} v živi meji, ${st.herb || 0} gredic začimb · okvirno ${evri(Math.round(cen.z))}. Kliknite rastlino.`;
+  kart.textContent = `${st.canopy || 0} visokih, ${st.low || 0} nizkih dreves, ${st.shrub || 0} grmovnic, ${st.hedge || 0} v živi meji, ${st.herb || 0} gredic začimb · okvirno ${evri(Math.round(cen.z))}. Kliknite rastlino, dvoklik jo približa.`;
   gumb.addEventListener('click', () => { prikazi(!vrt.visible); gumb.setAttribute('aria-pressed', vrt.visible); gumb.style.background = vrt.visible ? '#b35234' : '#6b4f3f'; risi(); });
   if (!document.documentElement.classList.contains('tour')) {
     let g = document.getElementById('ngDesno');
@@ -492,6 +492,14 @@ function dodaj(renderer, scene, camera) {
     const p = h.object.userData.rastline[h.instanceId];
     const cv_ = cenaVrste(p.sp, p.k);
     kart.textContent = `${p.sp} · ${IME[p.k]} · ${cv_.oc ? '≈ ' : ''}${evri(cv_.c)}/${cv_.e}${p.z ? ' · ' + p.z.toFixed(1) + ' m n. m.' : ''}${p.w ? ' · ' + p.w : ''}`;
+    // približevanje kamere (js/zum3d.js); v notranjosti in med sprehodom ni na voljo
+    if (window.NGZum && !window.NGZum.zaklenjeno()) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = 'Približaj';
+      b.style.cssText = 'display:block;margin-top:6px;min-height:36px;padding:0 14px;border:0;border-radius:999px;background:#b35234;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer';
+      b.addEventListener('click', () => window.NGZum.rastlina(h.object, h.instanceId));
+      kart.append(b);
+    }
   });
   risi();
 }

@@ -359,4 +359,5 @@ const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;
 applyVis();
 renderer.setAnimationLoop(()=>{if(!vis||document.hidden)return;const a=!!anim;if(anim){const k=Math.min(1,(performance.now()-anim.s)/1200),e=k<.5?2*k*k:1-(-2*k+2)**2/2;camera.position.lerpVectors(anim.p0,anim.p,e);controls.target.lerpVectors(anim.t0,anim.t,e);if(k>=1)anim=null;}const moving=controls.update();if(a||moving||idle<90){idle++;renderer.render(scene,camera);}});
 </script>
+<script type="module" src="js/zum3d.js?v=20261222a"></script>
 </body></html>

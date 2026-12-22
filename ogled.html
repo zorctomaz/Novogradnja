@@ -95,12 +95,17 @@ async function prikazi(pot, vrt) {
         html = vstavi(html, `<script>${k.replace(/<\/script/gi, "<\\/script")}<\/script>`);
       } catch { /* gumb ostane, kjer je */ }
     }
+    // zum na točko pod kazalcem (vrt, teren, objekt) in dvoklik na rastlino
+    try {
+      const k = await fetch("js/zum3d.js?v=20261222a").then((r) => { if (!r.ok) throw new Error(); return r.text(); });
+      html = vstavi(html, `<script type="module">${k.replace(/<\/script/gi, "<\\/script")}<\/script>`);
+    } catch { /* ostane zum strani */ }
     // gozdni vrt v istem prizoru kot 3D objekt
     if (/model\.html$/.test(pot) && VRT.test(vrt)) {
       try {
         const [plan, koda] = await Promise.all([
           window.NG.datotekaRezultata(vrt).then(JSON.parse),
-          fetch("js/vrt-v-prizoru.js?v=20261222b").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
+          fetch("js/vrt-v-prizoru.js?v=20261222c").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
         ]);
         const podatki = JSON.stringify({ plants: plan.plants, guild: plan.guild, swales: plan.swales, stats: plan.stats }).replace(/</g, "\\u003c");
         html = vstavi(html, `<script>window.__NG_VRT=${podatki};<\/script><script type="module">${koda.replace(/<\/script/gi, "<\\/script")}<\/script>`);
