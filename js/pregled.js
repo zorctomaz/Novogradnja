@@ -32,6 +32,9 @@
       const s = v.stroski || {};
       f.push({ ime: "Gozdni vrt", opis: "Claude izbere rastline, razporeditev in stran naredi koda", usd: s.skupaj_usd || 0, vhod: s.vhod, izhod: s.izhod, cas_s: s.cas_s ?? casi.sadovnjak, model: s.model, kdaj: v._konec });
     } else f.push({ ime: "Gozdni vrt", manjka: true });
+    [[o, "Pogoji OPN"], [z, "3D model objekta"], [v, "Gozdni vrt"]].forEach(([x, ime]) => {
+      if (x && x.stroski && x.stroski.lokalno) { const y = f.find((k) => k.ime === ime); y.opis = "zgrajeno lokalno (naročnina Claude Code) · " + y.opis; }
+    });
     return f;
   }
 

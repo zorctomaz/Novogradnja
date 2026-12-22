@@ -1,0 +1,143 @@
+"""Odjemalec z enakim vmesnikom kot `anthropic.Anthropic`, ki namesto Claude API kliče
+Claude Code (`claude -p`) na tem računalniku. Zato gre poraba v uporabnikovo naročnino,
+koda v streznik/app pa ostane nespremenjena.
+
+Podprto je le, kar strežnik uporablja: beta.messages.stream, beta.messages.parse in
+messages.create s spletnim iskanjem.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import threading
+from pathlib import Path
+from types import SimpleNamespace as NS
+
+from pydantic import ValidationError
+
+from app.napake import NapakaObdelave
+
+KLJUCI = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+CAS_S = 3000
+
+
+class NapakaClaude(NapakaObdelave):
+    pass
+
+
+def najdi_claude() -> str:
+    pot = os.environ.get("CLAUDE_EXE") or shutil.which("claude")
+    if not pot:
+        for p in (Path.home() / ".local/bin/claude.exe", Path.home() / ".local/bin/claude"):
+            if p.exists():
+                return str(p)
+        raise NapakaClaude("Ukaza »claude« ni na tem računalniku. Namestite Claude Code (claude.com/code) in se prijavite.")
+    return pot
+
+
+def _besedilo(x) -> str:
+    return x if isinstance(x, str) else "\n\n".join(b["text"] for b in x if b.get("type") == "text")
+
+
+def _json(s: str) -> str:
+    m = re.search(r"```(?:json)?\s*\n(.*?)```", s, re.S)
+    s = m.group(1) if m else s
+    i, j = s.find("{"), s.rfind("}")
+    return s[i:j + 1] if 0 <= i < j else s
+
+
+class ClaudeCLI:
+    def __init__(self, exe: str | None = None):
+        self.exe = exe or najdi_claude()
+        self._zaklep = threading.Lock()
+        self.poraba = {k: 0 for k in KLJUCI}
+        self.klici = 0
+        self.usd = 0.0  # vrednost po ceniku API, kot jo izračuna Claude Code; ni račun
+        self.messages = NS(create=self._create)
+        self.beta = NS(messages=NS(parse=self._parse, stream=self._stream))
+
+    @property
+    def zetoni(self) -> int:
+        return sum(self.poraba.values())
+
+    def _klic(self, *, model, max_tokens, system, messages, output_config=None, orodja: str = "", **_):
+        sporocilo = "\n\n".join(_besedilo(m["content"]) for m in messages)
+        # brez ključa API v okolju: poraba mora iti v naročnino, ne na račun API
+        okolje = {k: v for k, v in os.environ.items()
+                  if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")}
+        okolje["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = str(max(max_tokens, 32000))
+        with tempfile.TemporaryDirectory() as mapa:
+            navodila = Path(mapa) / "navodila.txt"
+            navodila.write_text(_besedilo(system), encoding="utf-8")
+            ukaz = [self.exe, "-p", "--output-format", "json", "--model", model, "--system-prompt-file", str(navodila),
+                    "--effort", (output_config or {}).get("effort", "low"), "--safe-mode", "--strict-mcp-config",
+                    "--no-session-persistence", "--tools", orodja]
+            if orodja:
+                ukaz += ["--allowedTools", orodja]
+            try:
+                p = subprocess.run(ukaz, input=sporocilo, capture_output=True, text=True, encoding="utf-8",
+                                   errors="replace", cwd=mapa, env=okolje, timeout=CAS_S)
+            except subprocess.TimeoutExpired as e:
+                raise NapakaClaude(f"Claude Code ni odgovoril v {CAS_S // 60} minutah.") from e
+        try:
+            d = json.loads(p.stdout)
+            if isinstance(d, list):
+                d = next(x for x in reversed(d) if x.get("type") == "result")
+        except (ValueError, StopIteration) as e:
+            raise NapakaClaude(f"Claude Code se je ustavil (koda {p.returncode}): {(p.stderr or p.stdout)[-400:].strip()}") from e
+        u = d.get("usage") or {}
+        with self._zaklep:
+            self.klici += 1
+            self.usd += float(d.get("total_cost_usd") or 0)
+            for k in KLJUCI:
+                self.poraba[k] += int(u.get(k) or 0)
+        if d.get("is_error"):
+            raise NapakaClaude(f"Claude Code: {str(d.get('result') or d.get('subtype') or 'neznana napaka')[:400]}")
+        usage = NS(**{k: int(u.get(k) or 0) for k in KLJUCI}, server_tool_use=None)
+        stop = d.get("stop_reason")
+        return NS(content=[NS(type="text", text=str(d.get("result") or ""))], usage=usage, model=model,
+                  stop_reason=stop if stop in ("max_tokens", "refusal") else "end_turn")
+
+    def _create(self, *, tools=None, **kw):
+        return self._klic(orodja="WebSearch,WebFetch" if tools else "", **kw)
+
+    def _stream(self, **kw):
+        klic = self._klic
+
+        class Tok:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_):
+                return False
+
+            def get_final_message(self):
+                return klic(**kw)
+        return Tok()
+
+    def _parse(self, *, output_format, system, messages, **kw):
+        """Strukturiran odgovor: shema gre v navodila, odgovor preveri pydantic; en ponovni poskus."""
+        shema = json.dumps(output_format.model_json_schema(), ensure_ascii=False)
+        navodila = (_besedilo(system) + "\n\nOdgovori SAMO z enim JSON objektom po tej shemi, brez razlage in brez "
+                    "oznak ```. Vsa polja so obvezna; kjer podatka ni, uporabi null ali prazen seznam, če shema to dovoli.\n" + shema)
+        skupaj, napaka = {k: 0 for k in KLJUCI}, ""
+        for _ in range(2):
+            s = messages + ([{"role": "user", "content": "Prejšnji odgovor ni ustrezal shemi: " + napaka}] if napaka else [])
+            odg = self._klic(system=navodila, messages=s, **kw)
+            for k in KLJUCI:
+                skupaj[k] += getattr(odg.usage, k)
+            odg.usage = NS(**skupaj, server_tool_use=None)
+            odg.parsed_output = None
+            if odg.stop_reason != "end_turn":
+                return odg
+            try:
+                odg.parsed_output = output_format.model_validate_json(_json(odg.content[0].text))
+                return odg
+            except ValidationError as e:
+                napaka = str(e)[:1500]
+        return odg
