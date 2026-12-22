@@ -8,6 +8,7 @@ mora delovati v prvem poskusu.
 
 Dobiš:
 - povzetek parcele s strežnika (meja, zazidljivi del po OPN, naklon, smer padanja, višine, okoliške stavbe),
+- možne lege objekta v zazidljivem delu, ki jih je izračunala koda,
 - pogoje OPN, če jih je strežnik našel (s členi),
 - želje stranke in parametre objekta iz njenega projekta,
 - primer strani (zidanica 861), ki je preverjeno delujoč vzorec kode.
@@ -29,7 +30,7 @@ Teren (mreža višin) NI v tem sporočilu: strežnik ga po tvojem odgovoru vstav
 { ko, st, area (m²), naklon (%), az (azimut padanja pobočja, °), floor (m n. m. v izhodišču),
   grid: { x0, z0, nx, ny, h: [cm nad floor, vrstica za vrstico] },
   parcel: [[x,z],...], zone: [[x,z],...] (zazidljivi del, lahko prazen), zone_m2,
-  bld: [{p:[[x,z],...], tem, kap, slem}]  (okoliške stavbe, višine v m nad floor),
+  bld: [{p:[[x,z],...], tem, kap, slem, na_parceli}]  (okoliške stavbe, višine v m nad floor),
   roads: [{p:[[x,z],...], w}] (osi cest, širina w v m; lahko prazno), raba: [{raba, eup, m2}], hmin, hmax (m n. m.) }
 ```
 Koordinate so metri, izhodišče (0,0) je sredina zazidljivega dela, x = vzhod, z = jug
@@ -44,17 +45,24 @@ Primer vsebuje tudi nalaganje prek `?teren=` za vzorec 861; tega v tvoji strani 
 1. Iz želja, parametrov objekta in pogojev OPN izberi vrsto objekta, tloris (dolžina × širina),
    etažnost, višine, streho (oblika, naklon, smer slemena, kritina), materiale in razpored prostorov.
    Kjer stranka nečesa ne pove, izberi smiselno za to rabo in lego, ne izmišljuj si posebnosti.
-2. Objekt postavi v zazidljivi del (zone). Če zone ni, ga postavi v sredino parcele in to napiši v legendi.
-   Tloris obrni vzporedno s plastnicami: lokalna os +z gleda navzdol po pobočju,
-   `rotation.y = atan2(sin(az), −cos(az))`. Upoštevaj odmike od meje parcele iz OPN (privzeto vsaj 4 m,
-   oziroma kot piše v pogojih).
-   Če stranka v željah pove smer hiše ali slemena (npr. vzhod–zahod), ima ta prednost pred plastnicami:
-   zasukaj celo hišo, ne le strehe, in sleme pusti vzdolž daljše stranice, razen če OPN ali stranka zahteva drugače.
-   Celoten tloris (stene, balkon, napušči, terasa) mora biti 100 % znotraj zone. To je trd pogoj, ne točkovanje:
-   koda za iskanje lege naj zavrne vsako lego, pri kateri je kakšno oglišče zunaj zone ali rob tlorisa seka rob zone.
-   Obstoječe stavbe na parceli niso razlog za lego zunaj zone. Če je prostora dovolj le brez njih, hišo postavi
-   v zone in v legendi napiši, katero stavbo (m²) bi bilo treba odstraniti. Če tloris ne gre v zone, ga zmanjšaj
-   in to napiši v legendi.
+2. Lego izberi iz seznama »Možne lege« (izračunala jo je koda, vse so v celoti v zone in dovolj od meje).
+   O legi odloči sam, stranke ne sprašuj.
+   - Smer: če jo stranka pove v željah (npr. sleme vzhod–zahod), velja ta. Sicer daljša stranica vzdolž plastnic.
+     Zasuka se cela hiša, ne le streha; sleme teče vzdolž daljše stranice, razen če OPN ali stranka zahteva drugače.
+   - Velikost: `ovoj_m` mora objeti stene, balkon in napušče. Izberi najmanjši ovoj, v katerega gre tvoj tloris.
+     Terasa in vhodna ploščad smeta čez ovoj, morata pa ostati znotraj zone. Če ustreznega ni, tloris zmanjšaj in to napiši v legendi.
+   - Med legami, ki ustrezajo smeri in velikosti, ima prednost tista s praznim `odstraniti_stavbe`. Če stranka smeri
+     ni določila, zaradi tega raje zamenjaj smer. Če take ni, izberi lego, ki odstrani najmanj m².
+   - Središče ovoja postavi natanko v (x, z), skupina objekta ima `rotation.y` iz seznama. Lokalna +z gleda proti
+     dolini. Premik in zasuk upoštevaj povsod: `pripravi`, izkop, poti, nasadi, sprehod, pogledi kamere.
+     Lege v brskalniku ne išči znova.
+   - Stavbe iz `odstraniti_stavbe` (`bld` je indeks v TEREN.bld) v modelu ne nariši. Na mestu vsake nariši rdeč
+     črtkan obris malo nad terenom z napisom v prostoru »Odstranjena obstoječa stavba, N m²«. Na strani naj bo viden
+     zapirljiv trak: »Opozorilo: za to lego je treba odstraniti obstoječo stavbo (N m²). V modelu je že
+     odstranjena.« Trak naj ne prekriva gumbov, levi in desni rob na sredini višine pusti prosta. Isto napiši v
+     legendi. Vse druge stavbe iz `bld` nariši.
+   - Če seznama ni, ker parcela nima zone, objekt postavi v sredino parcele in to napiši v legendi. Če je seznam
+     prazen, naredi najmanjši smiselni objekt v zone in v legendi napiši, da odmikov ni mogoče izpolniti.
 3. Iz padca terena čez tloris določi etažnost (npr. vkopana klet na pobočju) in tla najnižje etaže
    postavi na teren dolinskega roba. Spoštuj omejitve OPN (višina, etažnost, naklon strehe, FZ).
    Če želja stranke krši OPN, naredi skladno različico in to jasno napiši v legendi.
@@ -93,7 +101,7 @@ Primer vsebuje tudi nalaganje prek `?teren=` za vzorec 861; tega v tvoji strani 
   `BufferGeometry` iz mreže; pozor na obrnjeno os: trikotnike indeksiraj `(a, b, c, b, d, c)`.
   Zazidljivi del obarvaj rumenkasto, mejo parcele nariši kot rdečo črto na višini
   `max(urejen, naraven) + 0,08 m`.
-- Okolica za merilo: VEDNO nariši okoliške stavbe iz `bld` in ceste iz `roads` (kot v primeru), nasadi samo znotraj parcele in le, če ustrezajo rabi
+- Okolica za merilo: VEDNO nariši okoliške stavbe iz `bld` (razen odstranjenih, glej Zasnova, točka 2) in ceste iz `roads` (kot v primeru), nasadi samo znotraj parcele in le, če ustrezajo rabi
   (vinograd pri zidanici, sicer trata ali sadovnjak), drevesa zunaj parcele, človek (kapsula 1,8 m).
   Mreže nasada (vinograd ipd.) shrani v `window.__vine = [...]` kot v primeru: ko projekt dobi gozdni vrt,
   ga ogled pokaže namesto nasada.
