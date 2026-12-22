@@ -1,7 +1,8 @@
 """Lokalni delavec: prevzame čakajoča opravila iz Supabase (več hkrati), jih zgradi z isto kodo kot strežnik
 (streznik/app) in s Claude Code namesto Claude API ter rezultate vrne na stran.
 
-Zažene ga lokalno/zgradi_web.py. Izhodne kode: 0 končano, 1 napaka, 2 potreben ključ, 3 ni opravila.
+Zažene ga lokalno/zgradi_web.py. Izhodne kode: 0 končano, 1 napaka, 2 potreben ključ, 3 ni opravila,
+4 ustavljeno. Pri ukazu »cakaj« zadnja vrstica »NADALJUJ: da/ne« pove, ali naj se čakanje zažene znova.
 """
 
 from __future__ import annotations
@@ -39,7 +40,7 @@ NASTAVITVE = Nastavitve("", "", "")
 UTRIP_S = 45
 # hkratna opravila; ista meja velja za vse procese `claude -p` skupaj, ker vsi porabljajo isto naročnino
 HKRATI, NAJVEC_HKRATI = 3, 6
-PREVERI_S = 15  # kako pogosto pogleda, ali je kdo kliknil »Obdelaj«
+PREVERI_S = 10  # kako pogosto pogleda, ali je kdo kliknil »Obdelaj«
 # najdaljše čakanje oziroma prevzemanje novih opravil; s 30 min gradnje ostane pod 2 h, kolikor sme teči ukaz v ozadju Claude Code
 CAKANJE_S = 80 * 60
 
@@ -210,26 +211,44 @@ class Gradnja:
         self.pisi(f"  Po ceniku API bi bilo {c.usd:.2f} USD; poraba gre v naročnino Claude Code.")
 
 
-def pocakaj_opravilo(seja, cas_s: float = CAKANJE_S) -> dict | None:
-    """Preverja bazo, dokler ne pride opravilo; kratek izpad omrežja čakanja ne ustavi."""
-    konec, obvesceno, napak = time.monotonic() + cas_s, False, 0
-    while True:
+def zahtevaj_ustavitev() -> None:
+    pot = sj.DATOTEKA.parent / "ustavi"
+    pot.parent.mkdir(parents=True, exist_ok=True)
+    pot.write_text(str(time.time()), encoding="utf-8")
+
+
+def ustavljeno(od: float) -> bool:
+    """Ali je kdo po času »od« poklical ukaz »ustavi«; starejša zahteva novega zagona ne ustavi."""
+    try:
+        return float((sj.DATOTEKA.parent / "ustavi").read_text(encoding="utf-8")) >= od
+    except (OSError, ValueError):
+        return False
+
+
+def pocakaj_opravilo(seja, cas_s: float = CAKANJE_S, ustavi=lambda: False) -> dict | None:
+    """Preverja bazo, dokler ne pride opravilo; izpad omrežja čakanja ne ustavi, enkratno preverjanje pa javi napako."""
+    konec, obvesceno, izpad = time.monotonic() + cas_s, False, False
+    while not ustavi():
         try:
             v = seja.rpc("prevzemi_lokalno")
-            napak = 0
+            if izpad:
+                print("(Supabase se spet odziva.)")
+            izpad = False
             if v:
                 return v[0]
         except (sj.NapakaSupabase, httpx.HTTPError) as e:
-            napak += 1
-            if napak >= 20:
+            if not cas_s:
                 raise
-            print(f"(Supabase se ne odziva: {type(e).__name__}; poskušam naprej)")
+            if not izpad:
+                print(f"(Supabase se ne odziva: {e or type(e).__name__}; poskušam naprej)")
+            izpad = True
         if time.monotonic() + PREVERI_S > konec:
             return None
         if not obvesceno:
-            print("Čakam na klik »Obdelaj« …")
+            print(f"Čakam na klik »Obdelaj«, bazo preverim vsakih {PREVERI_S} sekund …")
             obvesceno = True
         time.sleep(PREVERI_S)
+    return None
 
 
 class Izpis:
@@ -266,11 +285,13 @@ def obdelaj(seja, o: dict, claude, pisi) -> bool:
         try:
             seja.rpc("zakljuci_lokalno", p_id=o["id"], p_poraba=g.poraba(), p_napaka=opis)
         except (sj.NiKljuca, sj.NapakaSupabase, httpx.HTTPError) as e2:
+            claude.nezakljuceno = True
             pisi(f"NAPAKA: opravila ni bilo mogoče zaključiti v Supabase ({e2 or 'ključ ne velja več'}).")
         return False
     try:
         ok = g.zazeni()
     except (sj.NiKljuca, sj.NapakaSupabase, httpx.HTTPError) as e:
+        claude.nezakljuceno = True
         g.izpisi()
         pisi(f"NAPAKA: rezultata ni bilo mogoče zaključiti v Supabase ({e or 'ključ ne velja več'}).")
         return False
@@ -279,10 +300,11 @@ def obdelaj(seja, o: dict, claude, pisi) -> bool:
     return ok
 
 
-def obdelaj_vse(seja, prvo: dict, nov_claude, hkrati: int) -> list[tuple[bool, ClaudeCLI]]:
+def obdelaj_vse(seja, prvo: dict, nov_claude, hkrati: int, konec: float | None = None,
+                ustavi=lambda: False) -> list[tuple[bool, ClaudeCLI]]:
     """Prevzema opravila, dokler je prosto mesto in kaj čaka; vmes ujame tudi nova. Vrne (uspeh, poraba) po opravilih."""
     videna, tece, izidi, prevzemam = set(), {}, [], True
-    konec = time.monotonic() + CAKANJE_S
+    konec = konec or time.monotonic() + CAKANJE_S
     with ThreadPoolExecutor(hkrati) as bazen:
         o = prvo
         while True:
@@ -310,7 +332,7 @@ def obdelaj_vse(seja, prvo: dict, nov_claude, hkrati: int) -> list[tuple[bool, C
             if prevzemam and any(c.omejitev for c in [*tece.values(), *(c for _, c in izidi)]):
                 prevzemam = False
                 print("OMEJITEV NAROČNINE: Claude Code je dosegel omejitev, zato novih opravil ne prevzemam. Čakajoča ostanejo v vrsti.")
-            prevzemam = prevzemam and time.monotonic() < konec
+            prevzemam = prevzemam and time.monotonic() < konec and not ustavi()
 
 
 class Argumenti(argparse.ArgumentParser):
@@ -320,7 +342,7 @@ class Argumenti(argparse.ArgumentParser):
 
 def argumenti(arg: list[str] | None = None) -> argparse.Namespace:
     a = Argumenti(prog="zgradi_web.py", description="Lokalna gradnja za novogradnja.fotra.net")
-    a.add_argument("ukaz", nargs="?", default="zgradi", choices=("zgradi", "cakaj", "kljuc", "izbrisi-kljuc"))
+    a.add_argument("ukaz", nargs="?", default="zgradi", choices=("zgradi", "cakaj", "ustavi", "kljuc", "izbrisi-kljuc"))
     a.add_argument("--hkrati", type=int, default=os.environ.get("ZGRADIMO_HKRATI") or HKRATI, metavar="N",
                    help=f"največ hkratnih opravil in procesov claude, 1 do {NAJVEC_HKRATI} (privzeto {HKRATI})")
     n = a.parse_args(arg)
@@ -336,30 +358,50 @@ def main() -> int:
         sj.DATOTEKA.unlink(missing_ok=True)
         print("Ključ na tem računalniku je izbrisan.")
         return 0
+    if arg.ukaz == "ustavi":
+        zahtevaj_ustavitev()
+        print("Čakanje se bo ustavilo v nekaj sekundah; začete gradnje se prej dokončajo.")
+        return 0
     seja = sj.Seja()
     if arg.ukaz == "kljuc":
         ok = sj.vnos_kljuca(seja)
         print("KLJUČ SHRANJEN" if ok else "Ključ ni bil vnesen.")
         return 0 if ok else 1
+    cakaj, zacetek, konec = arg.ukaz == "cakaj", time.time(), time.monotonic() + CAKANJE_S
+
+    def ustavi() -> bool:
+        return cakaj and ustavljeno(zacetek)
+
     try:
         exe = najdi_claude()  # pred prevzemom, da manjkajoči Claude Code ne porabi opravila
-        o = pocakaj_opravilo(seja, CAKANJE_S if arg.ukaz == "cakaj" else 0)
+        o = pocakaj_opravilo(seja, CAKANJE_S if cakaj else 0, ustavi)
+    except KeyboardInterrupt:
+        print("USTAVLJENO\nNADALJUJ: ne")
+        return 4
     except sj.NiKljuca:
         print("POTREBEN KLJUČ: zaženite »kljuc«.")
         return 2
     except (NapakaObdelave, sj.NapakaSupabase, httpx.HTTPError) as e:
         print(f"NAPAKA: {e}")
         return 1
+    if not o and cakaj:
+        stoj = ustavi()
+        print("USTAVLJENO\nNADALJUJ: ne" if stoj else "V tem času ni bilo novega opravila.\nNADALJUJ: da")
+        return 4 if stoj else 3
     if not o:
         print("NI OPRAVILA: na strani Moj projekt kliknite »Obdelaj«.")
         return 3
     disk = DiskShramba(sj.DATOTEKA.parent / "opn.json")
     opn._pomnilnik = lambda: disk
     prehod = threading.BoundedSemaphore(arg.hkrati)
-    izidi = obdelaj_vse(seja, o, lambda: ClaudeCLI(exe, prehod), arg.hkrati)
+    izidi = obdelaj_vse(seja, o, lambda: ClaudeCLI(exe, prehod), arg.hkrati, konec, ustavi)
     uspelo = sum(ok for ok, _ in izidi)
     print(f"\nVSA OPRAVILA: {len(izidi)}, uspelo {uspelo}, skupaj {st(sum(c.zetoni for _, c in izidi))} žetonov iz naročnine.")
     print(f"Na {STRAN} odprite konfigurator, novi model se pokaže sam.")
+    if cakaj:
+        # po omejitvi naročnine bi novo opravilo le padlo, nezaključeno pa bi se zgradilo in porabilo žetone še enkrat
+        ovira = ustavi() or any(c.omejitev or c.nezakljuceno for _, c in izidi)
+        print("NADALJUJ: " + ("ne" if ovira else "da"))
     return 0 if uspelo == len(izidi) else 1
 
 

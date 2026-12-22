@@ -77,6 +77,44 @@ export function sporociloKonec(o: { za: string; projekt: string; parcela: string
   return { za, zadeva: `${naslov}: ${kaj}`.replace(/[\r\n]+/g, " "), html, besedilo };
 }
 
+const DELI: Record<string, string> = { opn: "Pogoji OPN", zgradi: "3D model", sadovnjak: "Gozdni vrt" };
+const NACINI: Record<string, string> = { polna: "polna gradnja", popravek: "popravek", brez_sprememb: "brez sprememb" };
+
+/** Osnovni podatki o končani gradnji za administratorja (obvesti-konec). napaka = null pomeni uspeh. */
+export function sporociloAdmin(o: {
+  za: string; email: string | null; naziv: string | null; parcela: string | null; ko: string | null; vrste: string[];
+  napaka: string | null; poraba: Record<string, unknown> | null; ustvarjeno: string; zacetek: string | null; konec: string; povezava: string;
+}): Sporocilo {
+  const st = (n: unknown) => String(Number(n) || 0).replace(/\B(?=(\d{3})+$)/g, ".");
+  const cas = (t: string) => new Date(t).toLocaleString("sl-SI", { timeZone: "Europe/Ljubljana", dateStyle: "medium", timeStyle: "short" });
+  const p = o.poraba ?? {}, predpomnilnik = Number(p.cache_creation_input_tokens ?? 0) + Number(p.cache_read_input_tokens ?? 0);
+  const s = o.zacetek ? Math.max(0, Math.round((Date.parse(o.konec) - Date.parse(o.zacetek)) / 1000)) : null;
+  const stanje = o.napaka === null ? "uspešno" : "napaka";
+  const vrstice: [string, string][] = [
+    ["Stanje", stanje],
+    ["Parcela", `${o.parcela ?? "?"}, k. o. ${o.ko ?? "?"}`],
+    ["Projekt", o.naziv || "Projekt"],
+    ["Uporabnik", o.email ?? "brez e-maila"],
+    ["Vrsta", NACINI[String(p.nacin)] ?? "neznana"],
+    ["Deli", Object.keys(DELI).filter((k) => o.vrste.includes(k)).map((k) => DELI[k]).join(", ")],
+    ["Poslano", cas(o.ustvarjeno)],
+    ["Končano", cas(o.konec)],
+    ["Trajanje", s === null ? "neznano" : `${Math.floor(s / 60)} min ${s % 60} s`],
+    ["Žetoni", o.poraba ? `${st(p.skupaj)} (vhod ${st(p.input_tokens)}, predpomnilnik ${st(predpomnilnik)}, izhod ${st(p.output_tokens)})` : "neznano"],
+    ...(o.napaka === null ? [] : [["Napaka", o.napaka.slice(0, 1000)] as [string, string]]),
+  ];
+  const opomba = "Verzija se odpre samo v računu lastnika projekta.";
+  const besedilo = [...vrstice.map(([k, v]) => `${k}: ${v}`), "", `Povezava: ${o.povezava}`, opomba].join("\n");
+  const html = `<!doctype html><html lang="sl"><body style="margin:0;padding:20px;font:15px/1.5 Arial,sans-serif;color:#4a2f22">
+<table role="presentation" cellpadding="0" cellspacing="0">
+${vrstice.map(([k, v]) => `<tr><td style="padding:4px 18px 4px 0;color:#6b4f3f;vertical-align:top">${k}</td><td style="padding:4px 0"><b>${esc(v)}</b></td></tr>`).join("\n")}
+</table>
+<p><a href="${esc(o.povezava)}" style="color:#b35234">Odpri verzijo</a><br><span style="color:#6b4f3f;font-size:13px">${opomba}</span></p>
+</body></html>`;
+  const zadeva = `[Gradnja] ${stanje}: parcela ${o.parcela ?? "?"}, ${o.naziv || "Projekt"}`.replace(/[\r\n]+/g, " ");
+  return { za: o.za, zadeva, html, besedilo };
+}
+
 export function sporociloKoda(o: { za: string; koda: string; izdelek: string; znesek: string; povezava: string }): Sporocilo {
   const { za, koda, izdelek, znesek, povezava } = o;
   const besedilo = [

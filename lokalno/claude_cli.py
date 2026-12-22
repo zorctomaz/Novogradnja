@@ -60,6 +60,7 @@ class ClaudeCLI:
         self.exe = exe or najdi_claude()
         self.prehod = prehod or nullcontext()
         self.omejitev = False  # naročnina je izčrpana
+        self.nezakljuceno = False  # konca opravila ni bilo mogoče zapisati v bazo
         self._zaklep = threading.Lock()
         self.poraba = {k: 0 for k in KLJUCI}
         self.klici = 0
