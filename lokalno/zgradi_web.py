@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Lokalna gradnja za novogradnja.fotra.net (ukaz /zgradi_web v Claude Code).
 
-  python lokalno/zgradi_web.py             počaka na klik »Pošlji lokalno«, zgradi in vrne rezultat
-  python lokalno/zgradi_web.py enkrat      enako, a brez čakanja, če opravila ni
+  python lokalno/zgradi_web.py             enkrat preveri bazo, zgradi zadnje opravilo in konča
+  python lokalno/zgradi_web.py cakaj       enako, a do 80 minut čaka na klik »Pošlji lokalno«
   python lokalno/zgradi_web.py kljuc       odpre obrazec za skrivni ključ Supabase (enkrat)
   python lokalno/zgradi_web.py izbrisi-kljuc
 

@@ -4,12 +4,12 @@ Isti paket kot »Izdelaj celoten paket«, le da ga zgradi uporabnikov računalni
 Claude pa teče prek Claude Code (`claude -p`), zato poraba gre v naročnino in ne na račun Claude API.
 
 1. `moj.html` → »Pošlji lokalno« zapiše opravilo v tabelo `lokalna_opravila` (starejše čakajoče istega projekta nadomesti).
-2. V Claude Code vpišite `/zgradi_web`. Skripta `lokalno/zgradi_web.py` vsakih 15 s
-   preveri, ali je bil gumb kliknjen (čakanje ne porablja žetonov), prevzame opravilo in požene iste vrste kot
+2. V Claude Code vpišite `/zgradi_web`. Skripta `lokalno/zgradi_web.py` enkrat
+   preveri bazo, prevzame zadnje čakajoče opravilo in požene iste vrste kot
    strežnik (`streznik/app/vrste`: `opn`, nato hkrati `zgradi` in `sadovnjak`).
 3. Vsak končan del naloži v vedro `rezultati` in vpiše kot novo vrstico v `obdelave`, zato je takoj med verzijami.
 4. Na koncu izpiše porabo žetonov in »KONČANO«; stran isto pokaže pod gumboma. »Prikaži lokalno« odpre `ogled.html`.
-   Nato Claude Code spet čaka na naslednji klik, dokler ga ne ustavite ali zaprete.
+   Za naslednjo gradnjo ukaz pokličete znova. (Stikalo za kasneje: `zgradi_web.py cakaj` do 80 minut čaka na klik.)
 
 ## Prvič
 
