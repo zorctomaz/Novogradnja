@@ -3,7 +3,7 @@
 Pogoje OPN, 3D model in gozdni vrt zgradi uporabnikov računalnik (gradnje prek strežnika na strani ni več): PIS in GURS kliče z domačega naslova,
 Claude pa teče prek Claude Code (`claude -p`), zato poraba gre v naročnino in ne na račun Claude API.
 
-1. Moj projekt → »Odpri konfigurator« → »Obdelaj« pokaže opozorilo (do 30 minut, ob koncu e-mail; `js/potrdi-obdelavo.js`) in po potrditvi zapiše opravilo v tabelo `lokalna_opravila` (starejše čakajoče istega projekta nadomesti).
+1. Moj projekt → »Odpri konfigurator« → »Obdelaj« pokaže opozorilo (do 30 minut, ob koncu e-mail; `js/potrdi-obdelavo.js`) in po potrditvi zapiše opravilo v tabelo `lokalna_opravila` (starejše čakajoče za isto parcelo projekta nadomesti).
 2. V Claude Code vpišite `/zgradi_web`. Skripta `lokalno/zgradi_web.py` enkrat
    prevzame vsa čakajoča opravila (glej »Več opravil hkrati«) in za vsako požene iste vrste kot
    strežnik (`streznik/app/vrste`: `opn`, nato hkrati `zgradi` in `sadovnjak`).
