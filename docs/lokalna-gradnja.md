@@ -11,6 +11,13 @@ Claude pa teče prek Claude Code (`claude -p`), zato poraba gre v naročnino in 
 4. Na koncu izpiše porabo žetonov in »KONČANO«; stran isto pokaže pod gumboma. »Prikaži lokalno« odpre `ogled.html`.
    Za naslednjo gradnjo ukaz pokličete znova. (Stikalo za kasneje: `zgradi_web.py cakaj` do 80 minut čaka na klik.)
 
+## Popravki iz 3D ogleda
+
+Gumb »Popravki« v `ogled.html` (`js/popravki.js`) popravek (besedilo ali govor) takoj zapiše kot opravilo. Vhod vsebuje le
+popravljeni del: `zgradi` ali `sadovnjak`, kopijo vhoda odprte verzije s popravkom na koncu `zelje` in ključem
+`popravek: { osnova: "<id v obdelave>", popravki: ["…"] }`. Več popravkov pred gradnjo se združi v eno opravilo. Če že
+čaka polna gradnja iste parcele, se popravek doda njenim željam. Nato poženete `/zgradi_web` kot običajno.
+
 ## Prvič
 
 - Potrebno: Claude Code (prijavljen), git, Python 3.12+. Knjižnice se namestijo same v `lokalno/.venv`.
