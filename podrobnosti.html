@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Podrobnosti · Zgradimo</title>
 <meta name="description" content="Iz številke parcele pripravimo dejanski teren, pregled omejitev občinskega prostorskega načrta in idejno zasnovo hiše ali zidanice v 3D, z gozdnim sadovnjakom v okolici.">
-<meta name="theme-color" content="#1d2124">
+<meta name="theme-color" content="#fbf6ec">
 <meta property="og:title" content="Zgradimo">
 <meta property="og:description" content="Gradnja, preverjena še pred prvim izkopom: teren, OPN in 3D zasnova iz številke parcele.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Cstyle%3E.w%7Bstroke:%231d2124%7D@media(prefers-color-scheme:dark)%7B.w%7Bstroke:%23fff%7D%7D%3C/style%3E%3Cg%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M6%2058V27L32%206%2058%2027V58M18%2058V33.5L32%2022%2046%2033.5V58%27%20class=%27w%27%20stroke-width=%276%27/%3E%3Cpath%20d=%27M27%2061V41.5L32%2037.5%2037%2041.5V61Z%27%20fill=%27%23c4512b%27%20stroke=%27%23c4512b%27%20stroke-width=%272%27/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Cstyle%3E.w%7Bstroke:%234a2f22%7D@media(prefers-color-scheme:dark)%7B.w%7Bstroke:%23fff%7D%7D%3C/style%3E%3Cg%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M6%2058V27L32%206%2058%2027V58M18%2058V33.5L32%2022%2046%2033.5V58%27%20class=%27w%27%20stroke-width=%276%27/%3E%3Cpath%20d=%27M27%2061V41.5L32%2037.5%2037%2041.5V61Z%27%20fill=%27%23b35234%27%20stroke=%27%23b35234%27%20stroke-width=%272%27/%3E%3C/g%3E%3C/svg%3E">
 <meta name="claude:search" content="Predstavitvena stran za novogradnjo: kako od parcele pridete do preverjene zasnove hiše ali zidanice. Vsebuje interaktivni 3D model zidanice na pravem terenu, 3D načrt gozdnega sadovnjaka na parceli, vodnik za zidanico skozi etape, stroške in pogoje občine, korake postopka, preverjanje skladnosti z OPN, izvoz modela v formate za programe za arhitekturo (SketchUp, AutoCAD DXF, OBJ, glTF, IFC v pripravi), paket s ceno in pogosta vprašanja. Želje in popravke obiskovalec pove v mikrofon, brez vprašalnika in pisanja. Svetla stran z opečnato rdečimi pasovi, podobna pristajalni strani gradbenega podjetja.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141618);--ink:light-dark(#17191c,#eceae6);--mut:light-dark(#555b61,#a9aeb3);--brick:#c4512b;--brickd:light-dark(#a94322,#e0714b);--char:#1d2124;--sky:#7cc4ff;--soft:light-dark(#f3f1ed,#1c1f22);--line:light-dark(#e0ddd7,#2d3135)}
+:root{color-scheme:light;--bg:light-dark(#fbf6ec,#211812);--ink:light-dark(#4a2f22,#f3e7d6);--mut:light-dark(#6b4f3f,#c7b09b);--brick:#b35234;--brickd:light-dark(#96412a,#e0714b);--char:#4a2f22;--sky:#7cc4ff;--soft:light-dark(#f1e4cf,#2b2018);--line:light-dark(#e2d0b3,#4a3729)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px;scroll-behavior:smooth}
@@ -29,43 +29,44 @@ a{color:inherit}
 .in{max-width:1240px;margin-inline:auto}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;font:600 16px Inter,sans-serif;text-decoration:none;border:2px solid transparent;cursor:pointer}
 .btn.p{background:var(--brick);color:#fff}
-.btn.p:hover{background:#a94322}
-.btn.g{border-color:currentColor;background:none;color:inherit}
+.btn.p:hover{background:#96412a}
+.btn.g{border-color:#d9a441;background:#d9a441;color:#4a2f22}
+.btn.g:hover{border-color:#e6b65c;background:#e6b65c}
 :focus-visible{outline:3px solid var(--sky);outline-offset:3px}
 
 /* nav */
-nav{position:sticky;top:0;z-index:5;background:var(--char);color:#fff}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line)}
 nav .in{display:flex;align-items:center;gap:12px 24px;min-height:64px;flex-wrap:wrap;padding-block:8px}
 .logo{display:flex;align-items:center;gap:10px;font:800 18px Archivo,sans-serif;text-decoration:none;margin-right:auto}
 .logo svg{flex:none}
 nav ul{display:flex;gap:4px 20px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
-nav ul a{text-decoration:none;color:#d9dcdf;font-size:15px}
-nav ul a:hover{color:#fff}
+nav ul a{text-decoration:none;color:var(--mut);font-size:15px}
+nav ul a:hover{color:var(--ink)}
 nav .btn{min-height:40px;padding:0 18px;font-size:15px}
-.mt{display:none;width:44px;height:44px;border-radius:12px;border:1px solid #4a5056;background:none;color:#fff;cursor:pointer;align-items:center;justify-content:center;flex:none}
+.mt{display:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:none;color:inherit;cursor:pointer;align-items:center;justify-content:center;flex:none}
 nav li.m{display:none}
-@media(max-width:760px){nav .in{gap:8px 10px;min-height:56px}.logo{font-size:16px;gap:8px}.logo svg{width:26px;height:26px}nav .btn{min-height:44px;padding:0 14px;font-size:14px}.mt{display:inline-flex}nav ul{display:none;order:5;flex-basis:100%;flex-direction:column;gap:0;padding:4px 0 8px;border-top:1px solid #3a3f44}nav.open ul{display:flex}nav ul a{display:flex;align-items:center;min-height:46px;font-size:16px}}
-nav .lk{color:#d9dcdf;text-decoration:none;font-weight:500;font-size:15px;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}nav .lk:hover{color:#fff}
+@media(max-width:760px){nav .in{gap:8px 10px;min-height:56px}.logo{font-size:16px;gap:8px}.logo svg{width:26px;height:26px}nav .btn{min-height:44px;padding:0 14px;font-size:14px}.mt{display:inline-flex}nav ul{display:none;order:5;flex-basis:100%;flex-direction:column;gap:0;padding:4px 0 8px;border-top:1px solid var(--line)}nav.open ul{display:flex}nav ul a{display:flex;align-items:center;min-height:46px;font-size:16px}}
+nav .lk{color:var(--mut);text-decoration:none;font-weight:500;font-size:15px;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}nav .lk:hover{color:var(--ink)}
 .naroci .cena{margin-left:.35em}
 @media(max-width:560px){.skrij-ozko{display:none!important}.naroci .cena{display:none}}
 @media(max-width:760px){#nav .logo{flex:1 1 0;min-width:0;line-height:1.1}}
 @media(max-width:430px){#nav .logo{font-size:14.5px}#nav .in{gap:8px}#nav .btn{padding:0 12px}}
 
 /* hero */
-.hero{background:var(--char);color:#fff;padding-top:clamp(24px,3vw,48px)}
+.hero{background:var(--soft);color:var(--ink);padding-top:clamp(24px,3vw,48px)}
 .hero .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
-.hero p.lead{font-size:18px;color:#d3d6d9;margin:18px 0 26px;max-width:34em}
+.hero p.lead{font-size:18px;color:var(--mut);margin:18px 0 26px;max-width:34em}
 .hero .acts{display:flex;flex-wrap:wrap;gap:12px}
-.kf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:32px;border-top:1px solid #3a3f44;padding-top:20px}
-.kf b{display:block;font:800 clamp(24px,2.6vw,32px)/1 Archivo,sans-serif;color:#fff}
-.kf span{font-size:13.5px;color:#aeb3b8}
-.frame{position:relative;border-radius:18px;overflow:hidden;background:#0d0f11;aspect-ratio:4/3.1;min-height:360px;box-shadow:0 24px 60px rgba(0,0,0,.45);outline:6px solid var(--brick);outline-offset:-1px}
+.kf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:32px;border-top:1px solid #d8c19d;padding-top:20px}
+.kf b{display:block;font:800 clamp(24px,2.6vw,32px)/1 Archivo,sans-serif;color:var(--ink)}
+.kf span{font-size:13.5px;color:var(--mut)}
+.frame{position:relative;border-radius:18px;overflow:hidden;background:#e6d5b8;aspect-ratio:4/3.1;min-height:360px;box-shadow:0 18px 44px rgba(74,47,34,.28);outline:6px solid var(--brick);outline-offset:-1px}
 .frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.tag{position:absolute;right:14px;top:14px;background:rgba(29,33,36,.86);color:#fff;font-size:13px;padding:6px 12px;border-radius:999px;pointer-events:none}
+.tag{position:absolute;right:14px;top:14px;background:rgba(74,47,34,.86);color:#fff;font-size:13px;padding:6px 12px;border-radius:999px;pointer-events:none}
 .fs{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
-.fs button{flex:none;white-space:nowrap;background:none;color:#d3d6d9;border:1px solid #4a5056;border-radius:999px;min-height:44px;padding:0 16px;font:500 14.5px Inter,sans-serif;cursor:pointer}
+.fs button{flex:none;white-space:nowrap;background:none;color:var(--ink);border:1px solid #c9ad84;border-radius:999px;min-height:44px;padding:0 16px;font:500 14.5px Inter,sans-serif;cursor:pointer}
 @media(max-width:900px){.hero .in{grid-template-columns:minmax(0,1fr)}.frame{aspect-ratio:auto;height:72vh;height:72svh;max-height:620px;min-height:420px}}
-.fs{align-items:center}.hint{display:none;margin-right:auto;font-size:13.5px;color:var(--mut)}.hero .hint{color:#aeb3b8}
+.fs{align-items:center}.hint{display:none;margin-right:auto;font-size:13.5px;color:var(--mut)}.hero .hint{color:var(--mut)}
 @media(pointer:coarse){.hint{display:block}.tag .ht{display:none}}
 @media(max-width:600px){.tag{display:none}.frame{border-radius:14px;outline-width:4px}}
 
@@ -128,11 +129,11 @@ details p{padding-bottom:18px;color:var(--mut)}
 /* cta */
 .cta{background:var(--char);color:#fff}
 .cta .in{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:clamp(24px,4vw,56px);align-items:center}
-.cta p{color:#c9cdd1;margin-top:14px}
+.cta p{color:#e6d5c0;margin-top:14px}
 .chk{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.chk li{display:flex;gap:14px;align-items:flex-start;background:#272c30;border-radius:14px;padding:16px 18px}
+.chk li{display:flex;gap:14px;align-items:flex-start;background:#5a3b2c;border-radius:14px;padding:16px 18px}
 .chk li svg{flex:none;margin-top:2px}
-.chk small{display:block;color:#aeb3b8;font-size:14px}
+.chk small{display:block;color:#dcc6ae;font-size:14px}
 @media(max-width:900px){.cta .in{grid-template-columns:minmax(0,1fr)}}
 
 
@@ -184,15 +185,15 @@ button.dk{color:var(--ink);border-color:var(--line)}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--brick);border-color:var(--brick);color:#fff}
-.is-map{position:relative;background:light-dark(#f7f5f1,#101214);border-radius:18px;overflow:hidden;outline:6px solid var(--char);outline-offset:-1px;aspect-ratio:4856/3797}
+.is-map{position:relative;background:light-dark(#f8f0e2,#1a120d);border-radius:18px;overflow:hidden;outline:6px solid var(--char);outline-offset:-1px;aspect-ratio:4856/3797}
 .is-map svg{display:block;width:100%;height:100%;touch-action:pan-y}
-.is-map .bl{fill:light-dark(#f4d9cd,#3a2621)}.is-map .oth{fill:light-dark(#e3e1dc,#23272b)}.is-map .pc{fill:light-dark(#b9bcbf,#4b5157)}.is-map .bu{fill:light-dark(#5b6168,#8b9298)}
+.is-map .bl{fill:light-dark(#f3d5bd,#3a2621)}.is-map .oth{fill:light-dark(#eadfcc,#2f231a)}.is-map .pc{fill:light-dark(#cdbba3,#5e4a3b)}.is-map .bu{fill:light-dark(#8a7260,#a48d7a)}
 .is-map .cd{fill:var(--brick);stroke:#fff;stroke-width:.6;vector-effect:non-scaling-stroke;cursor:pointer}
 .is-map .cd.off{display:none}.is-map .cd.sel{fill:var(--sky);stroke:#0b3a5e;stroke-width:1.5}
 .is-map .dot{fill:var(--brick);stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:pointer;fill-opacity:.85}.is-map .dot.sel{fill:var(--sky);stroke:var(--char);stroke-width:2.5}.is-map .dot.off{display:none}
-.is-map text{font:600 54px Inter,sans-serif;fill:light-dark(#555b61,#a9aeb3);paint-order:stroke;stroke:light-dark(#f7f5f1,#101214);stroke-width:10px;pointer-events:none}
+.is-map text{font:600 54px Inter,sans-serif;fill:light-dark(#6b4f3f,#c7b09b);paint-order:stroke;stroke:light-dark(#f8f0e2,#1a120d);stroke-width:10px;pointer-events:none}
 .zb{position:absolute;right:12px;top:12px;display:grid;gap:6px}
-.zb button{width:44px;height:44px;border-radius:12px;border:0;background:rgba(29,33,36,.88);color:#fff;font:700 20px Archivo,sans-serif;cursor:pointer}
+.zb button{width:44px;height:44px;border-radius:12px;border:0;background:rgba(74,47,34,.88);color:#fff;font:700 20px Archivo,sans-serif;cursor:pointer}
 .lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:var(--mut);margin-top:10px}
 .lg i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
 .is-res{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:22px 0 12px}
@@ -208,18 +209,18 @@ button.dk{color:var(--ink);border-color:var(--line)}
 .chips span.w{background:#ffe3d8;color:#8a3218}
 .is-more{margin-top:14px}
 .is-lock{margin-top:24px;background:var(--char);color:#fff;border-radius:18px;padding:20px 22px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
-.is-lock p{color:#c9cdd1;max-width:46em}
+.is-lock p{color:#e6d5c0;max-width:46em}
 @media(max-width:900px){.is-g{grid-template-columns:minmax(0,1fr)}.is-map{order:-1}}
 @media(max-width:600px){.is-map{border-radius:14px;outline-width:4px}.is-map text{font-size:80px}}
 .pk-sep{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.28);padding-top:clamp(20px,3vw,32px)}
 .pk-sep h3{margin-bottom:14px}
 .pk-x{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .pk-x li{background:var(--char);border-radius:14px;padding:18px;display:grid;gap:6px;align-content:start}
-.pk-x li small{color:#c9cdd1;font-size:14.5px}
-.pk-x li span{margin-top:6px;font-size:13.5px;color:#ffb79c;font-weight:600}
+.pk-x li small{color:#e6d5c0;font-size:14.5px}
+.pk-x li span{margin-top:6px;font-size:13.5px;color:#f0c27a;font-weight:600}
 @media(max-width:900px){.pk-x{grid-template-columns:minmax(0,1fr)}}
-.fsb{position:absolute;left:12px;bottom:190px;z-index:2;display:none;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:0;background:rgba(29,33,36,.88);color:#fff;font:600 14px Inter,sans-serif;cursor:pointer}
-.fsb:hover{background:#c4512b}.fsb svg{flex:none}
+.fsb{position:absolute;left:12px;bottom:190px;z-index:2;display:none;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:0;background:rgba(74,47,34,.88);color:#fff;font:600 14px Inter,sans-serif;cursor:pointer}
+.fsb:hover{background:#b35234}.fsb svg{flex:none}
 .frame:fullscreen .fsb,.frame:-webkit-full-screen .fsb{display:inline-flex}
 .fo-open{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:flex-end;margin-top:12px}.fo-open .btn{min-height:46px}.fo-open a.lnk{color:var(--brickd);font-weight:600}
 
@@ -256,19 +257,19 @@ button.dk{color:var(--ink);border-color:var(--line)}
 .dash{margin-top:clamp(28px,4vw,48px);background:var(--char);color:#fff;border-radius:18px;padding:clamp(20px,3vw,32px)}
 .dash-t{display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between;align-items:end}
 .dash-t h3{font-size:24px}
-.dash-t p{color:#c9cdd1;max-width:40em}
+.dash-t p{color:#e6d5c0;max-width:40em}
 .dash-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
 @media(max-width:800px){.dash-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.dk{background:#272c30;border-radius:12px;padding:14px}
-.dk span{font-size:13.5px;color:#aeb3b8}
-.dk b{display:block;font:800 34px/1.1 Archivo,sans-serif;color:#ff9a76;margin:4px 0}
-.dk small{color:#c9cdd1;font-size:13.5px}
+.dk{background:#5a3b2c;border-radius:12px;padding:14px}
+.dk span{font-size:13.5px;color:#dcc6ae}
+.dk b{display:block;font:800 34px/1.1 Archivo,sans-serif;color:#f0b95a;margin:4px 0}
+.dk small{color:#e6d5c0;font-size:13.5px}
 .dash .scroll{overflow-x:auto}
 .dt{width:100%}
 @media(max-width:600px){.dt{font-size:14px}.dt th,.dt td{padding:8px 6px}.dt td:nth-child(2){white-space:normal}}
-.dt th{color:#aeb3b8;border-color:#3a3f44}
-.dt td{border-color:#3a3f44}
-.dt td:nth-child(2){white-space:nowrap;color:#ff9a76;font-weight:600}
+.dt th{color:#dcc6ae;border-color:#6b4a39}
+.dt td{border-color:#6b4a39}
+.dt td:nth-child(2){white-space:nowrap;color:#f0b95a;font-weight:600}
 
 .vo{background:var(--soft)}
 .vo .in{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:clamp(24px,4vw,56px);align-items:center}
@@ -278,17 +279,17 @@ button.dk{color:var(--ink);border-color:var(--line)}
 .vo-s li::before{content:counter(v);grid-row:span 2;width:40px;height:40px;border-radius:50%;background:var(--brick);color:#fff;display:grid;place-items:center;font:800 18px Archivo,sans-serif}
 .vo-s span{color:var(--mut);font-size:15px}
 .vo-r{background:var(--char);border-radius:22px;padding:clamp(20px,3vw,32px);color:#fff;position:relative}
-.mic{width:84px;height:84px;border-radius:50%;background:var(--brick);display:grid;place-items:center;margin:0 auto 18px;box-shadow:0 0 0 10px rgba(196,81,43,.25),0 0 0 22px rgba(196,81,43,.12)}
-@media(prefers-reduced-motion:no-preference){.mic{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(196,81,43,.3),0 0 0 30px rgba(196,81,43,.1)}}}
+.mic{width:84px;height:84px;border-radius:50%;background:var(--brick);display:grid;place-items:center;margin:0 auto 18px;box-shadow:0 0 0 10px rgba(179,82,52,.25),0 0 0 22px rgba(179,82,52,.12)}
+@media(prefers-reduced-motion:no-preference){.mic{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(179,82,52,.3),0 0 0 30px rgba(179,82,52,.1)}}}
 .bub{display:grid;gap:10px}
-.bub p{margin:0;background:#2c3237;border-radius:16px 16px 16px 4px;padding:12px 16px;font-size:16px}
+.bub p{margin:0;background:#5f4030;border-radius:16px 16px 16px 4px;padding:12px 16px;font-size:16px}
 .bub p:nth-child(even){background:#3a2a24;border-radius:16px 16px 4px 16px;justify-self:end;max-width:90%}
-.bub p small{display:block;color:#ffb59a;font-size:13px;margin-top:2px}
-.vo-n{color:#aeb3b8;font-size:13.5px;margin:14px 0 0}
+.bub p small{display:block;color:#f0c27a;font-size:13px;margin-top:2px}
+.vo-n{color:#dcc6ae;font-size:13.5px;margin:14px 0 0}
 @media(max-width:900px){.vo .in{grid-template-columns:minmax(0,1fr)}}
 .xp .hd p{color:var(--mut);max-width:44em;margin-top:12px;font-size:17px}
 .xp-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin:28px 0 8px}
-.xp-c{background:var(--card,#fff);border:1px solid var(--line,#e3ded6);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:8px}
+.xp-c{background:var(--card,#fff);border:1px solid var(--line,#e2d0b3);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:8px}
 .xp-c .ext{font:800 22px Archivo,sans-serif;color:var(--brick)}
 .xp-c b{font-size:16px}
 .xp-c p{margin:0;color:var(--mut);font-size:14.5px}
@@ -296,18 +297,18 @@ button.dk{color:var(--ink);border-color:var(--line)}
 .xp-c .pr span{background:var(--soft);border-radius:99px;padding:3px 10px;font-size:13px}
 .xp-c .ok{font-size:12.5px;font-weight:600;color:#2f6b3a}
 .xp-c .ok.w{color:var(--mut)}
-footer{background:#121416;color:#aeb3b8;font-size:14px}
+footer{background:#3a2419;color:#dcc6ae;font-size:14px}
 footer .in{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}
 footer b{color:#fff;font-family:Archivo,sans-serif}
 </style>
-<link rel="stylesheet" href="css/desktop.css" media="(min-width: 901px)">
-<link rel="stylesheet" href="css/mobile.css" media="(max-width: 900px)">
+<link rel="stylesheet" href="css/desktop.css?v=20261222" media="(min-width: 901px)">
+<link rel="stylesheet" href="css/mobile.css?v=20261222" media="(max-width: 900px)">
 <script src="js/meni.js?v=20261221" defer></script>
 </head>
 <body>
 
 <nav aria-label="Glavni meni" id="nav"><div class="in band" style="padding-block:8px">
-  <a class="logo" href="#top"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6 58V27L32 6 58 27V58M18 58V33.5L32 22 46 33.5V58" stroke="currentColor" stroke-width="6"/><path d="M27 61V41.5L32 37.5 37 41.5V61Z" fill="#c4512b" stroke="#c4512b" stroke-width="2"/></g></svg>Zgradimo</a>
+  <a class="logo" href="#top"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6 58V27L32 6 58 27V58M18 58V33.5L32 22 46 33.5V58" stroke="currentColor" stroke-width="6"/><path d="M27 61V41.5L32 37.5 37 41.5V61Z" fill="#b35234" stroke="#b35234" stroke-width="2"/></g></svg>Zgradimo</a>
   <ul id="mnav">
     <li><a href="index.html">Ogled</a></li>
     <li><a href="#postopek">Postopek</a></li>
@@ -435,7 +436,7 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
       <div class="dk"><span>Pogoji OPN</span><b>6 / 6</b><small>izpolnjeni v idejni zasnovi</small></div>
     </div>
     <div class="scroll"><table class="dt"><thead><tr><th>Odločitev</th><th>Rok</th><th>Zakaj je pomembno</th></tr></thead><tbody id="dt"></tbody></table></div>
-    <p class="note" style="color:#c9cdd1">Primer plošče za zidanico iz 3D modela zgoraj. Zneski in roki so ocene.</p>
+    <p class="note" style="color:#e6d5c0">Primer plošče za zidanico iz 3D modela zgoraj. Zneski in roki so ocene.</p>
   </div>
 </div></section>
 
@@ -517,7 +518,7 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
     <div>
       <div class="is-map" id="ism"><svg id="iss" viewBox="0 0 4856 3797" role="img" aria-label="Zemljevid Trebnja z okolico z označenimi nezazidanimi parcelami na stavbnih zemljiščih"></svg>
         <div class="zb"><button type="button" id="z-in" aria-label="Približaj">+</button><button type="button" id="z-out" aria-label="Oddalji">−</button><button type="button" id="z-all" aria-label="Pokaži vse" style="font-size:13px">vse</button></div></div>
-      <div class="lg"><span><i style="background:var(--brick)"></i>ustrezna parcela</span><span><i style="background:light-dark(#f4d9cd,#3a2621)"></i>stanovanjske površine po OPN</span><span><i style="background:light-dark(#5b6168,#8b9298)"></i>stavbe</span><span><i style="background:light-dark(#b9bcbf,#4b5157)"></i>ceste</span></div>
+      <div class="lg"><span><i style="background:var(--brick)"></i>ustrezna parcela</span><span><i style="background:light-dark(#f3d5bd,#3a2621)"></i>stanovanjske površine po OPN</span><span><i style="background:light-dark(#8a7260,#a48d7a)"></i>stavbe</span><span><i style="background:light-dark(#cdbba3,#5e4a3b)"></i>ceste</span></div>
     </div>
   </div>
   <div class="is-res"><span><b id="is-n">–</b> <span id="is-nt">parcel ustreza</span></span><span class="note" style="margin:0">Tapnite parcelo na seznamu ali zemljevidu.</span></div>
@@ -559,7 +560,7 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
   <div>
     <h2 id="h-c">Začnite s številko parcele</h2>
     <p>Za prvi pregled ne potrebujete načrtov. Dovolj so podatki spodaj, iz njih pripravimo teren, omejitve in prvo skico.</p>
-    <p style="display:flex;flex-wrap:wrap;gap:12px;margin-top:22px"><a class="btn p" href="narocilo.html?izdelek=paket">Naročite za 29,99 €</a><a class="btn g" href="moj.html" style="color:#fff" data-prijava>Prijava</a></p>
+    <p style="display:flex;flex-wrap:wrap;gap:12px;margin-top:22px"><a class="btn p" href="narocilo.html?izdelek=paket">Naročite za 29,99 €</a><a class="btn g" href="moj.html" data-prijava>Prijava</a></p>
   </div>
   <ul class="chk" id="chk"></ul>
 </div></section>
@@ -571,7 +572,7 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
 
 <script>
 {
-const tick='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="#c4512b"/><path d="m6 11.5 3.2 3L16 7.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const tick='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="#b35234"/><path d="m6 11.5 3.2 3L16 7.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const icons=[
  '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><path d="M3 22 11 10l6 8 4-5 6 9z"/><circle cx="21" cy="7" r="2.5"/></svg>',
  '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><path d="M4 13 15 4l11 9v13H4z"/><path d="M4 18h22M15 13v13"/></svg>',
@@ -609,7 +610,7 @@ document.querySelectorAll('.fsb').forEach(b=>b.addEventListener('click',()=>{con
 function fsLabel(){const el=document.fullscreenElement||document.webkitFullscreenElement;document.querySelectorAll('.fsb span').forEach(sp=>{sp.textContent=el&&el.contains(sp)?'Zapri celozaslonski prikaz':'Čez cel zaslon';});}
 document.addEventListener('fullscreenchange',fsLabel);document.addEventListener('webkitfullscreenchange',fsLabel);
 
-const wt='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="#fff"/><path d="m6 11.5 3.2 3L16 7.5" stroke="#c4512b" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const wt='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="#fff"/><path d="m6 11.5 3.2 3L16 7.5" stroke="#b35234" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const pk=[['Neomejene spremembe objekta','postavitev, velikost, etaže, streha in razpored prostorov'],['Popravki z glasom','brez vprašalnika in pisanja: želje poveste v mikrofon, iz fotelja'],['Preveritev parcele','meja, LiDAR teren, naklon in lega'],['Skladnost z OPN','namenska raba, odmiki, višine, tabela pogojev'],['3D model z notranjostjo','etaže, prerez, sprehod, sonce skozi leto'],['Gozdni sadovnjak','zasaditev okolice po pasovih, z jarki in živo mejo'],['Potreben izkop','izkop in nasip v m³, največja globina in odvoz, prikazano v 3D'],['Izvoz v programe za arhitekturo','SketchUp (.dae, .skp), AutoCAD (DXF), Revit in drugi (.obj, .glb), IFC v pripravi'],['Iskalnik parcel','vpišete občino in lego, sistem vrne vse stavbne parcele, ki so trenutno nepozidane, z naklonom in razdaljo do ceste'],['Vodnik skozi gradnjo','etape, vsi stroški od A do Ž, Eko sklad in pasti, v razumljivem jeziku'],['Pregledna plošča projekta','odločitve z roki, opozorila za vašo parcelo, ocena stroškov in vprašanja za vsakega sodelujočega'],['Dostop do modela na spletu','povezava, ki jo delite z družino, projektantom ali izvajalcem']];
 document.getElementById('pk').innerHTML=pk.map(x=>`<li>${wt}<div><b>${x[0]}</b><small>${x[1]}</small></div></li>`).join('');
 }
@@ -658,7 +659,7 @@ if('IntersectionObserver' in window){const o=new IntersectionObserver(es=>{if(es
 
 const tl=[['Priprava','lokacijska informacija, geodet, geomehanika na bregu','1–2 mes.'],['Projekt','idejna zasnova, projekt za gradbeno dovoljenje','2–4 mes.'],['Dovoljenje','mnenja, komunalni prispevek, gradbeno dovoljenje','2–5 mes.'],['Priprava gradnje','ponudbe, izvajalec izkopa, prijava začetka','1–3 mes.'],['Gradnja','izkop, zidana klet, lesena etaža, streha','4–8 mes.'],['Zaključek','PID, vpis v kataster, oprema kleti','1–2 mes.']];
 document.getElementById('tl').innerHTML=tl.map((t,i)=>`<div><b>${i+1}. ${t[0]}</b><small>${t[1]}</small><em>${t[2]}</em></div>`).join('');
-const sbc=['#c4512b','#1d2124','#8a5a44','#5e8a3a','#d9a441','#4a7fd4','#9b7bd4','#b9b3a8'];
+const sbc=['#b35234','#4a2f22','#8a5a44','#5e8a3a','#d9a441','#4a7fd4','#9b7bd4','#b9b3a8'];
 const sbd=[['Objekt: zidana klet in lesena etaža',125],['Izkop, oporni zidovi, drenaža',25],['Rezerva 15 %',29],['Projekti, geodet, geomehanik, nadzor',11],['Elektrika, voda, odpadne vode',10],['Oprema kleti in kuhinja',10],['Dostop, terasa, okolica',10],['Komunalni prispevek, takse',3]];
 const sbt=sbd.reduce((a,b)=>a+b[1],0);
 document.getElementById('sb').innerHTML=sbd.map((d,i)=>`<i style="width:${(d[1]/sbt*100).toFixed(2)}%;background:${sbc[i]}" title="${d[0]}"></i>`).join('');

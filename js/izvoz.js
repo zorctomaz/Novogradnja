@@ -84,7 +84,7 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
     let kos = `<script type="module">${brezKonca(ZAJEM)}<\/script>`;  // pred vrtom, da vrt ohrani naš prestreznik
     if (vrt) {
       try {
-        const r = await fetch("js/vrt-v-prizoru.js?v=20261221a");
+        const r = await fetch("js/vrt-v-prizoru.js?v=20261222a");
         if (r.ok) kos += `<script>window.__NG_VRT=${JSON.stringify(vrt).replace(/</g, "\\u003c")};<\/script><script type="module">${brezKonca(await r.text())}<\/script>`;
       } catch { /* brez vrta */ }
     }
@@ -92,9 +92,9 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
     // okvir mora biti viden, sicer brskalnik ne riše: prekrivni sloj s sporočilom
     const sloj = document.createElement("div");
     sloj.setAttribute("role", "status");
-    sloj.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(29,33,36,.92);color:#f3efe8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:16px/1.4 Inter,system-ui,sans-serif;padding:20px;text-align:center";
+    sloj.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(74,47,34,.92);color:#f3efe8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:16px/1.4 Inter,system-ui,sans-serif;padding:20px;text-align:center";
     const nap = document.createElement("p"); nap.style.margin = "0"; nap.textContent = "Pripravljam slike 3D pogledov …";
-    const okv = document.createElement("div"); okv.style.cssText = "width:min(92vw,640px);aspect-ratio:3/2;overflow:hidden;border-radius:12px;background:#1d2124";
+    const okv = document.createElement("div"); okv.style.cssText = "width:min(92vw,640px);aspect-ratio:3/2;overflow:hidden;border-radius:12px;background:#4a2f22";
     const f = document.createElement("iframe");
     f.setAttribute("sandbox", "allow-scripts");
     f.style.cssText = "width:1200px;height:800px;border:0;transform-origin:0 0";
@@ -212,13 +212,13 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
 
   // ------------------------------------------------ dokument
   const SLOG = `
-:root{--ink:#1d2124;--mut:#5d646b;--line:#d9d4cb;--brick:#b5573a;--bg:#f7f4ef}
+:root{--ink:#4a2f22;--mut:#6b4f3f;--line:#e2d0b3;--brick:#b35234;--bg:#fbf6ec}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:920px;margin:0 auto;padding:28px 22px 60px}
 .orodja{position:sticky;top:0;z-index:5;background:var(--ink);color:#f3efe8;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:14px}
 .orodja button{font:600 15px Inter,system-ui,sans-serif;border:0;border-radius:999px;padding:10px 20px;background:var(--brick);color:#fff;cursor:pointer}
-.orodja button.g{background:transparent;color:#f3efe8;border:2px solid #5d646b}
+.orodja button.g{background:transparent;color:#f3efe8;border:2px solid #6b4f3f}
 header.nasl{border-bottom:3px solid var(--brick);padding-bottom:16px;margin-bottom:8px}
 header.nasl .znak{font:700 12px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--brick)}
 h1{font:800 34px/1.15 Archivo,Inter,system-ui,sans-serif;margin:6px 0 4px}
@@ -230,10 +230,10 @@ a{color:var(--brick)}
 table{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:14px}
 th,td{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--line)}
 .kv th{width:34%;font-weight:600;color:var(--mut)}
-.tab thead th{background:#ece6dc;font-size:13px}
+.tab thead th{background:#f1e4cf;font-size:13px}
 .tab .cl{display:block;font-size:12px;color:var(--mut)}
 .d{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.nw{white-space:nowrap}
-.rast .skup th{background:#f0ebe2;padding-top:9px}
+.rast .skup th{background:#f1e4cf;padding-top:9px}
 .rast tfoot th{border-top:2px solid var(--ink);font-size:15px}
 .ocena{display:inline-block;padding:4px 12px;border-radius:999px;font-weight:700}
 .ocena.ok{background:#dcefdc;color:#205c20}.ocena.preveri{background:#fbecc8;color:#7a5200}.ocena.krsi{background:#f8d7d3;color:#8a1f12}
@@ -244,7 +244,7 @@ figure.velika{grid-column:1/-1}
 figure img{display:block;width:100%;height:auto}
 figcaption{font-size:12.5px;color:var(--mut);padding:5px 9px}
 .interaktivno{margin-top:26px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.interaktivno iframe{display:block;width:100%;height:70vh;border:0;border-radius:8px;margin-top:10px;background:#1d2124}
+.interaktivno iframe{display:block;width:100%;height:70vh;border:0;border-radius:8px;margin-top:10px;background:#4a2f22}
 footer.noga{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mut)}
 @page{size:A4;margin:16mm 14mm 18mm}
 @media print{

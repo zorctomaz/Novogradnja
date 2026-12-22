@@ -1,5 +1,5 @@
 /* Naročilo, prijava in moj projekt (narocilo.html, moj.html, pogoji.html). Isti slog kot predstavitvena stran. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141618);--ink:light-dark(#17191c,#eceae6);--mut:light-dark(#555b61,#a9aeb3);--brick:#c4512b;--brick-d:#a94322;--char:#1d2124;--soft:light-dark(#f3f1ed,#1c1f22);--line:light-dark(#e0ddd7,#2d3135);--ok:light-dark(#1f7a4a,#59c38c);--err:light-dark(#b3261e,#ff8a80);--card:light-dark(#ffffff,#181b1e)}
+:root{color-scheme:light;--bg:light-dark(#fbf6ec,#211812);--ink:light-dark(#4a2f22,#f3e7d6);--mut:light-dark(#6b4f3f,#c7b09b);--brick:#b35234;--brick-d:#96412a;--char:#4a2f22;--soft:light-dark(#f1e4cf,#2b2018);--line:light-dark(#e2d0b3,#4a3729);--ok:light-dark(#5c6636,#a9b56f);--err:light-dark(#b3261e,#ff8a80);--card:light-dark(#fffaf1,#291e16)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--soft);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
 h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.1;margin:0;letter-spacing:-.015em}
@@ -11,11 +11,11 @@ a{color:inherit}
 :focus-visible{outline:3px solid var(--brick);outline-offset:2px}
 [hidden]{display:none!important}
 
-nav{background:var(--char);color:#fff;position:sticky;top:0;z-index:20}
+nav{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
 nav .in{max-width:1100px;margin:auto;display:flex;align-items:center;gap:10px 22px;min-height:62px;padding:6px max(4vw,16px)}
 .logo{display:flex;align-items:center;gap:10px;font:800 18px Archivo,sans-serif;text-decoration:none;margin-right:auto;min-height:44px}
-nav .lk{color:#d7dadd;text-decoration:none;font-weight:500;min-height:44px;display:inline-flex;align-items:center}
-nav .lk:hover,nav .lk[aria-current=page]{color:#fff}
+nav .lk{color:var(--mut);text-decoration:none;font-weight:500;min-height:44px;display:inline-flex;align-items:center}
+nav .lk:hover,nav .lk[aria-current=page]{color:var(--ink)}
 nav .lk{white-space:nowrap}nav .btn{min-height:44px;padding:0 18px;font-size:15px}
 .naroci .cena{margin-left:.35em}
 @media(max-width:560px){.skrij-ozko{display:none!important}.naroci .cena{display:none}}
@@ -69,13 +69,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brick);b
 .obv{border-radius:12px;padding:12px 14px;font-size:15px}
 .obv.err{background:light-dark(#fdecea,#3a1d1b);color:var(--err)}
 .obv.ok{background:light-dark(#e7f5ee,#15301f);color:var(--ok)}
-.obv.info{background:light-dark(#eef2f6,#1d2328);color:var(--ink)}
+.obv.info{background:light-dark(#f1e4cf,#2b2018);color:var(--ink)}
 .znacka{display:inline-flex;align-items:center;gap:6px;font:600 12.5px Inter,sans-serif;border-radius:999px;padding:3px 10px;background:var(--soft);color:var(--mut)}
 .znacka.demo{background:#ffe8a3;color:#5a4300}
 
 /* simulirana kartica */
-.kartica{display:grid;gap:12px;padding:18px;border-radius:16px;background:linear-gradient(135deg,#2a3035,#1d2124);color:#fff}
-.kartica input{background:#2f353a;border-color:#454c52;color:#fff}
+.kartica{display:grid;gap:12px;padding:18px;border-radius:16px;background:linear-gradient(135deg,#5f4030,#4a2f22);color:#fff}
+.kartica input{background:#5a3b2c;border-color:#8a6650;color:#fff}
 .kartica .vrsta>*{flex:1 1 120px}
 
 /* prijava */
@@ -126,9 +126,9 @@ fieldset.sk legend+p{margin:-4px 0 14px}
 .besedilo ol,.besedilo ul{padding-left:22px}
 .osnutek{background:#ffe8a3;color:#5a4300;border-radius:12px;padding:12px 16px;margin:16px 0}
 
-footer{background:#121416;color:#aeb3b8;font-size:14px}
+footer{background:#3a2419;color:#dcc6ae;font-size:14px}
 footer .in{max-width:1100px;margin:auto;padding:22px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between}
-footer a{color:#d7dadd}
+footer a{color:#f1e4cf}
 
 @media(max-width:560px){
   body{font-size:15.5px}
