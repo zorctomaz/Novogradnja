@@ -42,7 +42,7 @@
 <script src="js/vodnik.js?v=20261221a"></script>
 <script src="js/pregled.js?v=20261222a"></script>
 <script src="js/verzije.js?v=20261222b"></script>
-<script src="js/popravki.js?v=20261222e"></script>
+<script src="js/popravki.js?v=20261222f"></script>
 <script src="js/orodja3d.js?v=20261222c"></script>
 <script src="js/potrdi-obdelavo.js?v=20261222a"></script>
 <script>
@@ -95,6 +95,11 @@ async function prikazi(pot, vrt) {
         html = vstavi(html, `<script>${k.replace(/<\/script/gi, "<\\/script")}<\/script>`);
       } catch { /* gumb ostane, kjer je */ }
     }
+    // gumb »Posodobi« se skrije, ko je v modelu odprta plošča na levi
+    try {
+      const k = await fetch("js/leva-plosca.js?v=20261222a").then((r) => { if (!r.ok) throw new Error(); return r.text(); });
+      html = vstavi(html, `<script>${k.replace(/<\/script/gi, "<\\/script")}<\/script>`);
+    } catch { /* gumb ostane viden */ }
     // zum na točko pod kazalcem (vrt, teren, objekt) in dvoklik na rastlino
     try {
       const k = await fetch("js/zum3d.js?v=20261222a").then((r) => { if (!r.ok) throw new Error(); return r.text(); });
@@ -119,6 +124,7 @@ async function prikazi(pot, vrt) {
     f.setAttribute("allow", "fullscreen");
     f.title = /sadovnjak\.html$/.test(pot) ? "3D zasnova gozdnega vrta" : "3D model objekta";
     f.srcdoc = html;
+    window.NGPopravki.umakni(false);
     const prej = document.getElementById("model");
     if (prej) prej.replaceWith(f); else document.getElementById("prazno").after(f);
     sp.hidden = true;
@@ -168,6 +174,10 @@ function obSporocilu(d) {
     if (matchMedia("(max-width:900px)").matches) orodja.zapri();
   }
 }
+addEventListener("message", (e) => {
+  const f = document.getElementById("model");
+  if (f && e.source === f.contentWindow && e.data && e.data.ng === "levaPlosca") window.NGPopravki.umakni(e.data.odprta === true);
+});
 // naslov strani: osvežitev pokaže isto (izbrano verzijo ali zadnji model projekta)
 function naslov(pot, vrt) {
   const q = pot ? { pot, ...(vrt ? { vrt } : {}) } : { projekt: stanje.projekt };

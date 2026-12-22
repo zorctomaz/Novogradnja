@@ -7,6 +7,7 @@
   #ppGumb:hover{background:#96412a}
   #ppGumb:focus-visible{outline:4px solid #4a2f22;outline-offset:2px}
   @media(max-width:600px){#ppGumb{left:10px;min-height:56px;padding:0 20px 0 16px;font-size:18px}}
+  .ppUmik #ppGumb{display:none}
   #ppOkno{position:fixed;left:12px;top:calc(50% + 26px);transform:translateY(-50%);z-index:2147483647;width:min(400px,calc(100vw - 24px));max-height:calc(100vh - 76px);overflow:auto;box-sizing:border-box;background:#fffaf1;color:#4a2f22;border-radius:14px;padding:14px 16px 16px;box-shadow:0 8px 34px rgba(0,0,0,.45);font:14px/1.45 system-ui,sans-serif}
   #ppOkno[hidden]{display:none}
   #ppOkno h2{font:700 18px system-ui,sans-serif;margin:0}
@@ -39,6 +40,8 @@
   // brez modela ni česa popravljati
   const skrij = () => { vrstniRed++; if (okno) okno.skrij(); };
   const zapri = () => { if (okno) okno.zapri(); };
+  // v modelu je odprta plošča na levi: gumb bi jo prekrival
+  const umakni = (da) => document.documentElement.classList.toggle("ppUmik", da);
 
   function ustvari(moznosti) {
     const NG = window.NG;
@@ -113,5 +116,5 @@
       skrij: () => { if (!o.hidden) odpri(false); g.hidden = true; },
     };
   }
-  window.NGPopravki = { pripravi, skrij, zapri };
+  window.NGPopravki = { pripravi, skrij, zapri, umakni };
 })();
