@@ -3,7 +3,8 @@
 
   python lokalno/zgradi_web.py             zgradi vsa čakajoča opravila (več hkrati) in konča
   python lokalno/zgradi_web.py --hkrati 5  največ 5 hkrati (1 do 6, privzeto 3; tudi ZGRADIMO_HKRATI)
-  python lokalno/zgradi_web.py cakaj       enako, a do 80 minut čaka na klik »Obdelaj«
+  python lokalno/zgradi_web.py cakaj       enako, a do 80 minut vsakih 10 sekund preverja bazo
+  python lokalno/zgradi_web.py ustavi      ustavi čakanje; začete gradnje se dokončajo
   python lokalno/zgradi_web.py kljuc       odpre obrazec za skrivni ključ Supabase (enkrat)
   python lokalno/zgradi_web.py izbrisi-kljuc
   python lokalno/zgradi_web.py seznam      izpiše aktivna opravila in zgodovino (bere jo aplikacija »novogradnja«)

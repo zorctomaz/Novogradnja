@@ -4,19 +4,31 @@ Pogoje OPN, 3D model in gozdni vrt zgradi uporabnikov računalnik (gradnje prek 
 Claude pa teče prek Claude Code (`claude -p`), zato poraba gre v naročnino in ne na račun Claude API.
 
 1. Moj projekt → »Odpri konfigurator« → »Obdelaj« pokaže opozorilo (do 30 minut, ob koncu e-mail; `js/potrdi-obdelavo.js`) in po potrditvi zapiše opravilo v tabelo `lokalna_opravila` (starejše čakajoče za isto parcelo projekta nadomesti).
-2. V Claude Code vpišite `/zgradi_web`. Skripta `lokalno/zgradi_web.py` enkrat
-   prevzame vsa čakajoča opravila (glej »Več opravil hkrati«) in za vsako požene iste vrste kot
+2. V Claude Code vpišite `/zgradi_web`. Skripta `lokalno/zgradi_web.py cakaj` vsakih 10 sekund
+   preveri bazo, prevzame vsa čakajoča opravila (glej »Več opravil hkrati«) in za vsako požene iste vrste kot
    strežnik (`streznik/app/vrste`: `opn`, nato hkrati `zgradi` in `sadovnjak`).
 3. Vsak končan del naloži v vedro `rezultati` in vpiše kot novo vrstico v `obdelave`, zato je takoj med verzijami.
 4. Na koncu izpiše porabo žetonov in »KONČANO«; stran isto pokaže pod gumboma. Nov model se v konfiguratorju pokaže sam.
-   Za naslednjo gradnjo ukaz pokličete znova. (Stikalo za kasneje: `zgradi_web.py cakaj` do 80 minut čaka na klik.)
+   Nato ukaz spet čaka na naslednji klik (glej »Čakanje na zahtevke«).
+
+## Čakanje na zahtevke
+
+Bazo preverja skripta brez Claude, zato čakanje ne porablja žetonov. Claude se oglasi le, ko so vsa opravila končana (povzetek)
+ali ko po 80 minutah brez opravila skripto zažene znova, ker sme ukaz v ozadju teči največ 2 uri. Ali naj jo zažene, pove
+zadnja vrstica izpisa `NADALJUJ: da/ne`; »ne« je po ustavitvi, omejitvi naročnine ali če konca opravila ni bilo mogoče zapisati.
+
+Ustavitev: v Claude Code napišite »ustavi« ali kjerkoli zaženite `python ~/zgradimo/lokalno/zgradi_web.py ustavi` (začete gradnje
+se dokončajo); če skripto poganjate sami v terminalu, med čakanjem tudi Ctrl+C. Čaka le, dokler je Claude Code odprt in računalnik
+buden; zahtevki sicer ostanejo v vrsti. Enkratno preverjanje brez čakanja: `zgradi_web.py` brez ukaza (tako dela gumb v aplikaciji).
 
 ## E-mail ob koncu
 
 Ko opravilo preide v `koncano` ali `napaka`, sprožilec `obvesti_konec` prek `pg_net` pokliče funkcijo
 `obvesti-konec`, ta pa lastniku (e-mail njegovega računa) pošlje obvestilo s povezavo na verzijo. SMTP geslo je samo v
 skrivnostih Supabase, delavec na računalniku za pošto ne ve. Vsako opravilo dobi največ eno sporočilo
-(`lokalna_opravila.obvesceno`); neuspešno pošiljanje gradnje ne ustavi, napaka je v dnevniku funkcije.
+(`lokalna_opravila.obvesceno`). Ista funkcija pošlje še sporočilo administratorju na `novogradnja@fotra.net` (drug naslov: skrivnost
+`ADMIN_EPOSTA`): stanje, parcela, projekt, uporabnik, vrsta, trajanje, žetoni, povezava in morebitna napaka; svojo oznako ima v
+`obvesceno_admin`. Neuspešno pošiljanje gradnje ne ustavi, napaka je v dnevniku funkcije.
 
 ## Popravek iste parcele
 
@@ -46,7 +58,7 @@ popravljeni del: `zgradi` ali `sadovnjak`, kopijo vhoda odprte verzije s popravk
 ## Več opravil hkrati
 
 En zagon zgradi vse, kar čaka: privzeto 3 opravila hkrati, ostala pridejo na vrsto, ko se mesto sprosti. Med gradnjo vsakih
-15 sekund ujame tudi na novo poslana (prvih 80 minut). Drugo število: `zgradi_web.py --hkrati 5` ali spremenljivka
+10 sekund ujame tudi na novo poslana (prvih 80 minut). Drugo število: `zgradi_web.py --hkrati 5` ali spremenljivka
 `ZGRADIMO_HKRATI` (1 do 6).
 
 - **Poraba.** Ista meja velja za vse procese `claude -p` skupaj. Vsako opravilo porabi enako kot prej (polna gradnja okoli

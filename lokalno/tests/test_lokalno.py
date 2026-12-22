@@ -158,6 +158,18 @@ def test_cakanje_ujame_klik_in_prezivi_izpad(monkeypatch):
     assert delavec.pocakaj_opravilo(S()) == {"id": "o"}
     odg = iter([[]])
     assert delavec.pocakaj_opravilo(S(), 0) is None
+    odg = iter([httpx.ConnectError("x")])
+    with pytest.raises(httpx.ConnectError):  # enkratno preverjanje izpada ne sme razglasiti za »ni opravila«
+        delavec.pocakaj_opravilo(S(), 0)
+
+
+def test_ustavi_velja_le_za_tekoci_zagon(monkeypatch, tmp_path):
+    monkeypatch.setattr(delavec.sj, "DATOTEKA", tmp_path / "z" / "seja.json")
+    prej = delavec.time.time()
+    assert not delavec.ustavljeno(prej)
+    delavec.zahtevaj_ustavitev()
+    assert delavec.ustavljeno(prej) and not delavec.ustavljeno(delavec.time.time() + 1)
+    assert delavec.pocakaj_opravilo(None, 60, lambda: True) is None
 
 
 def test_prazna_povezava_ne_zablokira_vnosa_kljuca():
@@ -382,8 +394,9 @@ def test_ne_ponovi_opravila_brez_zapisanega_konca(monkeypatch, tmp_path, lazni):
     s.caka, s.teko = [o], {}
     zakljuci = s.rpc
     s.rpc = lambda ime, **t: (_ for _ in ()).throw(delavec.sj.NapakaSupabase("x")) if ime == "zakljuci_lokalno" else zakljuci(ime, **t)
-    exe = lazni()[0].exe
-    assert [ok for ok, _ in delavec.obdelaj_vse(s, o, lambda: ClaudeCLI(exe), 1)] == [False]
+    exe, nov = lazni()[0].exe, []
+    assert [ok for ok, _ in delavec.obdelaj_vse(s, o, lambda: nov.append(ClaudeCLI(exe)) or nov[-1], 1)] == [False]
+    assert nov[0].nezakljuceno
 
 
 def test_popravek_poslan_med_popravkom_gradi_na_novem():
@@ -444,3 +457,31 @@ def test_seznam_za_aplikacijo():
     s, d = r["zgodovina"]
     assert s["id"] == "s" and not s["povezava"] and not s["lokalno"]
     assert d["povezava"].endswith("?pot=p%2Fx%2Fmodel.html&vrt=p%2Fy%2Fplan.json") and d["email"] and d["zetoni"] == 173627
+
+
+@pytest.mark.parametrize("ovira,koda,zadnja", [
+    (None, 0, "NADALJUJ: da"), ("omejitev", 0, "NADALJUJ: ne"), ("nezakljuceno", 0, "NADALJUJ: ne"),
+    ("ustavi", 4, "NADALJUJ: ne"), ("cas", 3, "NADALJUJ: da"), ("prekini", 4, "NADALJUJ: ne")])
+def test_cakaj_pove_ali_naj_se_zazene_znova(monkeypatch, tmp_path, lazni, capsys, ovira, koda, zadnja):
+    def pocakaj(seja, cas_s, ustavi):
+        if ovira == "prekini":
+            raise KeyboardInterrupt
+        if ovira == "ustavi":
+            delavec.zahtevaj_ustavitev()
+        return None if ovira in ("ustavi", "cas") else {"id": "o"}
+
+    def obdelaj_vse(seja, o, nov, hkrati, konec, ustavi):
+        c = nov()
+        if ovira:
+            setattr(c, ovira, True)
+        return [(True, c)]
+
+    exe = lazni()[0].exe
+    monkeypatch.setattr(delavec.sj, "DATOTEKA", tmp_path / "z" / "seja.json")
+    monkeypatch.setattr(delavec, "najdi_claude", lambda: exe)
+    monkeypatch.setattr(delavec, "pocakaj_opravilo", pocakaj)
+    monkeypatch.setattr(delavec, "obdelaj_vse", obdelaj_vse)
+    monkeypatch.setattr(delavec.opn, "_pomnilnik", None)
+    monkeypatch.setattr(delavec.sys, "argv", ["delavec.py", "cakaj"])
+    assert delavec.main() == koda
+    assert capsys.readouterr().out.strip().endswith(zadnja)
