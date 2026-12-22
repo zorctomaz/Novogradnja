@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "streznik"))
 
 import httpx  # noqa: E402
 
+import popravek as pp  # noqa: E402
 import seja as sj  # noqa: E402
 from app.napake import NapakaObdelave, opis_napake  # noqa: E402
 from app.nastavitve import Nastavitve  # noqa: E402
@@ -30,6 +31,9 @@ from shramba import DiskShramba  # noqa: E402
 
 IME = {"opn": "Pogoji OPN", "zgradi": "3D model", "sadovnjak": "Gozdni vrt"}
 STRAN = "https://novogradnja.fotra.net/moj.html"
+OPIS_NACINA = {"polna": "polna gradnja", "popravek": "popravek obstoječe gradnje",
+               "brez_sprememb": "brez sprememb od zadnje gradnje (za novo označite »Zgradi vse znova«)"}
+NASTAVITVE = Nastavitve("", "", "")
 UTRIP_S = 45
 PREVERI_S = 15  # kako pogosto pogleda, ali je kdo kliknil »Pošlji lokalno«
 # najdaljše čakanje; s 30 min gradnje ostane pod 2 h, kolikor sme teči ukaz v ozadju Claude Code
@@ -55,10 +59,11 @@ def lokalni_strosek(povzetek: dict) -> dict:
     return povzetek
 
 
-def oznaci_lokalno(vsebina: bytes) -> bytes:
+def oznaci_lokalno(vsebina: bytes, popravek: bool = False) -> bytes:
     """Napis na strani »… 0.52 USD · …« zamenja z oznako lokalne gradnje."""
     t = vsebina.decode("utf-8")
-    return re.sub(r"(Izdelava strani|Zasnova): [\d.,]+ USD", r"\1: lokalno (naročnina)", t).encode()
+    return re.sub(r"(Izdelava strani|Zasnova): [\d.,]+ USD",
+                  lambda m: ("Popravek" if popravek else m[1]) + ": lokalno (naročnina)", t).encode()
 
 
 class Gradnja:
@@ -67,7 +72,52 @@ class Gradnja:
         self.teka: dict[str, str] = {}
         self.napake: dict[str, str] = {}
         self.koncano: dict[str, dict] = {}
+        self.nacrti: dict[str, pp.Nacrt] = {}
+        self.preneseni: list[str] = []  # deli, ki jih opravilo ne omenja, a sodijo v prikaz celote
         self._stoj = threading.Event()
+
+    def nacrtaj(self) -> str:
+        """Določi, kaj se gradi v celoti, kaj popravi in kaj prenese; vrne način opravila za izpis."""
+        vhodi, prejsnje = self.o["vhod"], self.seja.koncane(self.o["projekt_id"])
+        self.nacrti = pp.nacrtuj(vhodi, prejsnje)
+        pp.izloci_nezadete(self.claude, self.nacrti, model=NASTAVITVE.zgradi_model)
+        if self.nacin == "popravek":
+            par = pp.parcela(next(iter(vhodi.values())))
+            zadnje = {o["vrsta"]: o["id"] for o in reversed(prejsnje) if pp.parcela(o["vhod"]) == par}
+            self.preneseni = [i for k, i in zadnje.items() if k not in vhodi]
+        return self.nacin
+
+    @property
+    def nacin(self) -> str:
+        n = {x.nacin for x in self.nacrti.values()}
+        return "popravek" if pp.POPRAVEK in n else "polna" if pp.POLNA in n else "brez_sprememb"
+
+    def _popravi(self, vrsta: str, n: pp.Nacrt):
+        prej = self.seja.rezultat(n.osnova["id"])
+        prej = {k: v for k, v in prej.items() if k != "popravek"}
+        if vrsta == "zgradi":
+            pot = next((d for d in n.osnova["datoteke"] or [] if d.endswith("/model.html")), None)
+            if not pot:
+                raise NapakaObdelave("prejšnja različica nima datoteke model.html; označite »Zgradi vse znova«")
+            rez = pp.popravi_zgradi(self.claude, self.seja.prenesi(pot).decode("utf-8"), prej, n.spremembe,
+                                    model=NASTAVITVE.zgradi_model, napor=NASTAVITVE.zgradi_napor)
+        else:
+            if not prej.get("izbor"):
+                raise NapakaObdelave("prejšnja različica nima shranjenega izbora rastlin; označite »Zgradi vse znova«")
+            rez = self._polna(vrsta, pp.ClaudeZaVrt(self.claude, prej["izbor"], n.spremembe))
+        rez.povzetek["stroski"]["popravek"] = True
+        rez.povzetek["popravek"] = {"osnova": n.osnova["id"], "spremembe": n.spremembe}
+        return rez
+
+    def _polna(self, vrsta: str, claude):
+        v = VRSTE[vrsta]
+        return v.obdelaj(v.vhod.model_validate(self.o["vhod"][vrsta]), nastavitve=NASTAVITVE, claude=claude)
+
+    def _prenesi(self, vrsta: str, zetoni: int, t0: float) -> None:
+        self.seja.rpc("prenesi_lokalno", p_id=self.o["id"], p_obdelava=self.nacrti[vrsta].osnova["id"])
+        self.koncano[vrsta] = {"zetoni": zetoni, "cas": round(time.monotonic() - t0)}
+        self.teka[vrsta] = "brez sprememb"
+        print(f"✓ {IME[vrsta]}: brez sprememb, {st(zetoni)} žetonov")
 
     def javi(self) -> None:
         deli = [f"{IME[k]}: {v}" for k, v in self.teka.items()]
@@ -84,21 +134,26 @@ class Gradnja:
         zacetek, t0 = datetime.now(timezone.utc).isoformat(), time.monotonic()
         self.teka[vrsta] = "v delu"
         self.javi()
-        print(f"… {IME[vrsta]}: začenjam")
+        nacrt = self.nacrti.get(vrsta) or pp.Nacrt(pp.POLNA)
+        popravek = nacrt.nacin == pp.POPRAVEK
         try:
-            v = VRSTE[vrsta]
-            rez = v.obdelaj(v.vhod.model_validate(self.o["vhod"][vrsta]), nastavitve=Nastavitve("", "", ""), claude=self.claude)
+            if nacrt.nacin == pp.PRENOS:
+                return self._prenesi(vrsta, 0, t0)
+            print(f"… {IME[vrsta]}: začenjam" + (" popravek" if popravek else ""))
+            rez = self._popravi(vrsta, nacrt) if popravek else self._polna(vrsta, self.claude)
             oid, poti = str(uuid.uuid4()), []
             for ime, (vsebina, mime) in rez.datoteke.items():
                 pot = f"{self.o['projekt_id']}/{oid}/{ime}"
-                self.seja.nalozi(pot, oznaci_lokalno(vsebina) if ime.endswith(".html") else vsebina, mime)
+                self.seja.nalozi(pot, oznaci_lokalno(vsebina, popravek) if ime.endswith(".html") else vsebina, mime)
                 poti.append(pot)
             povzetek = lokalni_strosek(rez.povzetek)
             self.seja.rpc("zapisi_lokalno", p_id=self.o["id"], p_obdelava=oid, p_vrsta=vrsta, p_rezultat=povzetek,
                           p_datoteke=poti, p_zacetek=zacetek)
             self.koncano[vrsta] = povzetek["stroski"] | {"cas": round(time.monotonic() - t0)}
             self.teka[vrsta] = "končano"
-            print(f"✓ {IME[vrsta]}: {self.koncano[vrsta]['cas']} s, {st(povzetek['stroski']['zetoni'])} žetonov")
+            print(f"✓ {IME[vrsta]}: {'popravek, ' if popravek else ''}{self.koncano[vrsta]['cas']} s, {st(povzetek['stroski']['zetoni'])} žetonov")
+        except pp.BrezSprememb as e:
+            self._prenesi(vrsta, e.zetoni, t0)
         except Exception as e:  # noqa: BLE001 — ena faza ne sme ustaviti ostalih
             logging.getLogger("delavec").debug("%s", vrsta, exc_info=True)
             self.napake[vrsta] = str(e) if isinstance(e, (NapakaObdelave, sj.NapakaSupabase, ValueError)) else opis_napake(e)
@@ -110,6 +165,8 @@ class Gradnja:
         threading.Thread(target=self._utrip, daemon=True).start()
         vrste = [k for k in IME if k in self.o["vhod"]]
         try:
+            for i in self.preneseni:
+                self.seja.rpc("prenesi_lokalno", p_id=self.o["id"], p_obdelava=i)
             # najprej OPN: pogoji ostanejo v predpomnilniku in jih 3D model ne bere še enkrat
             if "opn" in vrste:
                 self.del_opravila("opn")
@@ -118,7 +175,8 @@ class Gradnja:
         finally:
             self._stoj.set()
             c = self.claude
-            poraba = c.poraba | {"skupaj": c.zetoni, "klici": c.klici, "po_ceniku_usd": round(c.usd, 4)}
+            poraba = c.poraba | {"skupaj": c.zetoni, "klici": c.klici, "po_ceniku_usd": round(c.usd, 4),
+                                 "nacin": self.nacin}
             nedokoncane = [k for k in vrste if k not in self.koncano]
             napaka = "; ".join(f"{IME[k]}: {self.napake.get(k, 'prekinjeno')}" for k in nedokoncane) or None
             self.seja.rpc("zakljuci_lokalno", p_id=self.o["id"], p_poraba=poraba, p_napaka=napaka)
@@ -126,7 +184,7 @@ class Gradnja:
 
     def izpisi(self) -> None:
         c, p = self.claude, self.claude.poraba
-        print("\nPORABA ŽETONOV")
+        print("\nPORABA ŽETONOV" + (" (popravek)" if self.nacin == "popravek" else ""))
         for k, s in self.koncano.items():
             print(f"  {IME[k]:<12} {st(s['zetoni']):>10}   {s['cas']} s")
         print(f"  {'Skupaj':<12} {st(c.zetoni):>10}   (vhod {st(p['input_tokens'])}, predpomnilnik "
@@ -185,10 +243,19 @@ def main() -> int:
         return 3
     vhod = next(iter(o["vhod"].values()))
     kdaj = datetime.fromisoformat(o["ustvarjeno"]).astimezone()
-    print(f"Opravilo z dne {kdaj:%d. %m. %Y %H:%M}: parcela {vhod.get('st')}, k. o. {vhod.get('ko')}")
     disk = DiskShramba(sj.DATOTEKA.parent / "opn.json")
     opn._pomnilnik = lambda: disk
     g = Gradnja(seja, o, claude)
+    try:
+        nacin = g.nacrtaj()
+    except (NapakaObdelave, sj.NapakaSupabase, httpx.HTTPError) as e:
+        print(f"NAPAKA: {e}")
+        seja.rpc("zakljuci_lokalno", p_id=o["id"], p_poraba=None, p_napaka=str(e))
+        return 1
+    print(f"Opravilo z dne {kdaj:%d. %m. %Y %H:%M}: parcela {vhod.get('st')}, k. o. {vhod.get('ko')}, {OPIS_NACINA[nacin]}")
+    for k, n in g.nacrti.items():
+        if n.nacin == pp.POPRAVEK:
+            print(f"  {IME[k]}: " + "; ".join(n.spremembe)[:500])
     try:
         ok = g.zazeni()
     except (sj.NiKljuca, sj.NapakaSupabase, httpx.HTTPError) as e:

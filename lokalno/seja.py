@@ -87,6 +87,28 @@ class Seja:
             raise NapakaSupabase(f"{ime}: {n[:300]}")
         return r.json() if r.content else None
 
+    def koncane(self, projekt_id: str) -> list[dict]:
+        """Končane obdelave projekta, najnovejša prva; brez rezultatov, ker so veliki."""
+        return self._beri("obdelave?select=id,vrsta,vhod,datoteke&stanje=eq.koncano&vrsta=in.(opn,zgradi,sadovnjak)"
+                          f"&projekt_id=eq.{quote(projekt_id)}&order=konec.desc&limit=200")
+
+    def rezultat(self, obdelava_id: str) -> dict:
+        return self._beri(f"obdelave?select=rezultat&id=eq.{quote(obdelava_id)}")[0]["rezultat"] or {}
+
+    def _beri(self, pot: str):
+        r = self.http.get(f"{self.url}/rest/v1/{pot}", headers=self._glave())
+        if r.status_code == 401:
+            raise NiKljuca
+        if r.status_code >= 400:
+            raise NapakaSupabase(f"branje prejšnjih obdelav: {r.status_code} {r.text[:200]}")
+        return r.json()
+
+    def prenesi(self, pot: str) -> bytes:
+        r = self.http.get(f"{self.url}/storage/v1/object/rezultati/{quote(pot)}", headers=self._glave(), timeout=180)
+        if r.status_code >= 400:
+            raise NapakaSupabase(f"prenos {pot.rsplit('/', 1)[-1]}: {r.status_code} {r.text[:200]}")
+        return r.content
+
     def nalozi(self, pot: str, vsebina: bytes, mime: str) -> None:
         r = self.http.post(f"{self.url}/storage/v1/object/rezultati/{quote(pot)}", content=vsebina, timeout=180,
                            headers=self._glave() | {"Content-Type": mime})

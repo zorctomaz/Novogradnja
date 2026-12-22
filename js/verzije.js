@@ -53,7 +53,7 @@
   function strosek(o) {
     if (tece(o)) return "še teče";
     const s = o.stroski;
-    if (s && s.lokalno) return `lokalno · ${(s.zetoni || 0).toLocaleString("sl-SI")} žetonov`;
+    if (s && s.lokalno) return `lokalno · ${s.popravek ? "popravek · " : ""}${(s.zetoni || 0).toLocaleString("sl-SI")} žetonov`;
     if (!s || s.skupaj_usd == null) return "ni podatka";
     return usd(s.pogoji_iz_predpomnilnika ? 0 : s.skupaj_usd);
   }
@@ -64,6 +64,15 @@
     if (!pot) return "";
     const plan = o.vrsta === "zgradi" && datoteka(zadnja(seznam, o.projekt_id, "sadovnjak", o), "plan.json");
     return "ogled.html?pot=" + encodeURIComponent(pot) + (plan ? "&vrt=" + encodeURIComponent(plan) : "");
+  }
+
+  // povezava na rezultat lokalnega opravila; če je izdelan le en del (popravek), drugega vzame iz zadnje verzije
+  function povezavaOpravila(l, seznam) {
+    const r = (l && l.rezultati) || {}, vrsta = r.zgradi ? "zgradi" : r.sadovnjak ? "sadovnjak" : "";
+    const o = vrsta && seznam.find((x) => x.id === r[vrsta].id);
+    if (!o) return "";
+    const objekt = vrsta === "sadovnjak" && zadnja(seznam, o.projekt_id, "zgradi", o);
+    return povezava(objekt || o, seznam);
   }
 
   function html(seznam, najvec = Infinity) {
@@ -84,5 +93,5 @@
     }).join("");
   }
 
-  window.NGVerzije = { kljuc, zadnja, nalozi, html, tece, kdaj };
+  window.NGVerzije = { kljuc, zadnja, nalozi, povezavaOpravila, html, tece, kdaj };
 })();

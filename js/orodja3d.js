@@ -92,7 +92,7 @@
       });
       moznosti.obSporocilu(d);
     });
-    return { vrstica: vr, odpri, zapri, nalozi, osvezi: () => { nalozi(); poslji({ ng: "osvezi" }); } };
+    return { vrstica: vr, odpri, zapri, nalozi, osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
   }
   window.NGOrodja = { pripravi };
 })();

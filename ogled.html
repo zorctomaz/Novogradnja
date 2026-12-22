@@ -35,10 +35,12 @@
 <div id="prazno"></div>
 <div id="sporocilo" role="status">Nalagam 3D ogled …</div>
 <script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261222a"></script>
+<script src="js/zaledje.js?v=20261222b"></script>
+<script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261221a"></script>
 <script src="js/pregled.js?v=20261222a"></script>
-<script src="js/verzije.js?v=20261222a"></script>
+<script src="js/verzije.js?v=20261222b"></script>
+<script src="js/popravki.js?v=20261222b"></script>
 <script src="js/orodja3d.js?v=20261222a"></script>
 <script>
 // Konfigurator: 3D pogled projekta z orodji na vrhu (js/orodja3d.js).
@@ -64,7 +66,7 @@ function obvestilo(besedilo, gumb, dejanje) {
 function pocisti() {
   zaporedje++;
   const f = document.getElementById("model"); if (f) f.remove();
-  stanje.pot = stanje.vrt = ""; document.title = "Konfigurator · Zgradimo"; pregled.osvezi();
+  stanje.pot = stanje.vrt = ""; document.title = "Konfigurator · Zgradimo"; pregled.osvezi(); window.NGPopravki.skrij();
 }
 function prazno() {
   pocisti();
@@ -110,6 +112,8 @@ async function prikazi(pot, vrt) {
     const m = html.match(/<title>([^<]{1,80})<\/title>/i);
     document.title = (m ? m[1] : "3D model") + " · Zgradimo";
     pregled.osvezi();
+    window.NGPopravki.pripravi(pot, vrt, { vrstica: orodja.vrstica, obOdpiranju: () => { orodja.zapri(); pregled.zapri(); },
+      obPoslano: orodja.osvezi, odpriVerzijo: (href) => obSporocilu({ ng: "odpri", href }) }).catch(() => {});  // brez gumba ogled deluje naprej
   } catch (e) {
     if (jaz !== zaporedje) return;
     pocisti();
@@ -153,7 +157,7 @@ function naslov(pot, vrt) {
 
 const orodja = window.NGOrodja.pripravi({
   projekt: qs.get("projekt") || (POT.test(qs.get("pot") || "") ? qs.get("pot").split("/")[0] : ""),
-  opn: qs.get("opn") || "", obSporocilu, obOdpiranju: () => pregled.zapri(),
+  opn: qs.get("opn") || "", obSporocilu, obOdpiranju: () => { pregled.zapri(); window.NGPopravki.zapri(); },
 });
 // Gumba »Pregled projekta« in »Vodnik«: stroški po fazah, parcela, analiza OPN, 3D objekt, gozdni vrt in vodnik
 // za gradnjo (prikazana verzija in zadnji rezultati za isto parcelo).
@@ -192,7 +196,7 @@ const pregled = (() => {
     } catch (e) { if (nalozeno === kljuc) { nalozeno = ""; v.textContent = (e && e.message) || "Pregleda ni bilo mogoče naložiti."; } }
   }
   async function odpri(b) {
-    orodja.zapri(); oznaci(b); await nalozi();
+    orodja.zapri(); window.NGPopravki.zapri(); oznaci(b); await nalozi();
     const c = b === gv && pas.querySelector("#pgVodnik");
     if (c) c.scrollIntoView({ block: "start" }); else pas.scrollTo({ top: 0 });
   }

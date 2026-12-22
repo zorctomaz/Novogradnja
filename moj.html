@@ -212,8 +212,9 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       <div class="vrsta" style="margin-top:14px">
         <button class="btn g" type="button" id="bLokPoslji">Pošlji lokalno</button>
         <button class="btn g" type="button" id="bLokPrikazi" disabled>Prikaži lokalno</button>
+        <label class="small"><input type="checkbox" id="lokZnova"> Zgradi vse znova</label>
       </div>
-      <p class="mut small" style="margin-top:6px">»Pošlji lokalno« pripravi isti paket za vaš računalnik. Tam v Claude Code vpišite <b>/zgradi_web</b>; ko je končano, rezultat odpre »Prikaži lokalno«.</p>
+      <p class="mut small" style="margin-top:6px">»Pošlji lokalno« pripravi isti paket za vaš računalnik. Tam v Claude Code vpišite <b>/zgradi_web</b>; ko je končano, rezultat odpre »Prikaži lokalno«. Če je ta parcela že zgrajena, se popravi le tisto, kar ste od zadnje gradnje spremenili ali dodali med želje.</p>
       <p id="lokStanje" class="small" role="status" style="margin-top:6px" hidden></p>
       <div id="lokNapaka" class="obv err" role="alert" hidden></div>
       <ul class="pg-faze" id="paketFaze" hidden></ul>
@@ -315,11 +316,12 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
 
 <script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261222a"></script>
+<script src="js/zaledje.js?v=20261222b"></script>
+<script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261221a"></script>
 <script src="js/izvoz.js?v=20261221a"></script>
 <script src="js/pregled.js?v=20261222a"></script>
-<script src="js/verzije.js?v=20261222a"></script>
+<script src="js/verzije.js?v=20261222b"></script>
 <script>
 (async () => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -581,18 +583,8 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
   }
 
   function pripraviMikrofon() {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const b = $("#bMic"), st = $("#micStanje");
-    if (!SR) { b.disabled = true; st.textContent = "Ta brskalnik ne podpira prepoznave govora. Želje lahko napišete."; return; }
-    let r = null;
-    b.addEventListener("click", () => {
-      if (r) { r.stop(); return; }
-      r = new SR(); r.lang = "sl-SI"; r.interimResults = true; r.continuous = false;
-      b.setAttribute("aria-pressed", "true"); b.querySelector("span").textContent = "Poslušam …"; st.textContent = "Govorite. Ko končate, se želja doda.";
-      r.onresult = (e) => { const t = [...e.results].map((x) => x[0].transcript).join(" "); st.textContent = "»" + t + "«"; if (e.results[e.results.length - 1].isFinal) dodajZeljo(t, true); };
-      r.onerror = (e) => { st.textContent = e.error === "not-allowed" ? "Dovolite dostop do mikrofona v brskalniku." : "Govora ni bilo mogoče prepoznati. Poskusite znova."; };
-      r.onend = () => { r = null; b.setAttribute("aria-pressed", "false"); b.querySelector("span").textContent = "Govori"; };
-      r.start();
+    NGGlas.mikrofon($("#bMic"), $("#micStanje"), {
+      navodilo: "Govorite. Ko končate, se želja doda.", niPodpore: "Želje lahko napišete.", obBesedilu: (t) => dodajZeljo(t, true),
     });
   }
 
@@ -782,7 +774,7 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
       <div class="opn-opozorilo">${esc(r.opozorilo)} <b>${esc(r.priporocilo)}</b><span class="mut small">${cena}</span></div>`;
   }
   const vhodObjekt = (obj) => Object.fromEntries(Object.entries({ vrsta: obj.vrsta || "enodružinska hiša", dolzina: obj.dolzina, sirina: obj.sirina, etaze: obj.etaze, naklon: obj.naklon, streha: obj.streha, kritina: obj.kritina, sleme: obj.sleme }).filter(([, v]) => v !== undefined && v !== ""));
-  const zeljeVhod = () => zelje.map((z) => String(z.besedilo).slice(0, 400)).slice(-40);
+  const zeljeVhod = () => zelje.map((z) => String(z.besedilo).slice(0, 1000)).slice(-40);
   function vhod3d(n) {
     let projekt = Object.fromEntries(Object.entries(n).filter(([k]) => !["zelje", "parcela"].includes(k)));
     if (JSON.stringify(projekt).length > 8000) projekt = {};
@@ -880,7 +872,9 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
       ? "Računalnik se ne oglaša več. V Claude Code znova vpišite /zgradi_web ali pošljite novo opravilo."
       : "Gradi se na vašem računalniku. " + (o.napredek || "");
     const z = o.poraba && o.poraba.skupaj ? ` Poraba: ${o.poraba.skupaj.toLocaleString("sl-SI")} žetonov.` : "";
-    return o.stanje === "koncano" ? `✓ Lokalna gradnja je končana (${NGVerzije.kdaj(o.konec)}).${z}`
+    const nacin = o.poraba && o.poraba.nacin;
+    if (o.stanje === "koncano" && nacin === "brez_sprememb") return `✓ Od zadnje gradnje ni sprememb, zato je ostala prejšnja različica (${NGVerzije.kdaj(o.konec)}).${z}`;
+    return o.stanje === "koncano" ? `✓ ${nacin === "popravek" ? "Popravek" : "Lokalna gradnja"} je končan${nacin === "popravek" ? "" : "a"} (${NGVerzije.kdaj(o.konec)}).${z}`
       : `✗ Lokalna gradnja ni v celoti uspela (${NGVerzije.kdaj(o.konec)}): ${String(o.napaka || "neznana napaka").replace(/\.$/, "")}.${z}`;
   }
   async function osveziLokalno(p) {
@@ -908,7 +902,10 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     const b = $("#bLokPoslji"); b.disabled = true;
     try {
       const opn = { ko: String(par.ko || ""), st: String(par.st || ""), objekt: vhodObjekt(n.objekt || {}) };
-      await NG.posljiLokalno(p.id, NG.nacin === "demo" ? { opn } : { opn, zgradi: vhod3d(n), sadovnjak: vhodVrt(n) });
+      const vhod = NG.nacin === "demo" ? { opn } : { opn, zgradi: vhod3d(n), sadovnjak: vhodVrt(n) };
+      if ($("#lokZnova").checked) Object.values(vhod).forEach((v) => { v.znova = true; });
+      await NG.posljiLokalno(p.id, vhod);
+      $("#lokZnova").checked = false;
       await osveziLokalno(p);
     } catch (e) { if (izbran === p) obvesti(el, e.message); }
     finally { b.disabled = false; }
@@ -1047,7 +1044,7 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
       const drugo = Object.fromEntries(Object.entries(n).filter(([k]) => !["zelje", "parcela"].includes(k)));
       let projekt = drugo;
       if (JSON.stringify(projekt).length > 8000) projekt = {};
-      const vhod = { ko: String(par.ko), st: String(par.st), objekt, zelje: zelje.map((z) => String(z.besedilo).slice(0, 400)).slice(-40), projekt };
+      const vhod = { ko: String(par.ko), st: String(par.st), objekt, zelje: zelje.map((z) => String(z.besedilo).slice(0, 1000)).slice(-40), projekt };
       const r = await opravilo(izbran.id, "zgradi", vhod, st);
       st("");
       r._konec = new Date().toISOString();
@@ -1091,7 +1088,7 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     try {
       let projekt = Object.fromEntries(Object.entries(n).filter(([k]) => !["zelje", "parcela", "objekt"].includes(k)));
       if (JSON.stringify(projekt).length > 6000) projekt = {};
-      const vhod = { ko: String(par.ko), st: String(par.st), zelje: zelje.map((z) => String(z.besedilo).slice(0, 400)).slice(-40), projekt };
+      const vhod = { ko: String(par.ko), st: String(par.st), zelje: zelje.map((z) => String(z.besedilo).slice(0, 1000)).slice(-40), projekt };
       const r = await opravilo(izbran.id, "sadovnjak", vhod, st);
       st("");
       r._konec = new Date().toISOString();
@@ -1192,6 +1189,21 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
   $("#bIzvoz").addEventListener("click", izvoziProjekt);
   addEventListener("beforeunload", (e) => { if (izbran && !$("#delo").hidden && trenutno() !== osnova) e.preventDefault(); });
 
+  // popravek iz 3D pogleda se v bazi zapiše tudi med želje projekta; brez tega bi ga naslednje shranjevanje izbrisalo
+  async function prevzemiZelje() {
+    const id = izbran.id;
+    let nov; try { nov = (await NG.projekti()).find((p) => p.id === id); } catch { return; }
+    if (!nov || !izbran || izbran.id !== id) return;
+    const kljuc = (z) => z.cas + z.besedilo, prej = new Set(((izbran.nastavitve || {}).zelje || []).map(kljuc));
+    const vse = (nov.nastavitve || {}).zelje || [], dodane = vse.filter((z) => !prej.has(kljuc(z)));
+    if (!dodane.length) return;
+    const sprem = trenutno() !== osnova;
+    izbran.nastavitve = { ...izbran.nastavitve, zelje: vse };
+    izrisiZelje([...zelje, ...dodane].slice(-100));
+    if (!sprem) osnova = trenutno();
+    oznaciSpremembo();
+  }
+
   if (VD) {
     // povezave na 3D ogled odpre konfigurator na mestu, druge strani v novem zavihku
     document.addEventListener("click", (e) => {
@@ -1206,7 +1218,7 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
       if (e.source !== parent || e.origin !== location.origin || !e.data) return;
       if (e.data.ng === "plosca") pokaziPlosco(String(e.data.plosca));
       // nekaj je bilo poslano v obdelavo mimo teh kartic (npr. popravek iz 3D pogleda)
-      if (e.data.ng === "osvezi" && izbran) { osveziLokalno(izbran); osveziVerzije(); }
+      if (e.data.ng === "osvezi" && izbran) { osveziLokalno(izbran); osveziVerzije(); prevzemiZelje(); }
     });
     plosca = qs.get("plosca") || "projekt";
   }

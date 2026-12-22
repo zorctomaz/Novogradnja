@@ -192,3 +192,107 @@ def test_prazna_povezava_ne_zablokira_vnosa_kljuca():
     assert seja.vnos_kljuca(S(), cas_s=8, odpri=brskalnik)
     niti[0].join()
     assert "lokalna_gradnja" in odg[0] and "Ključ deluje" in odg[1]
+
+
+# ---------------------------------------------------------------- popravek iste parcele
+import popravek as pp  # noqa: E402
+
+TEREN = {"ko": "1432", "st": "1", "raba": [{"raba": "SK; };"}], "grid": {"h": [1, 2]}}
+STRAN = ('<html><script type="module">import "three@0.160.0";\nconst TEREN=/*TEREN*/null;\nconst naklon=30;\n'
+         'const kritina="siva";\n</script><body></body></html>')
+MENJAVA = "<<<<<<< ISCI\nconst naklon=30;\n=======\nconst naklon=35;\n>>>>>>> ZAMENJAJ"
+
+
+def _stara():
+    s = {"skupaj_usd": 1, "vhod": 1, "izhod": 1, "model": "m", "cas_s": 1}
+    return delavec.oznaci_lokalno(pp.zgradi.vstavi(STRAN, TEREN, s).encode()).decode()
+
+
+def _obd(i, vrsta, **vhod):
+    return {"id": i, "vrsta": vrsta, "vhod": {"ko": "1432 Korita", "st": "1"} | vhod, "datoteke": [f"p/{i}/model.html"]}
+
+
+def test_nacrt_po_delih():
+    prej = [_obd("m2", "zgradi", zelje=["a"], objekt={"naklon": 30}), _obd("m1", "zgradi"),
+            _obd("v1", "sadovnjak", zelje=["a"]), _obd("o1", "opn")]
+    v = {"ko": "1432", "st": "1"}
+    n = pp.nacrtuj({"opn": v, "zgradi": v | {"zelje": ["a", "b"], "objekt": {"naklon": 35}}, "sadovnjak": v | {"zelje": ["a"]}}, prej)
+    assert (n["opn"].nacin, n["sadovnjak"].nacin) == ("prenos", "prenos")
+    assert n["zgradi"].nacin == "popravek" and n["zgradi"].osnova["id"] == "m2"
+    assert n["zgradi"].spremembe == ["nova želja: b", "objekt.naklon: 30.0 → 35.0"]
+    for novo in ({"st": "2"}, {"znova": True}, {"objekt": {"vrsta": "zidanica"}}):
+        assert pp.nacrtuj({"zgradi": v | novo}, prej)["zgradi"].nacin == "polna"
+
+
+def test_izrecni_popravek_le_iste_parcele():
+    v = {"ko": "1432", "st": "1", "popravek": {"osnova": "m1", "popravki": ["rdeča streha"]}}
+    n = pp.nacrtuj({"zgradi": v}, [_obd("m2", "zgradi"), _obd("m1", "zgradi")])["zgradi"]
+    assert (n.nacin, n.osnova["id"], n.spremembe) == ("popravek", "m1", ["rdeča streha"])
+    with pytest.raises(delavec.NapakaObdelave):
+        pp.nacrtuj({"zgradi": v | {"st": "2"}}, [_obd("m1", "zgradi")])
+
+
+def test_popravek_strani_ohrani_teren_in_ostalo(lazni):
+    c, klici = lazni({"result": MENJAVA.replace("naklon=30", "naklon=31")}, {"result": MENJAVA})
+    r = pp.popravi_zgradi(c, _stara(), {"opn": True}, ["naklon 35"], model="claude-opus-5-5", napor="low")
+    html = r.datoteke["model.html"][0].decode()
+    assert "naklon=35" in html and 'kritina="siva"' in html and html.count('id="ng-cena"') == 1
+    assert pp.izlusci_teren(html)[1] == TEREN and r.povzetek["opn"] is True
+    k = klici()
+    assert len(k) == 2 and '"grid"' not in k[0]["vhod"] and "0-krat" in k[1]["vhod"]
+    assert r.povzetek["stroski"]["vhod"] == 220
+
+
+def test_popravek_strani_dvakrat_neuspesen_ali_brez(lazni):
+    c, _ = lazni({"result": "x"}, {"result": "x"})
+    with pytest.raises(delavec.NapakaObdelave, match="Zgradi vse znova"):
+        pp.popravi_zgradi(c, _stara(), {}, ["x"], model="claude-opus-5-5", napor="low")
+    c, _ = lazni({"result": "BREZ SPREMEMB"})
+    with pytest.raises(pp.BrezSprememb):
+        pp.popravi_zgradi(c, _stara(), {}, ["x"], model="claude-opus-5-5", napor="low")
+
+
+def test_popravek_vrta_spremeni_le_vrnjena_polja(lazni):
+    izbor = pp.sadovnjak.PRIVZETO.model_dump()
+    kw = KW | {"output_format": pp.sadovnjak.Izbor}
+    c, _ = lazni({"result": '{"ziva_meja": ["Gaber"]}'}, {"result": json.dumps({"ziva_meja": izbor["ziva_meja"]})})
+    vrt = pp.ClaudeZaVrt(c, izbor, ["živa meja iz gabra"])
+    assert vrt.beta.messages.parse(**kw).parsed_output.model_dump() == izbor | {"ziva_meja": ["Gaber"]}
+    with pytest.raises(pp.BrezSprememb):
+        vrt.beta.messages.parse(**kw)
+
+
+def test_opravilo_popravek_v_celoti(lazni, capsys):
+    """Želja o strehi: model se popravi, vrt izloči kratko vprašanje, OPN se prenese."""
+    class S(LaznaSeja):
+        def koncane(self, _):
+            return [_obd("m", "zgradi"), _obd("v", "sadovnjak"), _obd("o", "opn")]
+
+        def rezultat(self, _):
+            return {"opn": True, "stroski": {"skupaj_usd": 0}}
+
+        def prenesi(self, pot):
+            assert pot == "p/m/model.html"
+            return _stara().encode()
+    c, _ = lazni({"result": '{"zgradi": true, "sadovnjak": false}'}, {"result": MENJAVA})
+    v = {"ko": "1432", "st": "1"}
+    s = S()
+    g = delavec.Gradnja(s, {"id": "o", "projekt_id": "p", "vhod": {"opn": v, "zgradi": v | {"zelje": ["b"]}, "sadovnjak": v | {"zelje": ["b"]}}}, c)
+    assert g.nacrtaj() == "popravek" and g.zazeni() is True
+    assert {t["p_obdelava"] for i, t in s.klici if i == "prenesi_lokalno"} == {"o", "v"}
+    z = [t for i, t in s.klici if i == "zapisi_lokalno"]
+    assert len(z) == 1 and z[0]["p_rezultat"]["stroski"]["popravek"] and z[0]["p_rezultat"]["popravek"]["osnova"] == "m"
+    assert b"Popravek: lokalno" in next(x for k, x in s.datoteke.items() if k.endswith("model.html"))
+    assert s.klici[-1][1]["p_poraba"]["nacin"] == "popravek" and s.klici[-1][1]["p_napaka"] is None
+    izpis = capsys.readouterr().out
+    assert "✓ Gozdni vrt: brez sprememb, 0 žetonov" in izpis and "✓ 3D model: popravek, " in izpis
+
+
+def test_opravilo_z_enim_delom_prenese_ostale(lazni):
+    class S(LaznaSeja):
+        def koncane(self, _):
+            return [_obd("v2", "sadovnjak"), _obd("v1", "sadovnjak"), _obd("m", "zgradi"), _obd("x", "opn", st="9")]
+    c, _ = lazni()
+    vhod = {"zgradi": {"ko": "1432", "st": "1", "popravek": {"osnova": "m", "popravki": ["b"]}}}
+    g = delavec.Gradnja(S(), {"id": "o", "projekt_id": "p", "vhod": vhod}, c)
+    assert g.nacrtaj() == "popravek" and g.preneseni == ["v2"] and c.klici == 0
