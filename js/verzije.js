@@ -66,6 +66,15 @@
     return "ogled.html?pot=" + encodeURIComponent(pot) + (plan ? "&vrt=" + encodeURIComponent(plan) : "");
   }
 
+  // povezava na rezultat lokalnega opravila; če je izdelan le en del (popravek), drugega vzame iz zadnje verzije
+  function povezavaOpravila(l, seznam) {
+    const r = (l && l.rezultati) || {}, vrsta = r.zgradi ? "zgradi" : r.sadovnjak ? "sadovnjak" : "";
+    const o = vrsta && seznam.find((x) => x.id === r[vrsta].id);
+    if (!o) return "";
+    const objekt = vrsta === "sadovnjak" && zadnja(seznam, o.projekt_id, "zgradi", o);
+    return povezava(objekt || o, seznam);
+  }
+
   function html(seznam, najvec = Infinity) {
     // številka verzije: zaporedna za isto parcelo in vrsto obdelave (seznam je od najnovejše); neuspeli poskusi se ne štejejo
     const st = {}, verzija = {};
@@ -84,5 +93,5 @@
     }).join("");
   }
 
-  window.NGVerzije = { kljuc, zadnja, nalozi, html, tece, kdaj };
+  window.NGVerzije = { kljuc, zadnja, nalozi, povezavaOpravila, html, tece, kdaj };
 })();

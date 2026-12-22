@@ -158,6 +158,46 @@
         if (error) throw new Napaka(prevod(error));
         return data;
       },
+      // Popravek odprte verzije (gumb »Popravki« v ogled.html) kot opravilo za lokalno gradnjo. Vhod vsebuje le
+      // popravljeni del (vrsta zgradi ali sadovnjak): kopijo vhoda verzije, popravek na koncu želja in
+      // popravek = { osnova: <id verzije v obdelave>, popravki: [besedilo, …] }.
+      async posljiPopravek(projektId, vrsta, verzija, besedilo, glas) {
+        const db = await c();
+        const [osn, lok] = await Promise.all([
+          db.from("obdelave").select("vhod").eq("id", verzija).eq("projekt_id", projektId).eq("vrsta", vrsta).single(),
+          db.from("lokalna_opravila").select("stanje,vhod").eq("projekt_id", projektId)
+            .in("stanje", ["cakajoce", "v_teku"]).order("ustvarjeno", { ascending: false }).limit(1),
+        ]);
+        if (osn.error || lok.error) throw new Napaka(prevod(osn.error || lok.error));
+        const vhod = osn.data.vhod;
+        const enaka = (v) => !!v && String(v.ko) === String(vhod.ko) && String(v.st) === String(vhod.st);
+        // Novo opravilo nadomesti čakajoče, zato prevzame njegove dele za isto parcelo in še neizdelane popravke.
+        const odprto = lok.data[0], prej = (odprto && odprto.vhod) || {}, isti = enaka(prej[vrsta]) ? prej[vrsta] : null;
+        const caka = !!odprto && odprto.stanje === "cakajoce";
+        const deli = caka ? Object.fromEntries(Object.entries(prej).filter(([, v]) => enaka(v))) : {};
+        if (caka && isti && !isti.popravek) {
+          deli[vrsta] = { ...isti, zelje: [...(isti.zelje || []), besedilo].slice(-40) };  // čaka polna gradnja: popravek gre zraven
+        } else {
+          const popravki = [...((isti && isti.popravek && isti.popravek.popravki) || []), besedilo];
+          deli[vrsta] = { ...vhod, zelje: [...(vhod.zelje || []), ...popravki].slice(-40), popravek: { osnova: verzija, popravki } };
+        }
+        const o = await this.posljiLokalno(projektId, deli);
+        // Popravek ostane tudi med željami projekta, da ga upošteva naslednja polna gradnja iste parcele.
+        // Opravilo je že oddano, zato neuspeh tega zapisa ne sme sprožiti ponovnega pošiljanja.
+        const { data: p } = await db.from("projekti").select("nastavitve").eq("id", projektId).single();
+        const n = p && p.nastavitve;
+        if (n && enaka(n.parcela)) {
+          const zelje = [...(n.zelje || []), { besedilo, glas: !!glas, cas: new Date().toISOString() }].slice(-100);
+          await db.from("projekti").update({ nastavitve: { ...n, zelje } }).eq("id", projektId);
+        }
+        return o;
+      },
+      async lokalnoOpravilo(id) {
+        const { data, error } = await (await c()).from("lokalna_opravila")
+          .select("id,projekt_id,stanje,napredek,rezultati,napaka").eq("id", id).maybeSingle();
+        if (error) throw new Napaka(prevod(error));
+        return data;
+      },
       // zadnje lokalno opravilo projekta in zadnje, ki ima kaj pokazati
       async lokalnaOpravila(projektId) {
         const q = (await c()).from("lokalna_opravila")
@@ -342,6 +382,8 @@
       },
       async smemGenerirati() { return true; },
       async posljiLokalno() { throw new Napaka("V predstavitvenem načinu lokalna gradnja ni na voljo."); },
+      async posljiPopravek() { throw new Napaka("V predstavitvenem načinu lokalna gradnja ni na voljo."); },
+      async lokalnoOpravilo() { return null; },
       async lokalnaOpravila() { return { zadnje: null, rezultat: null }; },
       async zadnjaObdelava() { return null; },
       async datotekaRezultata() { throw new Napaka("V predstavitvenem načinu ni shranjenih rezultatov."); },

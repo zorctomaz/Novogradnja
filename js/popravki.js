@@ -1,0 +1,97 @@
+// Gumb »Popravki« v 3D ogledu (ogled.html): popravek napišete ali poveste, stran pa ga takoj zapiše kot
+// opravilo za lokalno gradnjo (NG.posljiPopravek). Opravilo vsebuje le popravljeni del odprte verzije.
+(() => {
+  const CSS = `
+  #ppGumb{position:fixed;right:0;top:calc(50% + 180px);z-index:2147483647;writing-mode:vertical-rl;background:#c8553d;color:#fff;border:0;border-radius:10px 0 0 10px;padding:12px 8px;font:600 13px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+  @media(max-height:570px){#ppGumb{right:42px;top:calc(50% + 96px);border-radius:10px}}
+  #ppOkno{position:fixed;right:12px;bottom:12px;z-index:2147483647;width:min(400px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;background:#fbf8f3;color:#1d2124;border-radius:14px;padding:14px 16px 16px;box-shadow:0 8px 34px rgba(0,0,0,.45);font:14px/1.45 system-ui,sans-serif}
+  #ppOkno[hidden]{display:none}
+  #ppOkno h2{font:700 18px system-ui,sans-serif;margin:0}
+  #ppOkno p{margin:8px 0}
+  #ppOkno .v{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  #ppOkno fieldset{border:0;margin:8px 0 0;padding:0;display:flex;gap:16px}
+  #ppOkno textarea{display:block;width:100%;box-sizing:border-box;min-height:96px;margin:10px 0;padding:10px;border:1px solid #a9a297;border-radius:10px;background:#fff;color:inherit;font:16px/1.4 system-ui,sans-serif;resize:vertical}
+  #ppOkno button{min-height:40px;border-radius:10px;padding:8px 14px;font:600 14px system-ui,sans-serif;cursor:pointer;border:1px solid #1d2124;background:transparent;color:#1d2124}
+  #ppOkno button:disabled{opacity:.5;cursor:default}
+  #ppOkno #ppPoslji{background:#c8553d;border-color:#c8553d;color:#fff}
+  #ppOkno #ppZapri{background:#1d2124;color:#fff;min-height:0;padding:6px 12px}
+  #ppMic[aria-pressed=true]{background:#1d2124!important;color:#fff!important}
+  #ppOkno .n{color:#a3271a;font-weight:600}
+  #ppOkno a{color:#a33f2a;font-weight:600}
+  #ppOkno [role=status]:empty,#ppOkno .n:empty{display:none}`;
+
+  // pot in vrt sta poti datotek odprtega ogleda: <projekt>/<obdelava>/<datoteka>
+  async function pripravi(pot, vrt) {
+    const NG = window.NG;
+    if (!(await NG.smemGenerirati())) return;  // gradnjo sme sprožiti le račun s seznama
+    const [projekt, verzija, stran] = pot.split("/");
+    const objekt = stran === "model.html";
+    const deli = objekt ? { zgradi: verzija } : { sadovnjak: verzija };
+    if (objekt && vrt) deli.sadovnjak = vrt.split("/")[1];
+
+    const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
+    const g = document.createElement("button");
+    g.id = "ppGumb"; g.type = "button"; g.textContent = "Popravki";
+    g.title = "Napišite ali povejte, kaj naj popravimo";
+    g.setAttribute("aria-expanded", "false"); g.setAttribute("aria-controls", "ppOkno");
+    const o = document.createElement("section");
+    o.id = "ppOkno"; o.hidden = true; o.setAttribute("aria-labelledby", "ppNaslov");
+    o.innerHTML = `<div class="v"><h2 id="ppNaslov">Popravki</h2><button type="button" id="ppZapri">Zapri</button></div>
+      ${Object.keys(deli).length > 1 ? `<fieldset aria-label="Kaj popravljamo"><label><input type="radio" name="ppDel" value="zgradi" checked> Objekt</label><label><input type="radio" name="ppDel" value="sadovnjak"> Gozdni vrt</label></fieldset>` : ""}
+      <textarea id="ppBesedilo" maxlength="1000" aria-label="Popravek" placeholder="Napišite ali povejte, kaj naj popravimo, npr. »teraso podaljšaj za 2 m proti jugu«"></textarea>
+      <div class="v"><button type="button" id="ppMic" aria-pressed="false">🎤 <span>Govori</span></button><button type="button" id="ppPoslji">Pošlji v obdelavo</button></div>
+      <p id="ppMicStanje" role="status"></p><p id="ppNapaka" class="n" role="alert"></p><p id="ppStanje" role="status"></p>`;
+    document.body.append(g, o);
+    const $ = (id) => o.querySelector("#" + id), besedilo = $("ppBesedilo");
+    let govorjeno = false, tik = null;
+
+    const mic = window.NGGlas.mikrofon($("ppMic"), $("ppMicStanje"), {
+      navodilo: "Govorite. Besedilo lahko pred pošiljanjem popravite.",
+      niPodpore: "Popravek lahko napišete.",
+      obBesedilu: (t) => { besedilo.value = (besedilo.value.trim() + " " + t.trim()).trim().slice(0, 1000); govorjeno = true; $("ppMicStanje").textContent = ""; },
+      obStanju: (da) => { $("ppPoslji").disabled = da; },  // da se zadnje povedane besede ne izgubijo
+    });
+    const odpri = (da) => {
+      o.hidden = !da; g.hidden = da; g.setAttribute("aria-expanded", String(da));
+      if (da) besedilo.focus(); else { if (mic) mic.ustavi(); g.focus(); }
+    };
+    g.addEventListener("click", () => odpri(true));
+    $("ppZapri").addEventListener("click", () => odpri(false));
+    o.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); odpri(false); } });
+
+    // stanje poslanega opravila; ko je končano, ponudi povezavo na novo verzijo
+    async function spremljaj(id) {
+      clearTimeout(tik);
+      let cas = 30000;
+      try {
+        const l = await NG.lokalnoOpravilo(id), s = $("ppStanje");
+        if (!l || l.stanje === "preklicano") { s.textContent = "To opravilo je nadomestilo novejše."; return; }
+        if (l.stanje === "cakajoce") s.textContent = "✓ Popravek je poslan v obdelavo. Na računalniku v Claude Code vpišite /zgradi_web.";
+        else if (l.stanje === "v_teku") { s.textContent = "Popravek se izdeluje. " + (l.napredek || ""); cas = 10000; }
+        else if (l.stanje === "napaka") { s.textContent = ""; $("ppNapaka").textContent = "Obdelava ni uspela: " + (l.napaka || "neznana napaka"); return; }
+        else {
+          s.textContent = "✓ Popravek je izdelan. ";
+          const href = window.NGVerzije.povezavaOpravila(l, await NG.seznamObdelav());
+          if (href) { const a = document.createElement("a"); a.href = href; a.textContent = "Odpri novo verzijo"; s.append(a); }
+          return;
+        }
+      } catch { /* kratek izpad povezave: poskusimo znova */ }
+      tik = setTimeout(spremljaj, cas, id);
+    }
+
+    $("ppPoslji").addEventListener("click", async () => {
+      const t = besedilo.value.trim(), b = $("ppPoslji");
+      $("ppNapaka").textContent = "";
+      if (!t) { $("ppNapaka").textContent = "Najprej napišite ali povejte popravek."; besedilo.focus(); return; }
+      const izbran = o.querySelector("[name=ppDel]:checked"), del = izbran ? izbran.value : Object.keys(deli)[0];
+      b.disabled = true; $("ppStanje").textContent = "Pošiljam …"; clearTimeout(tik);
+      try {
+        const l = await NG.posljiPopravek(projekt, del, deli[del], t, govorjeno);
+        besedilo.value = ""; govorjeno = false;
+        await spremljaj(l.id);
+      } catch (e) { $("ppStanje").textContent = ""; $("ppNapaka").textContent = (e && e.message) || "Popravka ni bilo mogoče poslati."; }
+      finally { b.disabled = false; }
+    });
+  }
+  window.NGPopravki = { pripravi };
+})();
