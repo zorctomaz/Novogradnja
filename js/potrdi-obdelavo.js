@@ -3,16 +3,16 @@
 // E-mail pošlje strežniška funkcija obvesti-konec.
 (() => {
   const CSS = `
-  #poOkno{width:min(440px,calc(100vw - 32px));box-sizing:border-box;border:0;border-radius:16px;padding:22px 24px;background:#fbf8f3;color:#1d2124;box-shadow:0 12px 44px rgba(0,0,0,.45);font:16px/1.5 system-ui,sans-serif;text-align:left}
-  #poOkno::backdrop{background:rgba(20,23,26,.6)}
+  #poOkno{width:min(440px,calc(100vw - 32px));box-sizing:border-box;border:0;border-radius:16px;padding:22px 24px;background:#fffaf1;color:#4a2f22;box-shadow:0 12px 44px rgba(0,0,0,.45);font:16px/1.5 system-ui,sans-serif;text-align:left}
+  #poOkno::backdrop{background:rgba(46,29,21,.6)}
   #poOkno h2{font:700 20px/1.3 system-ui,sans-serif;margin:0 0 10px}
   #poOkno p{margin:0 0 10px}
   #poOkno b{overflow-wrap:anywhere}
-  #poOkno .m{font-size:14px;color:#555b61}
+  #poOkno .m{font-size:14px;color:#6b4f3f}
   #poOkno .v{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:18px}
-  #poOkno button{min-height:46px;padding:0 20px;border-radius:999px;border:1px solid #1d2124;background:none;color:#1d2124;font:600 16px system-ui,sans-serif;cursor:pointer}
-  #poOkno button[value=da]{background:#c4512b;border-color:#c4512b;color:#fff}
-  #poOkno button:focus-visible{outline:3px solid #1d2124;outline-offset:2px}`;
+  #poOkno button{min-height:46px;padding:0 20px;border-radius:999px;border:1px solid #4a2f22;background:none;color:#4a2f22;font:600 16px system-ui,sans-serif;cursor:pointer}
+  #poOkno button[value=da]{background:#b35234;border-color:#b35234;color:#fff}
+  #poOkno button:focus-visible{outline:3px solid #4a2f22;outline-offset:2px}`;
   let d = null;
   function ustvari() {
     document.head.append(Object.assign(document.createElement("style"), { textContent: CSS }));

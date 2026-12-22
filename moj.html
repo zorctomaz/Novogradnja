@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Moj projekt · Zgradimo</title>
 <meta name="description" content="Prijava in nastavitve vašega projekta: parcela, objekt, sadovnjak, iskalnik in želje z glasom.">
-<meta name="theme-color" content="#1d2124">
+<meta name="theme-color" content="#fbf6ec">
 <meta name="robots" content="noindex">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Cstyle%3E.w%7Bstroke:%231d2124%7D@media(prefers-color-scheme:dark)%7B.w%7Bstroke:%23fff%7D%7D%3C/style%3E%3Cg%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M6%2058V27L32%206%2058%2027V58M18%2058V33.5L32%2022%2046%2033.5V58%27%20class=%27w%27%20stroke-width=%276%27/%3E%3Cpath%20d=%27M27%2061V41.5L32%2037.5%2037%2041.5V61Z%27%20fill=%27%23c4512b%27%20stroke=%27%23c4512b%27%20stroke-width=%272%27/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Cstyle%3E.w%7Bstroke:%234a2f22%7D@media(prefers-color-scheme:dark)%7B.w%7Bstroke:%23fff%7D%7D%3C/style%3E%3Cg%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M6%2058V27L32%206%2058%2027V58M18%2058V33.5L32%2022%2046%2033.5V58%27%20class=%27w%27%20stroke-width=%276%27/%3E%3Cpath%20d=%27M27%2061V41.5L32%2037.5%2037%2041.5V61Z%27%20fill=%27%23b35234%27%20stroke=%27%23b35234%27%20stroke-width=%272%27/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/aplikacija.css?v=20261221">
+<link rel="stylesheet" href="css/aplikacija.css?v=20261222">
 <style>
   .opn-ocena{display:inline-block;font:600 14px Inter,sans-serif;border-radius:999px;padding:4px 12px;margin:14px 0 8px}
   .opn-ocena.ok{background:light-dark(#e3f3ea,#183526);color:var(--ok)}
@@ -40,15 +40,15 @@
   .isk-g{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;padding:18px}
   .isk-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px 0}
   .isk-hd h2{margin:0;font-size:20px}
-  .isk-map{position:relative;background:light-dark(#f7f5f1,#101214);border-radius:14px;overflow:hidden;aspect-ratio:4856/3797}
+  .isk-map{position:relative;background:light-dark(#f8f0e2,#1a120d);border-radius:14px;overflow:hidden;aspect-ratio:4856/3797}
   .isk-map svg{display:block;width:100%;height:100%;touch-action:pan-y}
-  .isk-map .bl{fill:light-dark(#f4d9cd,#3a2621)}.isk-map .oth{fill:light-dark(#e3e1dc,#23272b)}.isk-map .pc{fill:light-dark(#b9bcbf,#4b5157)}.isk-map .bu{fill:light-dark(#5b6168,#8b9298)}
+  .isk-map .bl{fill:light-dark(#f3d5bd,#3a2621)}.isk-map .oth{fill:light-dark(#eadfcc,#2f231a)}.isk-map .pc{fill:light-dark(#cdbba3,#5e4a3b)}.isk-map .bu{fill:light-dark(#8a7260,#a48d7a)}
   .isk-map .cd{fill:var(--brick);stroke:#fff;stroke-width:.6;vector-effect:non-scaling-stroke;cursor:pointer}
   .isk-map .dot{fill:var(--brick);stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:pointer;fill-opacity:.85}
   .isk-map .off{display:none}.isk-map .sel{fill:#4a7fd4;stroke:var(--char);stroke-width:2}
-  .isk-map text{font:600 54px Inter,sans-serif;fill:light-dark(#555b61,#a9aeb3);paint-order:stroke;stroke:light-dark(#f7f5f1,#101214);stroke-width:10px;pointer-events:none}
+  .isk-map text{font:600 54px Inter,sans-serif;fill:light-dark(#6b4f3f,#c7b09b);paint-order:stroke;stroke:light-dark(#f8f0e2,#1a120d);stroke-width:10px;pointer-events:none}
   .isk-zb{position:absolute;right:10px;top:10px;display:grid;gap:6px}
-  .isk-zb button{width:40px;height:40px;border-radius:10px;border:0;background:rgba(29,33,36,.88);color:#fff;font:700 18px Inter,sans-serif;cursor:pointer}
+  .isk-zb button{width:40px;height:40px;border-radius:10px;border:0;background:rgba(74,47,34,.88);color:#fff;font:700 18px Inter,sans-serif;cursor:pointer}
   .isk-f{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-bottom:10px}
   .isk-f label{display:grid;gap:2px;font-size:13.5px;color:var(--mut)}
   .isk-f input{font:500 15px Inter,sans-serif;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
@@ -85,7 +85,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <body>
 
 <nav aria-label="Glavni meni"><div class="in">
-  <a class="logo" href="index.html"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6 58V27L32 6 58 27V58M18 58V33.5L32 22 46 33.5V58" stroke="currentColor" stroke-width="6"/><path d="M27 61V41.5L32 37.5 37 41.5V61Z" fill="#c4512b" stroke="#c4512b" stroke-width="2"/></g></svg><span>Zgradimo</span></a>
+  <a class="logo" href="index.html"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6 58V27L32 6 58 27V58M18 58V33.5L32 22 46 33.5V58" stroke="currentColor" stroke-width="6"/><path d="M27 61V41.5L32 37.5 37 41.5V61Z" fill="#b35234" stroke="#b35234" stroke-width="2"/></g></svg><span>Zgradimo</span></a>
   <a class="lk skrij-ozko" href="podrobnosti.html">Kaj dobim</a>
   <a class="lk prijava" href="moj.html" data-prijava aria-current="page">Prijava</a>
   <a class="btn p naroci" href="narocilo.html?izdelek=paket">Naročite<span class="cena">· 29,99 €</span></a>
@@ -290,7 +290,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/zaledje.js?v=20261222d"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261221a"></script>
-<script src="js/izvoz.js?v=20261222a"></script>
+<script src="js/izvoz.js?v=20261222b"></script>
 <script src="js/pregled.js?v=20261222a"></script>
 <script src="js/verzije.js?v=20261222b"></script>
 <script src="js/potrdi-obdelavo.js?v=20261222a"></script>

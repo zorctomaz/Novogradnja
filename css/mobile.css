@@ -29,10 +29,10 @@ nav:has(.lk) .logo{flex:1 1 auto}
 .hero .hcta{display:none}
 
 /* voden 3D ogled: pokončen 3D zgoraj, napis pod njim (ne prekrije zidanice) */
-.tour{--h3d:clamp(300px,50svh,600px);aspect-ratio:auto;padding-top:var(--h3d);border-radius:18px;background:#1d2124}
+.tour{--h3d:clamp(300px,50svh,600px);aspect-ratio:auto;padding-top:var(--h3d);border-radius:18px;background:#4a2f22}
 .tour iframe{bottom:auto;height:var(--h3d)}
 .tour .ld{bottom:auto;height:var(--h3d);background:#d3e2ea}
-.cap{position:relative;left:auto;bottom:auto;width:auto;border-radius:0;background:#1d2124;padding:12px 14px 14px;backdrop-filter:none;-webkit-backdrop-filter:none}
+.cap{position:relative;left:auto;bottom:auto;width:auto;border-radius:0;background:#4a2f22;padding:12px 14px 14px;backdrop-filter:none;-webkit-backdrop-filter:none}
 .cap .n{font-size:12.5px}
 .cap h3{font-size:19px;margin-top:2px}
 .cap p{font-size:14.5px;line-height:1.45;margin-top:4px;min-height:2.9em}
@@ -110,8 +110,8 @@ details.mf .mf-h{display:none}
 details.mf>.card,details.mf .vd-c{background:none;padding:0;border-radius:0}
 details.mf p{padding-bottom:0}
 details.mf .note{padding-bottom:0}
-.dash details.mf,details.mf.dk-f{background:#272c30;color:#fff}
-.dash details.mf>summary small{color:#aeb3b8}
+.dash details.mf,details.mf.dk-f{background:#5a3b2c;color:#fff}
+.dash details.mf>summary small{color:#dcc6ae}
 .pk details.mf{background:rgba(255,255,255,.12);color:#fff}
 .pk details.mf>summary::after{color:#fff}
 .pk details.mf>summary small{color:#ffe0d4}
@@ -125,11 +125,11 @@ details.mf .note{padding-bottom:0}
 @media (max-width:600px){
   .dt thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .dt,.dt tbody{display:block}
-  .dt tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid #3a3f44}
+  .dt tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid #6b4a39}
   .dt td{border:0;padding:0!important}
   .dt td:nth-child(1){font-weight:600;color:#fff}
   .dt td:nth-child(2){white-space:nowrap!important}
-  .dt td:nth-child(3){grid-column:1/-1;color:#c9cdd1;font-size:13.5px}
+  .dt td:nth-child(3){grid-column:1/-1;color:#e6d5c0;font-size:13.5px}
 }
 
 /* =========================================================
@@ -141,8 +141,8 @@ details.mf .note{padding-bottom:0}
 @media (max-width:380px){nav:has(.lk) .logo{font-size:15px;line-height:1.05}}
 
 /* povezava nazaj na prvi nivo: majhna, brez podčrtave, dovolj velika za prst */
-.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-10px 0 4px;color:#ffb79c;font-weight:600;font-size:15px;text-decoration:none}
-.back:active{color:#fff}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-10px 0 4px;color:var(--brickd);font-weight:600;font-size:15px;text-decoration:none}
+.back:active{color:var(--ink)}
 
 /* podrobnosti: naslov enako velik kot na prvem nivoju */
 .hero:has(.kf) h1{font-size:clamp(28px,7.6vw,46px)}
@@ -175,3 +175,4 @@ details.pk-more{margin-top:10px}
 details.pk-more .pk-list{margin-top:2px}
 .pk .in{gap:20px}
 details.pk-more,.pk details.mf{margin-top:0}
+.dash details.mf>summary::after,details.mf.dk-f>summary::after{color:#f0c27a}

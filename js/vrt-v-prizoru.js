@@ -48,7 +48,7 @@ function seznamCen(vse) {
 // plošča s cenikom (samo textContent: imena vrst so lahko od Clauda)
 function ploscaCen(cen) {
   const el = (t, css, txt) => { const e = document.createElement(t); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
-  const pl = el('div', 'background:rgba(20,22,24,.92);color:#fff;border-radius:10px;padding:10px 12px;max-height:min(62vh,520px);overflow:auto;width:min(320px,70vw);box-sizing:border-box;overscroll-behavior:contain');
+  const pl = el('div', 'background:rgba(58,36,25,.92);color:#fff;border-radius:10px;padding:10px 12px;max-height:min(62vh,520px);overflow:auto;width:min(320px,70vw);box-sizing:border-box;overscroll-behavior:contain');
   pl.hidden = true;
   const vrsta = (l, d, css) => { const r = el('div', 'display:flex;justify-content:space-between;gap:10px;' + (css || '')); r.append(el('span', '', l), el('span', 'white-space:nowrap;font-variant-numeric:tabular-nums', d)); return r; };
   pl.append(vrsta(`${cen.n} rastlin`, evri(Math.round(cen.z)), 'font-weight:700;font-size:15px;margin-bottom:2px'));
@@ -291,16 +291,16 @@ function dodaj(renderer, scene, camera) {
   // podatki (kartica rastline, seznam cen) levo od desnih gumbov (Pregled projekta, Vodnik); gumba v desni skupini nad njimi
   c.style.cssText = 'position:fixed;right:48px;top:calc(50% - 60px);max-height:calc(50% + 40px);overflow:auto;z-index:2147483646;font:13px/1.35 system-ui,sans-serif;display:flex;flex-direction:column;gap:6px;align-items:flex-end;max-width:min(320px,70vw)';
   const st = plan.stats && plan.stats.count ? plan.stats.count : {};
-  c.innerHTML = '<button type="button" aria-pressed="true" style="order:1;min-height:36px;padding:0 14px 0 12px;border-radius:999px 0 0 999px;border:0;box-shadow:0 3px 12px rgba(0,0,0,.3);background:#c4512b;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer">Gozdni vrt</button>'
-    + '<button type="button" aria-pressed="false" aria-expanded="false" style="order:2;min-height:36px;padding:0 14px 0 12px;border-radius:999px 0 0 999px;border:0;box-shadow:0 3px 12px rgba(0,0,0,.3);background:#555;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer">Rastline in cene</button>'
-    + '<div role="status" style="background:rgba(20,22,24,.85);color:#fff;border-radius:10px;padding:6px 10px"></div>';
+  c.innerHTML = '<button type="button" aria-pressed="true" style="order:1;min-height:36px;padding:0 14px 0 12px;border-radius:999px 0 0 999px;border:0;box-shadow:0 3px 12px rgba(0,0,0,.3);background:#b35234;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer">Gozdni vrt</button>'
+    + '<button type="button" aria-pressed="false" aria-expanded="false" style="order:2;min-height:36px;padding:0 14px 0 12px;border-radius:999px 0 0 999px;border:0;box-shadow:0 3px 12px rgba(0,0,0,.3);background:#6b4f3f;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer">Rastline in cene</button>'
+    + '<div role="status" style="background:rgba(58,36,25,.85);color:#fff;border-radius:10px;padding:6px 10px"></div>';
   const [gumb, gCen, kart] = c.children;
   const cen = seznamCen(vse);
   const pl = ploscaCen(cen);
   c.insertBefore(pl, kart);
-  gCen.addEventListener('click', () => { pl.hidden = !pl.hidden; gCen.setAttribute('aria-pressed', !pl.hidden); gCen.setAttribute('aria-expanded', !pl.hidden); gCen.style.background = pl.hidden ? '#555' : '#c4512b'; });
+  gCen.addEventListener('click', () => { pl.hidden = !pl.hidden; gCen.setAttribute('aria-pressed', !pl.hidden); gCen.setAttribute('aria-expanded', !pl.hidden); gCen.style.background = pl.hidden ? '#6b4f3f' : '#b35234'; });
   kart.textContent = `${st.canopy || 0} visokih, ${st.low || 0} nizkih dreves, ${st.shrub || 0} grmovnic, ${st.hedge || 0} v živi meji, ${st.herb || 0} gredic začimb · okvirno ${evri(Math.round(cen.z))}. Kliknite rastlino.`;
-  gumb.addEventListener('click', () => { prikazi(!vrt.visible); gumb.setAttribute('aria-pressed', vrt.visible); gumb.style.background = vrt.visible ? '#c4512b' : '#555'; risi(); });
+  gumb.addEventListener('click', () => { prikazi(!vrt.visible); gumb.setAttribute('aria-pressed', vrt.visible); gumb.style.background = vrt.visible ? '#b35234' : '#6b4f3f'; risi(); });
   if (!document.documentElement.classList.contains('tour')) {
     let g = document.getElementById('ngDesno');
     if (!g) {

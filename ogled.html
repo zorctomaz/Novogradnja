@@ -4,33 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Konfigurator · Zgradimo</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Cstyle%3E.w%7Bstroke:%231d2124%7D@media(prefers-color-scheme:dark)%7B.w%7Bstroke:%23fff%7D%7D%3C/style%3E%3Cg%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M6%2058V27L32%206%2058%2027V58M18%2058V33.5L32%2022%2046%2033.5V58%27%20class=%27w%27%20stroke-width=%276%27/%3E%3Cpath%20d=%27M27%2061V41.5L32%2037.5%2037%2041.5V61Z%27%20fill=%27%23c4512b%27%20stroke=%27%23c4512b%27%20stroke-width=%272%27/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Cstyle%3E.w%7Bstroke:%234a2f22%7D@media(prefers-color-scheme:dark)%7B.w%7Bstroke:%23fff%7D%7D%3C/style%3E%3Cg%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M6%2058V27L32%206%2058%2027V58M18%2058V33.5L32%2022%2046%2033.5V58%27%20class=%27w%27%20stroke-width=%276%27/%3E%3Cpath%20d=%27M27%2061V41.5L32%2037.5%2037%2041.5V61Z%27%20fill=%27%23b35234%27%20stroke=%27%23b35234%27%20stroke-width=%272%27/%3E%3C/g%3E%3C/svg%3E">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#1d2124">
+<meta name="theme-color" content="#f1e4cf">
 <style>
-  html,body{height:100%;margin:0;background:#1d2124;color:#f3efe8;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-  #model{display:block;position:fixed;top:52px;left:0;border:0;width:100%;height:calc(100% - 52px);background:#1d2124}
+  html,body{height:100%;margin:0;background:#f1e4cf;color:#4a2f22;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+  #model{display:block;position:fixed;top:52px;left:0;border:0;width:100%;height:calc(100% - 52px);background:#f1e4cf}
   /* prazen prostor: mreža tal, dokler projekt še nima modela */
-  #prazno{position:fixed;inset:52px 0 0;overflow:hidden;perspective:700px;background:linear-gradient(#2b3238,#1d2124 55%)}
-  #prazno::before{content:"";position:absolute;left:-60%;right:-60%;top:45%;height:130%;transform-origin:50% 0;transform:rotateX(62deg);background:repeating-linear-gradient(0deg,#4a535b 0 1px,transparent 1px 48px),repeating-linear-gradient(90deg,#4a535b 0 1px,transparent 1px 48px);-webkit-mask:linear-gradient(transparent,#000 30%);mask:linear-gradient(transparent,#000 30%)}
+  #prazno{position:fixed;inset:52px 0 0;overflow:hidden;perspective:700px;background:linear-gradient(#f7dfc0,#f1e4cf 60%)}
+  #prazno::before{content:"";position:absolute;left:-60%;right:-60%;top:45%;height:130%;transform-origin:50% 0;transform:rotateX(62deg);background:repeating-linear-gradient(0deg,#cfb48c 0 1px,transparent 1px 48px),repeating-linear-gradient(90deg,#cfb48c 0 1px,transparent 1px 48px);-webkit-mask:linear-gradient(transparent,#000 30%);mask:linear-gradient(transparent,#000 30%)}
   #sporocilo{position:fixed;inset:52px 0 0;flex-direction:column;gap:14px;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
-  #sporocilo a{color:#f0b49f}
+  #sporocilo a{color:#96412a}
   #sporocilo p{margin:0;max-width:30em}
   #sporocilo button:disabled{opacity:.6}
-  #sporocilo button{border:0;border-radius:999px;background:#c4512b;color:#fff;min-height:48px;padding:0 24px;font:600 16px system-ui,sans-serif;cursor:pointer}
+  #sporocilo button{border:0;border-radius:999px;background:#b35234;color:#fff;min-height:48px;padding:0 24px;font:600 16px system-ui,sans-serif;cursor:pointer}
   @media(min-width:901px){body:has(#orPas.on,#pgPas.on) #sporocilo{right:480px}}
   [hidden]{display:none!important}
   /* pregled celotnega paketa: pas, ki ga odpreta gumba »Pregled projekta« in »Vodnik« v vrstici */
   #pgVodnik{scroll-margin-top:48px}
-  #pgPas{position:fixed;top:52px;right:0;bottom:0;width:min(460px,100vw);z-index:2147483647;background:#fbf8f3;color:#1d2124;overflow:auto;padding:16px 18px 28px;box-sizing:border-box;box-shadow:-8px 0 30px rgba(0,0,0,.35);font-size:14px;transform:translateX(105%);transition:transform .2s ease;visibility:hidden}
+  #pgPas{position:fixed;top:52px;right:0;bottom:0;width:min(460px,100vw);z-index:2147483647;background:#fffaf1;color:#4a2f22;overflow:auto;padding:16px 18px 28px;box-sizing:border-box;box-shadow:-8px 0 30px rgba(74,47,34,.25);font-size:14px;transform:translateX(105%);transition:transform .2s ease;visibility:hidden}
   #pgPas.on{transform:none;visibility:visible}
   #pgPas h2{font:700 18px system-ui,sans-serif;margin:0}
   #pgPas h3{font:700 15px system-ui,sans-serif;margin:20px 0 6px}
   #pgPas h4{font:600 14px system-ui,sans-serif;margin:12px 0 4px}
   #pgPas p{margin:6px 0}#pgPas ul,#pgPas ol{margin:4px 0;padding-left:20px;font-size:13.5px}
-  #pgPas a{color:#a33f2a}
-  #pgGlava{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-16px;background:#fbf8f3;padding:4px 0 8px;margin-top:-4px}
-  #pgZapri{border:0;background:#1d2124;color:#fff;border-radius:8px;padding:6px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}
+  #pgPas a{color:#96412a}
+  #pgGlava{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-16px;background:#fffaf1;padding:4px 0 8px;margin-top:-4px}
+  #pgZapri{border:0;background:#4a2f22;color:#fff;border-radius:8px;padding:6px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}
 </style>
 </head>
 <body>
@@ -42,8 +42,8 @@
 <script src="js/vodnik.js?v=20261221a"></script>
 <script src="js/pregled.js?v=20261222a"></script>
 <script src="js/verzije.js?v=20261222b"></script>
-<script src="js/popravki.js?v=20261222d"></script>
-<script src="js/orodja3d.js?v=20261222b"></script>
+<script src="js/popravki.js?v=20261222e"></script>
+<script src="js/orodja3d.js?v=20261222c"></script>
 <script src="js/potrdi-obdelavo.js?v=20261222a"></script>
 <script>
 // Konfigurator: 3D pogled projekta z orodji na vrhu (js/orodja3d.js).
@@ -91,7 +91,7 @@ async function prikazi(pot, vrt) {
     // gumb »Izkop« v desno skupino gumbov
     if (/model\.html$/.test(pot)) {
       try {
-        const k = await fetch("js/izkop-desno.js?v=20261221b").then((r) => { if (!r.ok) throw new Error(); return r.text(); });
+        const k = await fetch("js/izkop-desno.js?v=20261222a").then((r) => { if (!r.ok) throw new Error(); return r.text(); });
         html = vstavi(html, `<script>${k.replace(/<\/script/gi, "<\\/script")}<\/script>`);
       } catch { /* gumb ostane, kjer je */ }
     }
@@ -100,12 +100,13 @@ async function prikazi(pot, vrt) {
       try {
         const [plan, koda] = await Promise.all([
           window.NG.datotekaRezultata(vrt).then(JSON.parse),
-          fetch("js/vrt-v-prizoru.js?v=20261221a").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
+          fetch("js/vrt-v-prizoru.js?v=20261222a").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
         ]);
         const podatki = JSON.stringify({ plants: plan.plants, guild: plan.guild, swales: plan.swales, stats: plan.stats }).replace(/</g, "\\u003c");
         html = vstavi(html, `<script>window.__NG_VRT=${podatki};<\/script><script type="module">${koda.replace(/<\/script/gi, "<\\/script")}<\/script>`);
       } catch { /* brez vrta prikažemo samo objekt */ }
     }
+    html = vstavi(html, TOPLE_BARVE);
     if (jaz !== zaporedje) return;  // medtem je bila izbrana druga verzija
     const f = document.createElement("iframe");
     f.id = "model";
@@ -127,6 +128,8 @@ async function prikazi(pot, vrt) {
     obvestilo((e && e.message) || "Modela ni bilo mogoče naložiti.", "Nazaj na Moj projekt", "moj.html");
   }
 }
+// modeli, narejeni pred zamenjavo barv, imajo še stare; spremenljivke obeh predlog (objekt in sadovnjak)
+const TOPLE_BARVE = "<style>:root:root{color-scheme:light;--bg:#fbf6ec;--ink:#4a2f22;--band:#fbf6ec;--bandink:#4a2f22;--lime:#6b4f3f;--coral:#d9a441;--panel:rgba(255,250,241,.94);--line:#e2d0b3;--btn:#fffaf1;--btnon:#b35234;--muted:#6b4f3f;--mut:#6b4f3f;--soft:#f1e4cf;--brick:#b35234;--char:#4a2f22}input[type=range]{accent-color:#b35234}</style>";
 function vstavi(html, koda) {
   const i = html.toLowerCase().lastIndexOf("</body>");
   return i >= 0 ? html.slice(0, i) + koda + html.slice(i) : html + koda;

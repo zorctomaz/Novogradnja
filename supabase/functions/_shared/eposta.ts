@@ -61,18 +61,18 @@ export function sporociloKonec(o: { za: string; projekt: string; parcela: string
   const gumb = o.verzija ? "Odpri verzijo" : "Odpri projekt";
   const prijava = "Za ogled morate biti prijavljeni v svoj račun.";
   const besedilo = [`${naslov}.`, "", `Projekt: ${kaj}`, opis, "", `${gumb}: ${povezava}`, prijava, "", "Zgradimo · novogradnja.fotra.net"].join("\n");
-  const html = `<!doctype html><html lang="sl"><body style="margin:0;background:#f3f1ed;font:16px/1.55 Arial,sans-serif;color:#17191c">
+  const html = `<!doctype html><html lang="sl"><body style="margin:0;background:#f1e4cf;font:16px/1.55 Arial,sans-serif;color:#4a2f22">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" style="max-width:560px;background:#fff;border-radius:14px" cellpadding="0" cellspacing="0">
-<tr><td style="background:#1d2124;color:#fff;padding:18px 26px;border-radius:14px 14px 0 0;font-weight:bold;font-size:18px">Zgradimo</td></tr>
+<tr><td style="background:#4a2f22;color:#fff;padding:18px 26px;border-radius:14px 14px 0 0;font-weight:bold;font-size:18px">Zgradimo</td></tr>
 <tr><td style="padding:26px">
 <p style="margin:0 0 12px;font-size:20px;font-weight:bold">${naslov}</p>
 <p style="margin:0 0 12px">Projekt: <b>${esc(kaj)}</b></p>
 <p style="margin:0 0 22px">${esc(opis)}</p>
-<p style="margin:0 0 22px"><a href="${esc(povezava)}" style="display:inline-block;background:#c4512b;color:#fff;text-decoration:none;padding:13px 24px;border-radius:999px;font-weight:bold">${gumb}</a></p>
-<p style="margin:0;color:#555b61;font-size:14px">${prijava}</p>
+<p style="margin:0 0 22px"><a href="${esc(povezava)}" style="display:inline-block;background:#b35234;color:#fff;text-decoration:none;padding:13px 24px;border-radius:999px;font-weight:bold">${gumb}</a></p>
+<p style="margin:0;color:#6b4f3f;font-size:14px">${prijava}</p>
 </td></tr></table>
-<p style="color:#555b61;font-size:13px">novogradnja.fotra.net</p>
+<p style="color:#6b4f3f;font-size:13px">novogradnja.fotra.net</p>
 </td></tr></table></body></html>`;
   return { za, zadeva: `${naslov}: ${kaj}`.replace(/[\r\n]+/g, " "), html, besedilo };
 }
@@ -95,20 +95,20 @@ export function sporociloKoda(o: { za: string; koda: string; izdelek: string; zn
     "",
     "Zgradimo · novogradnja.fotra.net",
   ].join("\n");
-  const html = `<!doctype html><html lang="sl"><body style="margin:0;background:#f3f1ed;font:16px/1.55 Arial,sans-serif;color:#17191c">
+  const html = `<!doctype html><html lang="sl"><body style="margin:0;background:#f1e4cf;font:16px/1.55 Arial,sans-serif;color:#4a2f22">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" style="max-width:560px;background:#fff;border-radius:14px" cellpadding="0" cellspacing="0">
-<tr><td style="background:#1d2124;color:#fff;padding:18px 26px;border-radius:14px 14px 0 0;font-weight:bold;font-size:18px">Zgradimo</td></tr>
+<tr><td style="background:#4a2f22;color:#fff;padding:18px 26px;border-radius:14px 14px 0 0;font-weight:bold;font-size:18px">Zgradimo</td></tr>
 <tr><td style="padding:26px">
 <p style="margin:0 0 12px">Hvala za naročilo.</p>
-<p style="margin:0 0 18px">Naročili ste: <b>${esc(izdelek)}</b> (${esc(znesek)}).<br><span style="color:#555b61;font-size:13px">DDV ni obračunan na podlagi 1. odstavka 94. člena ZDDV-1.</span></p>
-<p style="margin:0 0 6px;color:#555b61">Vaša aktivacijska koda</p>
-<p style="margin:0 0 22px;font:bold 28px/1.2 'Courier New',monospace;letter-spacing:2px;color:#c4512b">${esc(koda)}</p>
-<p style="margin:0 0 22px"><a href="${esc(povezava)}" style="display:inline-block;background:#c4512b;color:#fff;text-decoration:none;padding:13px 24px;border-radius:999px;font-weight:bold">Odprite svoj projekt</a></p>
+<p style="margin:0 0 18px">Naročili ste: <b>${esc(izdelek)}</b> (${esc(znesek)}).<br><span style="color:#6b4f3f;font-size:13px">DDV ni obračunan na podlagi 1. odstavka 94. člena ZDDV-1.</span></p>
+<p style="margin:0 0 6px;color:#6b4f3f">Vaša aktivacijska koda</p>
+<p style="margin:0 0 22px;font:bold 28px/1.2 'Courier New',monospace;letter-spacing:2px;color:#b35234">${esc(koda)}</p>
+<p style="margin:0 0 22px"><a href="${esc(povezava)}" style="display:inline-block;background:#b35234;color:#fff;text-decoration:none;padding:13px 24px;border-radius:999px;font-weight:bold">Odprite svoj projekt</a></p>
 <p style="margin:0 0 8px">Prijavite se z Googlom, Facebookom ali kodo po e-mailu in vnesite aktivacijsko kodo. Projekt ostane povezan z vašim računom.</p>
-<p style="margin:0;color:#555b61;font-size:14px">Koda velja eno leto in jo lahko uporabite enkrat.</p>
+<p style="margin:0;color:#6b4f3f;font-size:14px">Koda velja eno leto in jo lahko uporabite enkrat.</p>
 </td></tr></table>
-<p style="color:#555b61;font-size:13px">novogradnja.fotra.net</p>
+<p style="color:#6b4f3f;font-size:13px">novogradnja.fotra.net</p>
 </td></tr></table></body></html>`;
   return { za, zadeva: `Vaša koda za projekt: ${koda}`, html, besedilo };
 }
