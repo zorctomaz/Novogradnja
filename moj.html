@@ -209,7 +209,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
         <button class="btn g" type="button" id="bLokPrikazi" disabled>Prikaži zadnjo gradnjo</button>
         <label class="small"><input type="checkbox" id="lokZnova"> Zgradi vse znova</label>
       </div>
-      <p class="mut small" style="margin-top:8px">»Obdelaj« shrani spremembe in pošlje projekt v gradnjo na vaš računalnik. Tam v Claude Code vpišite <b>/zgradi_web</b>; ko je končano, se model pokaže sam. Če je parcela že zgrajena, se popravi le tisto, kar ste spremenili.</p>
+      <p class="mut small" style="margin-top:8px">»Obdelaj« shrani spremembe in pošlje projekt v gradnjo na vaš računalnik. Tam v Claude Code vpišite <b>/zgradi_web</b>; ko je končano, se model pokaže sam, na e-mail pa pride obvestilo. Če je parcela že zgrajena, se popravi le tisto, kar ste spremenili.</p>
       <p id="lokStanje" class="small" role="status" style="margin-top:6px" hidden></p>
       <div id="lokNapaka" class="obv err" role="alert" hidden></div>
       <p id="paketNapake" class="small" style="margin-top:6px;color:#b42318" hidden></p>
@@ -293,6 +293,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/izvoz.js?v=20261222a"></script>
 <script src="js/pregled.js?v=20261222a"></script>
 <script src="js/verzije.js?v=20261222b"></script>
+<script src="js/potrdi-obdelavo.js?v=20261222a"></script>
 <script>
 (async () => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -815,8 +816,9 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     if (tece) lokTik = setTimeout(osveziLokalno, 10000, p);
   }
   const javiObdelavo = (besedilo, tece = false) => javi("obdelava", { projekt: izbran && izbran.id, besedilo, tece });
-  // »Obdelaj«: shrani morebitne spremembe in pošlje projekt v lokalno gradnjo
-  async function posljiLokalno() {
+  // »Obdelaj«: po potrditvi shrani morebitne spremembe in pošlje projekt v lokalno gradnjo.
+  // potrjeno: opozorilo je že pokazal konfigurator (gumb v praznem prostoru, ko je ta plošča skrita)
+  async function posljiLokalno(potrjeno) {
     const el = $("#lokNapaka"), b = $("#bLokPoslji");
     if (!izbran || b.disabled) return;
     const napaka = (t, vrsta) => { obvesti(el, t, vrsta); javiObdelavo(t); };
@@ -826,9 +828,11 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     try {
       const par0 = preberiObrazec().parcela || {};
       if (!par0.ko || !par0.st) { napaka("Najprej vpišite katastrsko občino in številko parcele."); return; }
+      const naziv = $("#pNaziv").value.trim(), projekt = izbran;
+      if (trenutno() !== osnova && !naziv) { napaka("Najprej vpišite ime projekta (plošča Projekt)."); return; }
+      if (potrjeno !== true && !await NGPotrdi()) return;
+      if (izbran !== projekt) return;
       if (trenutno() !== osnova) {
-        const naziv = $("#pNaziv").value.trim();
-        if (!naziv) { napaka("Najprej vpišite ime projekta (plošča Projekt)."); return; }
         if (!await shrani({ naziv, nastavitve: preberiObrazec() }, "Shranjeno.")) { napaka("Sprememb ni bilo mogoče shraniti: " + $("#shranjeno").textContent); return; }
       }
       const p = izbran, n = preberiObrazec(), ima = (f) => p.funkcije.includes(f), vhod = {};
@@ -1053,7 +1057,7 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     addEventListener("message", (e) => {
       if (e.source !== parent || e.origin !== location.origin || !e.data) return;
       if (e.data.ng === "plosca") pokaziPlosco(String(e.data.plosca));
-      if (e.data.ng === "obdelaj") posljiLokalno();
+      if (e.data.ng === "obdelaj") posljiLokalno(true);
       // nekaj je bilo poslano v obdelavo mimo teh kartic (npr. popravek iz 3D pogleda)
       if (e.data.ng === "osvezi" && izbran) { osveziLokalno(izbran); osveziVerzije(); prevzemiZelje(); }
     });

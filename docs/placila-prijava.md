@@ -22,6 +22,7 @@ Brez nastavljenega Supabasea (`js/nastavitve.js` prazen) stran deluje v **predst
 | `supabase/functions/naroci` | ustvari naročilo, cena vedno iz baze; s Stripom vrne Checkout URL |
 | `supabase/functions/placaj-simulacija` | samo v simulaciji: označi plačano in pošlje kodo |
 | `supabase/functions/stripe-webhook` | preveri Stripe podpis in znesek, pošlje kodo (idempotentno) |
+| `supabase/functions/obvesti-konec` | e-mail lastniku, ko je lokalna gradnja končana (kliče jo sprožilec v bazi) |
 | `supabase/functions/poslji-kodo` | nova koda, če e-mail ni prišel (največ ena na 10 min) |
 | `supabase/templates/prijava.html` | e-mail s kodo za prijavo |
 | `.github/workflows/supabase.yml` | ob spremembi `supabase/` objavi bazo in funkcije |
