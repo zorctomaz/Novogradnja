@@ -90,7 +90,7 @@ def koncano(o: dict) -> dict:
         "id": o["id"], "opis": opis(o["vhod"]), "projekt": (o["projekti"] or {}).get("naziv") or "",
         "deli": [IME[k] for k in IME if k in o["vhod"]], "stanje": o["stanje"], "napaka": _kratko(o["napaka"], 300),
         "zacetek": o["zacetek"] or o["ustvarjeno"], "konec": o["konec"], "zetoni": p.get("skupaj"),
-        "usd": p.get("po_ceniku_usd"), "lokalno": True, "email": bool(o["obvesceno"]),
+        "usd": p.get("po_ceniku_usd"), "omejitev": p.get("omejitev"), "lokalno": True, "email": bool(o["obvesceno"]),
         "povezava": povezava({k: v.get("datoteke") for k, v in (o["rezultati"] or {}).items()})}
 
 

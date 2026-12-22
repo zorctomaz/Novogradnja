@@ -80,6 +80,17 @@ export function sporociloKonec(o: { za: string; projekt: string; parcela: string
 const DELI: Record<string, string> = { opn: "Pogoji OPN", zgradi: "3D model", sadovnjak: "Gozdni vrt" };
 const NACINI: Record<string, string> = { polna: "polna gradnja", popravek: "popravek", brez_sprememb: "brez sprememb" };
 
+/** Poraba naročnine v odstotkih, kot jo izmeri lokalno/omejitev.py; brez meritve ni vrstic. */
+function vrsticeOmejitve(omejitev: unknown): [string, string][] {
+  type Meritev = { pred: number; po: number; poraba: number | null };
+  const o = (omejitev ?? {}) as { okno?: Meritev; teden?: Meritev; hkrati?: boolean };
+  return ([["Okno 5 ur", o.okno], ["Teden", o.teden]] as [string, Meritev | undefined][]).flatMap(([ime, m]) => {
+    if (!m) return [];
+    const poraba = m.poraba === null ? "okno se je vmes ponastavilo" : m.poraba ? `poraba ${m.poraba} %` : "poraba pod 1 %";
+    return [[ime, `Pred: ${m.pred} % / Po: ${m.po} % (${poraba}${o.hkrati ? ", skupaj s hkratnimi opravili" : ""})`] as [string, string]];
+  });
+}
+
 /** Osnovni podatki o končani gradnji za administratorja (obvesti-konec). napaka = null pomeni uspeh. */
 export function sporociloAdmin(o: {
   za: string; email: string | null; naziv: string | null; parcela: string | null; ko: string | null; vrste: string[];
@@ -101,6 +112,7 @@ export function sporociloAdmin(o: {
     ["Končano", cas(o.konec)],
     ["Trajanje", s === null ? "neznano" : `${Math.floor(s / 60)} min ${s % 60} s`],
     ["Žetoni", o.poraba ? `${st(p.skupaj)} (vhod ${st(p.input_tokens)}, predpomnilnik ${st(predpomnilnik)}, izhod ${st(p.output_tokens)})` : "neznano"],
+    ...vrsticeOmejitve(p.omejitev),
     ...(o.napaka === null ? [] : [["Napaka", o.napaka.slice(0, 1000)] as [string, string]]),
   ];
   const opomba = "Verzija se odpre samo v računu lastnika projekta.";
