@@ -53,7 +53,7 @@
   function strosek(o) {
     if (tece(o)) return "še teče";
     const s = o.stroski;
-    if (s && s.lokalno) return `lokalno · ${(s.zetoni || 0).toLocaleString("sl-SI")} žetonov`;
+    if (s && s.lokalno) return `lokalno · ${s.popravek ? "popravek · " : ""}${(s.zetoni || 0).toLocaleString("sl-SI")} žetonov`;
     if (!s || s.skupaj_usd == null) return "ni podatka";
     return usd(s.pogoji_iz_predpomnilnika ? 0 : s.skupaj_usd);
   }

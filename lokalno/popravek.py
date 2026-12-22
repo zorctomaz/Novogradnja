@@ -1,0 +1,236 @@
+"""Popravek obstoječe gradnje iste parcele: Claude spremeni le zahtevano, ostalo ostane.
+
+Nacrt za vsak del opravila pove, ali gre za polno gradnjo, popravek ali prenos brez sprememb.
+Izhodišče je zadnja končana obdelava iste vrste za isto parcelo v istem projektu ali tista, ki jo
+opravilo izrecno navede: vhod["popravek"] = {"osnova": "<id obdelave>", "popravki": ["…"]}.
+vhod["znova"] = true zahteva polno gradnjo.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import time
+from dataclasses import dataclass, field
+from types import SimpleNamespace as NS
+
+from pydantic import BaseModel, Field, create_model
+
+from app import sadovnjak, zgradi
+from app.napake import NapakaObdelave
+from app.opn.branje import strosek_usd
+from app.opn.viri import sestej_porabo
+from app.vrste import VRSTE, Rezultat
+
+POLNA, POPRAVEK, PRENOS = "polna", "popravek", "prenos"
+NAJVEC_ZELJA = 40  # moj.html pošlje zadnjih 40 želja; starejše niso odstranjene, le izpuščene
+
+
+class BrezSprememb(Exception):
+    """Zahtevana sprememba tega dela ne zadeva; ostane prejšnja različica."""
+
+    def __init__(self, zetoni: int):
+        super().__init__("brez sprememb")
+        self.zetoni = zetoni
+
+
+@dataclass
+class Nacrt:
+    nacin: str
+    osnova: dict | None = None  # {id, vrsta, vhod, datoteke}
+    spremembe: list[str] = field(default_factory=list)
+    izrecno: bool = False  # del je izbral uporabnik, zato presoja, ali ga zadeva, ni potrebna
+
+
+# ---------------------------------------------------------------- zaznava
+
+def parcela(vhod: dict) -> tuple[str, str]:
+    """»1432 Korita« in »1432« sta ista k. o."""
+    ko = str(vhod.get("ko") or "").strip().lower()
+    m = re.search(r"\d{3,4}", ko)
+    return (m.group(0) if m else ko, str(vhod.get("st") or "").strip())
+
+
+def _razlike(staro, novo, pot: str) -> list[str]:
+    if staro == novo:
+        return []
+    if isinstance(staro, dict) and isinstance(novo, dict):
+        return [r for k in {**staro, **novo} for r in _razlike(staro.get(k), novo.get(k), f"{pot}.{k}")]
+    return [f"{pot}: {json.dumps(staro, ensure_ascii=False)} → {json.dumps(novo, ensure_ascii=False)}"]
+
+
+def spremembe(vrsta: str, staro: dict, novo: dict) -> list[str]:
+    """Kaj se je v podatkih projekta spremenilo od izhodišča (prazno = nič)."""
+    a, b = (VRSTE[vrsta].vhod.model_validate(x).model_dump() for x in (staro, novo))
+    za, zb = a.get("zelje", []), b.get("zelje", [])
+    s = [f"nova želja: {z}" for z in zb if z not in za]
+    if len(zb) < NAJVEC_ZELJA:
+        s += [f"umaknjena želja (naj ne velja več): {z}" for z in za if z not in zb]
+    for k in ("objekt", "projekt"):
+        s += _razlike(a.get(k), b.get(k), k)
+    return s
+
+
+def nacrtuj(vhodi: dict, prejsnje: list[dict]) -> dict[str, Nacrt]:
+    """prejsnje: končane obdelave projekta, najnovejša prva."""
+    nacrti = {}
+    for vrsta, vhod in vhodi.items():
+        iste = [o for o in prejsnje if o["vrsta"] == vrsta and parcela(o["vhod"]) == parcela(vhod)]
+        izrecni = vhod.get("popravek")
+        if izrecni:
+            osnova = next((o for o in iste if o["id"] == izrecni.get("osnova")), None)
+            besedila = [str(x).strip() for x in izrecni.get("popravki") or [] if str(x).strip()]
+            if not osnova or not besedila:
+                raise NapakaObdelave("Različice, ki naj se popravi, za to parcelo ni več ali pa popravek nima besedila.")
+            nacrti[vrsta] = Nacrt(POPRAVEK, osnova, besedila, izrecno=True)
+            continue
+        if vhod.get("znova") or not iste:
+            nacrti[vrsta] = Nacrt(POLNA)
+            continue
+        s = spremembe(vrsta, iste[0]["vhod"], vhod)
+        # pogoje OPN bere predpomnilnik; druga vrsta objekta pa je nova zasnova in ne popravek
+        if s and (vrsta == "opn" or any(x.startswith("objekt.vrsta:") for x in s)):
+            nacrti[vrsta] = Nacrt(POLNA)
+        else:
+            nacrti[vrsta] = Nacrt(POPRAVEK if s else PRENOS, iste[0], s)
+    return nacrti
+
+
+class Zadeva(BaseModel):
+    zgradi: bool = Field(description="sprememba vpliva na 3D model objekta, notranjost, teren ali okolico")
+    sadovnjak: bool = Field(description="sprememba vpliva na izbor rastlin gozdnega vrta")
+
+
+def izloci_nezadete(claude, nacrti: dict[str, Nacrt], *, model: str) -> None:
+    """Kratko vprašanje, katerega dela se spremembe tičejo, da se cel 3D model ne bere zaradi želje o vrtu."""
+    odprti = {k: n for k, n in nacrti.items() if n.nacin == POPRAVEK and not n.izrecno
+              and not any(s.startswith("objekt.") for s in n.spremembe)}
+    if not odprti:
+        return
+    try:
+        odg = claude.beta.messages.parse(
+            model=model, max_tokens=1000, output_format=Zadeva, output_config={"effort": "low"},
+            system="Projekt ima dva dela: »zgradi« (3D model objekta na parceli) in »sadovnjak« (gozdni vrt: izbor "
+                   "rastlin). Presodi, na katera dela vplivajo naštete spremembe. V dvomu odgovori true.",
+            messages=[{"role": "user", "content": json.dumps({k: n.spremembe for k, n in odprti.items()}, ensure_ascii=False)}])
+        z = odg.parsed_output
+    except NapakaObdelave:
+        return
+    for k, n in odprti.items():
+        if z and not getattr(z, k):
+            n.nacin = PRENOS
+
+
+# ---------------------------------------------------------------- 3D model
+
+NAVODILA_ZGRADI = """Si razvijalec interaktivne 3D predstavitve objekta (ena HTML stran s Three.js, v slovenščini).
+Dobiš obstoječo, delujočo stran in seznam zahtevanih sprememb. Spremeni SAMO, kar je zahtevano, in tisto, kar je od
+tega neposredno odvisno (mere, površine, napisi, legenda, tabela skladnosti z OPN). Vse drugo pusti natanko tako, kot je.
+Če bi sprememba kršila pogoje OPN iz tabele na strani, naredi najbližjo skladno različico in to napiši v legendi.
+Mesto `/*TEREN*/null` pusti pri miru: tja koda vstavi teren.
+
+Odgovori samo z zamenjavami, brez razlage in brez oznak ```. Vsaka ima natanko to obliko:
+<<<<<<< ISCI
+vrstice, dobesedno prepisane iz strani
+=======
+nove vrstice
+>>>>>>> ZAMENJAJ
+
+Besedilo za ISCI se mora v strani pojaviti natanko enkrat; naj bo čim krajše, a enolično. Zamenjave se izvedejo po
+vrsti in se ne smejo prekrivati. Nove spremenljivke definiraj pred uporabo. Če nobena sprememba te strani ne zadeva,
+odgovori samo: BREZ SPREMEMB"""
+
+BLOK = re.compile(r"^<{7} ISCI\n(.*?)\n={7}\n(.*?)\n?^>{7} ZAMENJAJ\s*$", re.S | re.M)
+
+
+def izlusci_teren(html: str) -> tuple[str, dict]:
+    """Iz končane strani odstrani teren in oznako stroška; vrne (stran z mestom za teren, teren)."""
+    m = re.search(r"\bTEREN\s*=\s*(?=\{)", html)
+    if not m:
+        raise NapakaObdelave("v prejšnji strani ni podatkov o terenu")
+    T, konec = json.JSONDecoder().raw_decode(html, m.end())
+    html = html[:m.end()] + zgradi.MESTO + html[konec:]
+    return re.sub(r'<div id="ng-cena".*?</div>', "", html, flags=re.S), T
+
+
+def uporabi(html: str, odgovor: str) -> tuple[str, list[str]]:
+    """Izvede zamenjave; vrne (stran, težave). Ob težavah stran ni uporabna."""
+    bloki = BLOK.findall(odgovor.replace("\r\n", "\n"))
+    if not bloki or len(bloki) != odgovor.count("<<<<<<< ISCI"):
+        return html, ["odgovor nima pravilno zapisanih zamenjav"]
+    tezave = []
+    for isci, novo in bloki:
+        n = html.count(isci)
+        if n == 1:
+            html = html.replace(isci, novo, 1)
+        else:
+            tezave.append(f"besedilo ISCI se pojavi {n}-krat namesto enkrat: {isci[:200]}")
+    return html, tezave or zgradi.preveri_stran(html)
+
+
+def popravi_zgradi(claude, stara: str, povzetek: dict, seznam: list[str], *, model: str, napor: str) -> Rezultat:
+    zacetek = time.monotonic()
+    osnova, T = izlusci_teren(stara.replace("\r\n", "\n"))
+    vprasanje = "## Zahtevane spremembe\n" + "\n".join(f"- {s}" for s in seznam) + "\n\n## Obstoječa stran\n" + osnova
+    poraba, tezave = {}, []
+    for _ in range(2):
+        dodatek = "\n\n## Prejšnji poskus ni uspel\n" + "\n".join(tezave) + "\nNapiši vse zamenjave znova." if tezave else ""
+        with claude.beta.messages.stream(
+            model=model, max_tokens=60_000, system=NAVODILA_ZGRADI,
+            messages=[{"role": "user", "content": vprasanje + dodatek}], output_config={"effort": napor},
+        ) as tok:
+            odg = tok.get_final_message()
+        poraba = sestej_porabo(poraba, odg.usage)
+        besedilo = "".join(b.text for b in odg.content if getattr(b, "type", "") == "text").strip()
+        if odg.stop_reason == "end_turn" and besedilo.startswith("BREZ SPREMEMB"):
+            raise BrezSprememb(_zetoni(poraba))
+        html, tezave = uporabi(osnova, besedilo) if odg.stop_reason == "end_turn" else (osnova, ["odgovor ni bil dokončan"])
+        if not tezave:
+            break
+    else:
+        raise NapakaObdelave("Popravka ni bilo mogoče vnesti v obstoječo stran (" + "; ".join(tezave)[:300]
+                             + "). Prejšnja različica je ostala. Popravek opišite drugače ali označite »Zgradi vse znova«.")
+    usd = strosek_usd(model, poraba)
+    s = {"model": model, "vhod": _zetoni(poraba) - poraba.get("output_tokens", 0), "izhod": poraba.get("output_tokens", 0),
+         "poraba": poraba | {"model": model}, "izdelava_usd": usd, "opn_usd": 0.0, "skupaj_usd": usd,
+         "cas_s": round(time.monotonic() - zacetek, 1)}
+    html = zgradi.vstavi(html, T, s)
+    return Rezultat(povzetek | {"stroski": s, "velikost_kb": round(len(html.encode()) / 1024)}, {
+        "model.html": (html.encode(), "text/html; charset=utf-8"),
+        "teren.json": (json.dumps(T, separators=(",", ":")).encode(), "application/json"),
+    })
+
+
+def _zetoni(poraba: dict) -> int:
+    return sum(poraba.get(k, 0) for k in
+               ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+
+
+# ---------------------------------------------------------------- gozdni vrt
+
+# ista polja kot Izbor, vsa neobvezna: odgovor vsebuje le spremenjena
+PopravekIzbora = create_model("PopravekIzbora", **{
+    k: (f.annotation | None, None) for k, f in sadovnjak.Izbor.model_fields.items()})
+
+
+class ClaudeZaVrt:
+    """Odjemalec za VRSTE["sadovnjak"], ki namesto novega izbora popravi prejšnjega; razporeditev in stran naredi ista koda."""
+
+    def __init__(self, claude, izbor: dict, seznam: list[str]):
+        self._claude, self._izbor, self._seznam = claude, izbor, seznam
+        self.beta = NS(messages=NS(parse=self._parse))
+
+    def _parse(self, *, system, messages, output_format, **kw):
+        odg = self._claude.beta.messages.parse(
+            system=system + "\n\nTokrat popravljaš obstoječi izbor. Vrni SAMO polja, ki se zaradi zahtevanih sprememb "
+                            "spremenijo (vsako v celoti), vsa druga naj bodo null. Vrst, ki jih sprememba ne zadeva, ne menjaj.",
+            messages=messages + [{"role": "user", "content": "## Obstoječi izbor\n" + json.dumps(self._izbor, ensure_ascii=False)
+                                  + "\n\n## Zahtevane spremembe\n" + "\n".join(f"- {s}" for s in self._seznam)}],
+            output_format=PopravekIzbora, **kw)
+        if odg.parsed_output is not None:
+            novo = odg.parsed_output.model_dump(exclude_none=True)
+            novo = {k: v for k, v in novo.items() if v != self._izbor.get(k)}
+            if not novo:
+                raise BrezSprememb(_zetoni(vars(odg.usage)))
+            odg.parsed_output = output_format.model_validate(self._izbor | novo)
+        return odg

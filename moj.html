@@ -195,8 +195,9 @@
       <div class="vrsta" style="margin-top:14px">
         <button class="btn g" type="button" id="bLokPoslji">Pošlji lokalno</button>
         <button class="btn g" type="button" id="bLokPrikazi" disabled>Prikaži lokalno</button>
+        <label class="small"><input type="checkbox" id="lokZnova"> Zgradi vse znova</label>
       </div>
-      <p class="mut small" style="margin-top:6px">»Pošlji lokalno« pripravi isti paket za vaš računalnik. Tam v Claude Code vpišite <b>/zgradi_web</b>; ko je končano, rezultat odpre »Prikaži lokalno«.</p>
+      <p class="mut small" style="margin-top:6px">»Pošlji lokalno« pripravi isti paket za vaš računalnik. Tam v Claude Code vpišite <b>/zgradi_web</b>; ko je končano, rezultat odpre »Prikaži lokalno«. Če je ta parcela že zgrajena, se popravi le tisto, kar ste od zadnje gradnje spremenili ali dodali med želje.</p>
       <p id="lokStanje" class="small" role="status" style="margin-top:6px" hidden></p>
       <div id="lokNapaka" class="obv err" role="alert" hidden></div>
       <ul class="pg-faze" id="paketFaze" hidden></ul>
@@ -839,7 +840,9 @@
       ? "Računalnik se ne oglaša več. V Claude Code znova vpišite /zgradi_web ali pošljite novo opravilo."
       : "Gradi se na vašem računalniku. " + (o.napredek || "");
     const z = o.poraba && o.poraba.skupaj ? ` Poraba: ${o.poraba.skupaj.toLocaleString("sl-SI")} žetonov.` : "";
-    return o.stanje === "koncano" ? `✓ Lokalna gradnja je končana (${NGVerzije.kdaj(o.konec)}).${z}`
+    const nacin = o.poraba && o.poraba.nacin;
+    if (o.stanje === "koncano" && nacin === "brez_sprememb") return `✓ Od zadnje gradnje ni sprememb, zato je ostala prejšnja različica (${NGVerzije.kdaj(o.konec)}).${z}`;
+    return o.stanje === "koncano" ? `✓ ${nacin === "popravek" ? "Popravek" : "Lokalna gradnja"} je končan${nacin === "popravek" ? "" : "a"} (${NGVerzije.kdaj(o.konec)}).${z}`
       : `✗ Lokalna gradnja ni v celoti uspela (${NGVerzije.kdaj(o.konec)}): ${String(o.napaka || "neznana napaka").replace(/\.$/, "")}.${z}`;
   }
   async function osveziLokalno(p) {
@@ -867,7 +870,10 @@
     const b = $("#bLokPoslji"); b.disabled = true;
     try {
       const opn = { ko: String(par.ko || ""), st: String(par.st || ""), objekt: vhodObjekt(n.objekt || {}) };
-      await NG.posljiLokalno(p.id, NG.nacin === "demo" ? { opn } : { opn, zgradi: vhod3d(n), sadovnjak: vhodVrt(n) });
+      const vhod = NG.nacin === "demo" ? { opn } : { opn, zgradi: vhod3d(n), sadovnjak: vhodVrt(n) };
+      if ($("#lokZnova").checked) Object.values(vhod).forEach((v) => { v.znova = true; });
+      await NG.posljiLokalno(p.id, vhod);
+      $("#lokZnova").checked = false;
       await osveziLokalno(p);
     } catch (e) { if (izbran === p) obvesti(el, e.message); }
     finally { b.disabled = false; }
