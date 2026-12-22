@@ -168,12 +168,12 @@ def main() -> int:
         ok = sj.vnos_kljuca(seja)
         print("KLJUČ SHRANJEN" if ok else "Ključ ni bil vnesen.")
         return 0 if ok else 1
-    if ukaz not in ("zgradi", "enkrat"):
+    if ukaz not in ("zgradi", "cakaj"):
         print(__doc__)
         return 1
     try:
         claude = ClaudeCLI()  # pred prevzemom, da manjkajoči Claude Code ne porabi opravila
-        o = pocakaj_opravilo(seja, 0 if ukaz == "enkrat" else CAKANJE_S)
+        o = pocakaj_opravilo(seja, CAKANJE_S if ukaz == "cakaj" else 0)
     except sj.NiKljuca:
         print("POTREBEN KLJUČ: zaženite »kljuc«.")
         return 2
@@ -181,7 +181,7 @@ def main() -> int:
         print(f"NAPAKA: {e}")
         return 1
     if not o:
-        print("NI OPRAVILA: nihče ni kliknil »Pošlji lokalno«.")
+        print("NI OPRAVILA: na strani Moj projekt kliknite »Pošlji lokalno«.")
         return 3
     vhod = next(iter(o["vhod"].values()))
     kdaj = datetime.fromisoformat(o["ustvarjeno"]).astimezone()
