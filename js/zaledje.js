@@ -152,6 +152,22 @@
         const { data, error } = await (await c()).rpc("smem_generirati");
         return !error && data === true;
       },
+      // gradnja na uporabnikovem računalniku (ukaz /zgradi_web): zapiše opravilo, računalnik ga prevzame
+      async posljiLokalno(projektId, vhod) {
+        const { data, error } = await (await c()).rpc("poslji_lokalno", { p_projekt: projektId, p_vhod: vhod });
+        if (error) throw new Napaka(prevod(error));
+        return data;
+      },
+      // zadnje lokalno opravilo projekta in zadnje, ki ima kaj pokazati
+      async lokalnaOpravila(projektId) {
+        const q = (await c()).from("lokalna_opravila")
+          .select("id,stanje,napredek,rezultati,poraba,napaka,ustvarjeno,osvezeno,konec")
+          .eq("projekt_id", projektId).neq("stanje", "preklicano").order("ustvarjeno", { ascending: false }).limit(20);
+        const { data, error } = await q;
+        if (error) throw new Napaka(prevod(error));
+        const v = data || [];
+        return { zadnje: v[0] || null, rezultat: v.find((o) => o.konec && (o.rezultati.zgradi || o.rezultati.sadovnjak)) || null };
+      },
       // zadnja uspešna obdelava izbrane vrste za projekt (RLS: samo lastnik)
       async zadnjaObdelava(projektId, vrsta) {
         const { data, error } = await (await c()).from("obdelave").select("id,rezultat,datoteke,konec")
@@ -325,6 +341,8 @@
         return window.NG_PRIMER_OPN;
       },
       async smemGenerirati() { return true; },
+      async posljiLokalno() { throw new Napaka("V predstavitvenem načinu lokalna gradnja ni na voljo."); },
+      async lokalnaOpravila() { return { zadnje: null, rezultat: null }; },
       async zadnjaObdelava() { return null; },
       async datotekaRezultata() { throw new Napaka("V predstavitvenem načinu ni shranjenih rezultatov."); },
       ponastavi() { localStorage.removeItem(K); location.reload(); },

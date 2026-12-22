@@ -192,6 +192,13 @@
         </div>
         <button class="btn p" type="button" id="bPaket">Izdelaj celoten paket</button>
       </div>
+      <div class="vrsta" style="margin-top:14px">
+        <button class="btn g" type="button" id="bLokPoslji">Pošlji lokalno</button>
+        <button class="btn g" type="button" id="bLokPrikazi" disabled>Prikaži lokalno</button>
+      </div>
+      <p class="mut small" style="margin-top:6px">»Pošlji lokalno« pripravi isti paket za vaš računalnik. Tam v Claude Code vpišite <b>/zgradi_web</b>; ko je končano, rezultat odpre »Prikaži lokalno«.</p>
+      <p id="lokStanje" class="small" role="status" style="margin-top:6px" hidden></p>
+      <div id="lokNapaka" class="obv err" role="alert" hidden></div>
       <ul class="pg-faze" id="paketFaze" hidden></ul>
       <div id="paketNapaka" class="obv err" role="alert" hidden></div>
       <p id="paketNapake" class="small" style="margin-top:6px;color:#b42318" hidden></p>
@@ -291,11 +298,11 @@
 <footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
 
 <script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261221c"></script>
+<script src="js/zaledje.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261221a"></script>
 <script src="js/izvoz.js?v=20261221a"></script>
-<script src="js/pregled.js?v=20261221b"></script>
-<script src="js/verzije.js?v=20261221a"></script>
+<script src="js/pregled.js?v=20261222a"></script>
+<script src="js/verzije.js?v=20261222a"></script>
 <script>
 (async () => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -764,6 +771,8 @@
     obvesti($("#paketNapaka"), ""); $("#paketFaze").hidden = true; $("#paketRezultat").innerHTML = "";
     $("#paketNapake").hidden = true;
     if (imaPaket(p) && NG.nacin !== "demo") osveziNapake3d(p, $("#paketNapake"));
+    lokHref = ""; lokTeklo = null; $("#bLokPrikazi").disabled = true; $("#lokStanje").hidden = true; obvesti($("#lokNapaka"), "");
+    osveziLokalno(p);
   }
   function izrisiPaket(r, casi) {
     const m = r.zgradi && (r.zgradi._datoteke || []).find((d) => d.endsWith("/model.html"));
@@ -823,6 +832,54 @@
       b.disabled = false; $("#bOpn").disabled = false; $("#b3d").disabled = false; $("#bVrt").disabled = false;
       if (izbran === p && NG.nacin !== "demo") { osveziNapake3d(p); osveziNapake3d(p, $("#vrtNapake")); }
     }
+  }
+
+  // ------------------------------------------------ lokalna gradnja (ukaz /zgradi_web, mapa lokalno/)
+  let lokTik = null, lokHref = "", lokTeklo = null;
+  const lokPovezava = (r) => {
+    const dat = (k, ime) => ((r && r.rezultati[k] && r.rezultati[k].datoteke) || []).find((d) => d.endsWith("/" + ime));
+    const m = dat("zgradi", "model.html"), v = dat("sadovnjak", "plan.json"), pot = m || dat("sadovnjak", "sadovnjak.html");
+    return pot ? "ogled.html?pot=" + encodeURIComponent(pot) + (m && v ? "&vrt=" + encodeURIComponent(v) : "") : "";
+  };
+  function lokBesedilo(o) {
+    if (!o) return "";
+    if (o.stanje === "cakajoce") return `Poslano ${NGVerzije.kdaj(o.ustvarjeno)}. Čaka na vaš računalnik: v Claude Code vpišite /zgradi_web.`;
+    if (o.stanje === "v_teku") return Date.now() - new Date(o.osvezeno) > 600000
+      ? "Računalnik se ne oglaša več. V Claude Code znova vpišite /zgradi_web ali pošljite novo opravilo."
+      : "Gradi se na vašem računalniku. " + (o.napredek || "");
+    const z = o.poraba && o.poraba.skupaj ? ` Poraba: ${o.poraba.skupaj.toLocaleString("sl-SI")} žetonov.` : "";
+    return o.stanje === "koncano" ? `✓ Lokalna gradnja je končana (${NGVerzije.kdaj(o.konec)}).${z}`
+      : `✗ Lokalna gradnja ni v celoti uspela (${NGVerzije.kdaj(o.konec)}): ${String(o.napaka || "neznana napaka").replace(/\.$/, "")}.${z}`;
+  }
+  async function osveziLokalno(p) {
+    clearTimeout(lokTik);
+    if (!imaPaket(p) || NG.nacin === "demo") return;
+    let v;
+    try { v = await NG.lokalnaOpravila(p.id); } catch { if (izbran === p) lokTik = setTimeout(osveziLokalno, 30000, p); return; }
+    if (izbran !== p) return;
+    clearTimeout(lokTik);
+    const o = v.zadnje, tece = !!o && !o.konec;
+    lokHref = lokPovezava(v.rezultat);
+    $("#bLokPrikazi").disabled = !lokHref;
+    $("#lokStanje").textContent = lokBesedilo(o); $("#lokStanje").hidden = !o;
+    // končalo se je, medtem ko je stran odprta: nove verzije pokaži tudi v karticah
+    if (o && !tece && lokTeklo === o.id) osveziVerzije().then(() => { if (izbran === p) naloziRezultate(p); });
+    lokTeklo = tece ? o.id : null;
+    if (tece) lokTik = setTimeout(osveziLokalno, 10000, p);
+  }
+  async function posljiLokalno() {
+    const p = izbran, n = preberiObrazec(), par = n.parcela || {}, el = $("#lokNapaka");
+    obvesti(el, "");
+    if (genZaklenjeno(el)) return;
+    if (trenutno() !== osnova) { obvesti(el, "Najprej shranite spremembe, da gradnja uporabi zadnje podatke."); return; }
+    if (NG.nacin !== "demo" && (!par.ko || !par.st)) { obvesti(el, "Najprej vpišite in shranite katastrsko občino in številko parcele."); return; }
+    const b = $("#bLokPoslji"); b.disabled = true;
+    try {
+      const opn = { ko: String(par.ko || ""), st: String(par.st || ""), objekt: vhodObjekt(n.objekt || {}) };
+      await NG.posljiLokalno(p.id, NG.nacin === "demo" ? { opn } : { opn, zgradi: vhod3d(n), sadovnjak: vhodVrt(n) });
+      await osveziLokalno(p);
+    } catch (e) { if (izbran === p) obvesti(el, e.message); }
+    finally { b.disabled = false; }
   }
 
   async function preveriOpn() {
@@ -1100,6 +1157,8 @@
   $("#bOpn").addEventListener("click", preveriOpn);
   $("#b3d").addEventListener("click", zgradi3d);
   $("#bPaket").addEventListener("click", celotenPaket);
+  $("#bLokPoslji").addEventListener("click", posljiLokalno);
+  $("#bLokPrikazi").addEventListener("click", () => { if (lokHref) open(lokHref, "_blank", "noopener"); });
   { const st = document.createElement("style"); st.textContent = NGPregled.css; document.head.appendChild(st); }
   $("#bVrt").addEventListener("click", zasnujVrt);
   $("#bIzvoz").addEventListener("click", izvoziProjekt);
