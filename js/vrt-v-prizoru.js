@@ -163,11 +163,170 @@ function genHerb(pi,p,S,H,R){const fc=S.fl;
   if(fc)for(let i=0;i<S.flN;i++){const a=rnd()*6.283,r=R*.6*Math.sqrt(rnd());const top=new THREE.Vector3(Math.cos(a)*r,H*(.7+rnd()*.35),Math.sin(a)*r);if(S.flT=='ball')addFruit(pi,{},top,fc,.012);else if(S.flT=='umbel')addFlower(pi,'umbel',top,.07,fc,true);else addFlower(pi,'flower',top,.03,fc,true);}}}
 // ---------------- konec prenesene kode ----------------
 
+// ---------------- letni časi ----------------
+// Dan v letu (1–365) določi videz vsake vrste; datumi so okvirni za nižje lege v Sloveniji (≈ 400 m).
+// l: [brstenje, poln list], j: [začetek barvanja, golo], b: jesenski barvi, c: [začetek, konec cvetenja, barva cvetov
+// za vrste, ki jih generator nariše brez njih], p: [zametek, zrel, obrano ali odpadlo] (čez 365 = ostane čez zimo), z: zimzelena
+const RUMENA = ['#e0b93c', '#b98435'], ORANZNA = ['#e08a34', '#b8502c'], RDECA = ['#c8382c', '#8f2a34'], RJAVA = ['#c2a04a', '#8a6a3c'];
+const FEN = {
+  'Jablana': { l: [100, 135], j: [280, 322], b: RUMENA, c: [110, 130, '#fbe6ea'], p: [145, 250, 305] },
+  'Hruška': { l: [95, 130], j: [278, 318], b: ORANZNA, c: [100, 120, '#ffffff'], p: [140, 262, 292] },
+  'Hruška viljamovka': { l: [95, 130], j: [278, 318], b: ORANZNA, c: [100, 120, '#ffffff'], p: [140, 235, 262] },
+  'Češnja': { l: [100, 132], j: [272, 314], b: ORANZNA, c: [98, 120, '#ffffff'], p: [130, 160, 188] },
+  'Češplja': { l: [98, 130], j: [275, 314], b: RUMENA, c: [98, 118, '#ffffff'], p: [140, 240, 275] },
+  'Renkloda': { l: [98, 130], j: [275, 314], b: RUMENA, c: [98, 118, '#ffffff'], p: [140, 215, 248] },
+  'Vinogradniška breskev': { l: [98, 132], j: [280, 318], b: RUMENA, c: [85, 112, '#f2a0bc'], p: [140, 245, 275] },
+  'Marelica': { l: [95, 128], j: [278, 314], b: RUMENA, c: [78, 102, '#fbe3e6'], p: [130, 190, 215] },
+  'Kutina': { l: [102, 138], j: [290, 328], b: RUMENA, c: [122, 144, '#fbeef0'], p: [155, 268, 308] },
+  'Mušmula': { l: [105, 140], j: [285, 325], b: ORANZNA, c: [135, 158, '#ffffff'], p: [170, 285, 335] },
+  'Goumi': { l: [90, 125], j: [290, 328], b: RJAVA, c: [112, 138, '#f3ecc8'], p: [142, 172, 200] },
+  'Kovačnik': { l: [80, 115], j: [268, 305], b: RUMENA, c: [95, 120], p: [125, 150, 182] },
+  'Sibirska akacija': { l: [98, 130], j: [268, 305], b: RUMENA, c: [125, 152] },
+  'Črni ribez': { l: [85, 118], j: [270, 308], b: RUMENA, c: [105, 122, '#dfe3b4'], p: [130, 180, 212] },
+  'Rdeči ribez': { l: [85, 118], j: [270, 308], b: RUMENA, c: [102, 120, '#dfe3b4'], p: [128, 172, 210] },
+  'Josta': { l: [85, 118], j: [272, 310], b: RUMENA, c: [102, 120, '#e8d6c8'], p: [130, 180, 210] },
+  'Kosmulja': { l: [80, 112], j: [270, 306], b: ORANZNA, c: [100, 118, '#dfe3b4'], p: [128, 178, 208] },
+  'Aronija': { l: [95, 128], j: [258, 304], b: RDECA, c: [122, 142, '#ffffff'], p: [150, 225, 285] },
+  'Malina': { l: [95, 132], j: [282, 320], b: RJAVA, c: [145, 165, '#ffffff'], p: [160, 175, 215] },
+  'Robida': { l: [95, 132], j: [295, 340], b: RDECA, c: [150, 175, '#fbeef0'] },
+  'Leska': { l: [88, 122], j: [282, 320], b: RUMENA, p: [170, 240, 268] },
+  'Dren': { l: [98, 130], j: [275, 316], b: RDECA, c: [62, 97, '#f0d638'], p: [140, 230, 268] },
+  'Šipek': { l: [92, 125], j: [285, 322], b: RUMENA, c: [148, 176], p: [180, 255, 420] },
+  'Črni bezeg': { l: [78, 115], j: [285, 322], b: RUMENA, c: [140, 175] },
+  'Rakitovec': { l: [98, 132], j: [295, 332], b: RJAVA, p: [160, 235, 400] },
+  'Vinska trta': { l: [108, 145], j: [278, 316], b: ORANZNA },
+  'Sivka': { z: 1, c: [170, 212] }, 'Rožmarin': { z: 1, c: [80, 130] }, 'Timijan': { z: 1, c: [145, 220] },
+  'Šetraj': { z: 1, c: [198, 272] }, 'Žajbelj': { z: 1, c: [138, 176] }, 'Bela detelja': { z: 1, c: [135, 275] },
+  'Peteršilj': { z: 1 }, 'Gozdna jagoda': { z: 1 },
+  'Origano': { l: [80, 125], j: [285, 330], b: RJAVA, c: [180, 255] },
+  'Drobnjak': { l: [62, 100], j: [295, 335], b: RJAVA, c: [135, 172] },
+  'Narcise': { l: [55, 85], j: [140, 172], b: RUMENA, c: [78, 118] },
+  'Česen': { l: [55, 110], j: [165, 195], b: RJAVA, c: [150, 185] },
+  'Luštrek': { l: [80, 125], j: [265, 310], b: RUMENA, c: [172, 208] },
+  'Koper': { l: [125, 165], j: [235, 275], b: RJAVA, c: [172, 225] },
+  'Gabez': { l: [80, 120], j: [285, 322], b: RJAVA, c: [128, 205] },
+  'Rman': { l: [70, 115], j: [295, 335], b: RJAVA, c: [158, 275] },
+  'Boraga': { l: [115, 160], j: [270, 305], b: RJAVA, c: [162, 275] },
+};
+const ZIMZELENA = /^(smrek|jelk|bor(\s|$)|rdeči bor|črni bor|cipres|pacipres|klek|tis[ae]?(\s|$)|brin|pušpan|bršljan|lovor|bodik|oljk|mahonij|brusnic|zimzelen)/i;
+const fenOd = (p) => FEN[p.sp] || FEN[String(p.sp).split(' ')[0]]
+  || (ZIMZELENA.test(p.sp) ? { z: 1 } : p.k === 'herb' || p.k === 'guild' ? { l: [85, 130], j: [280, 320], b: RJAVA } : { l: [95, 130], j: [278, 318], b: RUMENA });
+const rampa = (x, a, b) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+
+// stanje vrste na dan d: gostota in velikost listov, svežina, jesen, cvetenje (0/1), plodovi
+function stanjeVrste(F, d) {
+  const s = { gost: 1, vel: 1, svez: 0, jesen: 0, zima: 0, cvet: F.c && d >= F.c[0] && d <= F.c[1] ? 1 : 0, plod: 0, plodVel: 1, zrel: 1 };
+  if (F.z) s.zima = d < 75 || d > 325 ? 1 : 0;
+  else {
+    const pom = rampa(d, F.l[0], F.l[1]), jes = rampa(d, F.j[0], F.j[1]);
+    s.gost = pom <= 0 ? 0 : (0.35 + 0.65 * pom) * (1 - rampa(jes, 0.35, 1));
+    s.vel = 0.35 + 0.65 * pom; s.jesen = jes;
+  }
+  s.svez = 1 - rampa(d, F.z ? 125 : F.l[1] - 15, F.z ? 165 : F.l[1] + 35);
+  if (F.z && d < 85) s.svez = 0;
+  if (F.p) {
+    const x = d + 365 <= F.p[2] ? d + 365 : d;
+    if (x >= F.p[0] && x <= F.p[2]) { s.plod = 1 - 0.7 * rampa(x, F.p[2] - 15, F.p[2]); s.zrel = rampa(x, F.p[1] - 25, F.p[1]); s.plodVel = 0.35 + 0.65 * rampa(x, F.p[0], F.p[1]); }
+  }
+  return s;
+}
+
+// dan v letu iz izbirnika obdobja na strani objekta (»23. september«, datum, mesec ali deklinacija sonca)
+const MES = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec'];
+const danOd = (m, d) => Math.round((Date.UTC(2025, m, d) - Date.UTC(2025, 0, 0)) / 864e5);
+function danIzBesedila(t) {
+  const m = /(?:(\d{1,2})\.\s*)?\b(jan|feb|mar|apr|maj|jun|jul|avg|sep|okt|nov|dec)/i.exec(t || '');
+  if (m) return danOd(MES.indexOf(m[2].toLowerCase()), +m[1] || 15);
+  const l = /(pomlad|polet|jesen|zim)/i.exec(t || '');
+  return l ? { pomlad: 115, polet: 172, jesen: 298, zim: 355 }[l[1].toLowerCase()] : null;
+}
+function danIzbirnika(el) {
+  if (!el) return 266;
+  if (el.tagName === 'SELECT') {
+    const o = el.selectedOptions[0], d = o && danIzBesedila(o.textContent);
+    if (d) return d;
+    const v = parseFloat(el.value);
+    return v > 5 ? 172 : v < -5 ? 355 : 266;
+  }
+  if (el.type === 'range') return +el.max > 12 ? Math.min(365, Math.max(1, +el.value)) : danOd(+el.value - 1, 15);
+  const m = /^\d{4}-(\d\d)(?:-(\d\d))?/.exec(el.value || '');
+  return m ? danOd(+m[1] - 1, +m[2] || 15) : 266;
+}
+function najdiIzbirnik() {
+  const el = document.getElementById('sSeason')
+    || [...document.querySelectorAll('select')].find((s) => [...s.options].filter((o) => danIzBesedila(o.textContent)).length >= 2)
+    || document.querySelector('input[type=date],input[type=month]')
+    || [...document.querySelectorAll('input[type=range]')].find((r) => +r.min === 1 && (+r.max === 12 || +r.max === 365 || +r.max === 366));
+  // predloga ima samo solsticija in enakonočje: dodamo cvetočo pomlad in jesensko barvanje (vrednost = deklinacija sonca)
+  if (el && el.tagName === 'SELECT') {
+    const v = [...el.options].map((o) => parseFloat(o.value));
+    if (v.some((x) => Math.abs(x - 23.44) < 0.1) && v.some((x) => Math.abs(x + 23.44) < 0.1)) {
+      for (const [ime, dek] of [['25. april', '13.1'], ['25. oktober', '-12.2']]) {
+        const d = danIzBesedila(ime), dnevi = [...el.options].map((o) => danIzBesedila(o.textContent) || 0);
+        if (dnevi.some((x) => Math.abs(x - d) < 20)) continue;
+        el.add(new Option(ime, dek), [...el.options].find((o, i) => dnevi[i] > d) || null);
+      }
+    }
+  }
+  return el;
+}
+
+// Osnovne lege in barve hranimo enkrat; ob menjavi obdobja v medpomnilnik zapišemo samo vidne dele,
+// zato se nič ne preračunava med risanjem, pozimi pa grafična kartica riše precej manj.
+function letniCas(vse, sloji) {
+  const vrste = new Map(), poRastlini = vse.map((p) => { if (!vrste.has(p.sp + p.k)) vrste.set(p.sp + p.k, { F: fenOd(p), S: specOf(p) }); return vrste.get(p.sp + p.k); });
+  for (const v of vrste.values()) v.b = (v.F.b || RUMENA).map((x) => new THREE.Color(x));
+  const svez = new THREE.Color('#9fd04e'), zim = new THREE.Color('#6f7a5c'), zelen = new THREE.Color('#7fa845');
+  let zadnji = null;
+  return (dan) => {
+    if (dan === zadnji) return false;
+    zadnji = dan;
+    for (const v of vrste.values()) v.s = stanjeVrste(v.F, dan);
+    for (const { im, vrsta, n, M, C, pi } of sloji) {
+      const A = im.instanceMatrix.array, B = im.instanceColor.array;
+      let k = 0;
+      for (let i = 0; i < n; i++) {
+        const v = poRastlini[pi[i]], s = v.s, h = (i * 0.618034) % 1;  // zlati rez: enakomerno redčenje po krošnji
+        let vel = 1, cilj = null, w = 0;
+        if (vrsta === 'list') {
+          if (h >= s.gost) continue;
+          vel = s.vel;
+          if (s.jesen > 0) { const q = (i * 0.754878) % 1; cilj = v.b[q < 0.6 ? 0 : 1]; w = rampa(s.jesen * 1.9, q * 0.7, q * 0.7 + 0.3) * 0.92; }
+          else if (s.svez > 0) { cilj = svez; w = s.svez * 0.5; }
+          else if (s.zima) { cilj = zim; w = 0.4; }
+        } else if (vrsta === 'les') { if (v.S.f === 'tall' && s.gost < 0.15) continue; }
+        else if (vrsta === 'cvet' || !v.S.frR) { if (!s.cvet) continue; }  // cvetovi zelišč (klasi, glavice) so med plodovi
+        else { if (h >= s.plod) continue; vel = s.plodVel; if (s.zrel < 1) { cilj = zelen; w = (1 - s.zrel) * 0.9; } }
+        const a = k * 16, m = i * 16, b = k * 3, c = i * 3;
+        for (let j = 0; j < 12; j++) A[a + j] = M[m + j] * vel;
+        A[a + 12] = M[m + 12]; A[a + 13] = M[m + 13]; A[a + 14] = M[m + 14]; A[a + 15] = 1;
+        if (cilj) { B[b] = C[c] + (cilj.r - C[c]) * w; B[b + 1] = C[c + 1] + (cilj.g - C[c + 1]) * w; B[b + 2] = C[c + 2] + (cilj.b - C[c + 2]) * w; }
+        else { B[b] = C[c]; B[b + 1] = C[c + 1]; B[b + 2] = C[c + 2]; }
+        k++;
+      }
+      im.count = k; im.visible = k > 0;
+      im.instanceMatrix.needsUpdate = im.instanceColor.needsUpdate = true;
+    }
+    return true;
+  };
+}
+// sadno drevje in grmi v generatorju nimajo cvetov: dodamo jih na lege dela listov
+function dodajCvetenje(vse) {
+  const v = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  const F = vse.map((p) => { const f = fenOd(p), S = specOf(p); return !S.fl && f.c && f.c[2] ? { barva: new THREE.Color(f.c[2]), r: S.f === 'tree' ? 0.13 : 0.07 } : null; });
+  for (const k in PARTS.leaf) PARTS.leaf[k].forEach((x, i) => {
+    const f = F[x.pi];
+    if (!f || (i * 0.569840) % 1 > 0.3) return;
+    x.m.decompose(v, q, s);
+    PARTS.flower.flower.push({ pi: x.pi, m: new THREE.Matrix4().compose(v, q, s.setScalar(f.r * (0.8 + (i % 5) * 0.1))), c: f.barva, f: 1 });
+  });
+}
+
 const LETO = 10;
 const growth = (k) => Math.min(1, 0.18 + 0.82 * (LETO - 1) / KIND[k].yr);
 const baseH = (p) => KIND[p.k].H * (p.sp == 'Češnja' ? 1.25 : 1) * (p.sp == 'Leska' || p.sp == 'Črni bezeg' ? 1.4 : 1);
 
-// zgradi vse rastline v skupino vrt; vrne nevidne krošnje za klik
+// zgradi vse rastline v skupino vrt; vrne nevidne krošnje za klik in funkcijo za menjavo dneva v letu
 function zgradiRastline(vrt, vse, dy) {
   vse.forEach((p, pi) => {
     p.pi = pi;
@@ -176,6 +335,7 @@ function zgradiRastline(vrt, vse, dy) {
     const H = baseH(p) * p.j.h, R = K.R * p.j.s * (p.sp == 'Češnja' ? 1.15 : 1);
     if (S.f == 'tree') genTree(pi, p, S, H, R); else if (S.f == 'shrub') genShrub(pi, p, S, H, R); else genHerb(pi, p, S, H, R);
   });
+  dodajCvetenje(vse);
   // končne lege: rastlina na terenu, zasukana in pomanjšana na 10. leto
   const G = vse.map((p) => {
     const g = growth(p.k), J = p.j;
@@ -183,11 +343,16 @@ function zgradiRastline(vrt, vse, dy) {
     return { m: new THREE.Matrix4().compose(new THREE.Vector3(p.p[0], p.p[1] + dy, p.p[2]), _q.clone(), new THREE.Vector3(g, g, g)), g };
   });
   const W = new THREE.Matrix4();
-  const mk = (geo, mat, list, senca, prejme = true) => {
+  const sloji = [];
+  const mk = (vrsta, geo, mat, list, senca, prejme = true) => {
     const L = list.filter((x) => !(x.f && G[x.pi].g < 0.45));
     if (!L.length) return;
     const im = new THREE.InstancedMesh(geo, mat, L.length);
-    L.forEach((x, i) => { W.multiplyMatrices(G[x.pi].m, x.m); im.setMatrixAt(i, W); im.setColorAt(i, x.c); });
+    const M = new Float32Array(L.length * 16), C = new Float32Array(L.length * 3), pi = new Uint32Array(L.length);
+    L.forEach((x, i) => { W.multiplyMatrices(G[x.pi].m, x.m).toArray(M, i * 16); x.c.toArray(C, i * 3); pi[i] = x.pi; });
+    im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(L.length * 3), 3);
+    sloji.push({ im, vrsta, n: L.length, M, C, pi });
+    list.length = 0;  // vmesnih objektov ne potrebujemo več
     im.castShadow = senca; im.receiveShadow = prejme; im.frustumCulled = false;
     mat.clippingPlanes = [];
     vrt.add(im);
@@ -196,10 +361,10 @@ function zgradiRastline(vrt, vse, dy) {
   const leafG = new THREE.PlaneGeometry(1, 1); leafG.translate(0, 0.5, 0);
   const fruitG = new THREE.SphereGeometry(1, 10, 8);
   const flG = new THREE.PlaneGeometry(1, 1);
-  mk(cylG, new THREE.MeshStandardMaterial({ map: barkT, roughness: 0.95 }), PARTS.seg, true, false);
-  mk(fruitG, new THREE.MeshStandardMaterial({ roughness: 0.4 }), PARTS.fruit, !lowP);
-  for (const k in PARTS.leaf) mk(leafG, new THREE.MeshStandardMaterial({ map: LT[k], alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75 }), PARTS.leaf[k], !lowP || k != 'needle', false);
-  for (const k in PARTS.flower) mk(flG, new THREE.MeshStandardMaterial({ map: FT[k], alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.6 }), PARTS.flower[k], false, false);
+  mk('les', cylG, new THREE.MeshStandardMaterial({ map: barkT, roughness: 0.95 }), PARTS.seg, true, false);
+  mk('plod', fruitG, new THREE.MeshStandardMaterial({ roughness: 0.4 }), PARTS.fruit, !lowP);
+  for (const k in PARTS.leaf) mk('list', leafG, new THREE.MeshStandardMaterial({ map: LT[k], alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75 }), PARTS.leaf[k], !lowP || k != 'needle', false);
+  for (const k in PARTS.flower) mk('cvet', flG, new THREE.MeshStandardMaterial({ map: FT[k], alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.6 }), PARTS.flower[k], false, false);
   // nevidne krošnje za klik na rastlino
   const klik = [], hitGeo = new THREE.IcosahedronGeometry(1, 0), M = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3();
   for (const k of Object.keys(KIND)) {
@@ -212,7 +377,7 @@ function zgradiRastline(vrt, vse, dy) {
     vrt.add(cm);
     klik.push(cm);
   }
-  return klik;
+  return { klik, naDan: letniCas(vse, sloji) };
 }
 
 // vinograd in drugi nasadi strani objekta, ki jih vrt nadomesti
@@ -271,7 +436,10 @@ function dodaj(renderer, scene, camera) {
   vrt.name = 'gozdni-vrt';
   scene.add(vrt);
   const vse = plan.plants.map((p) => ({ ...p })).concat((plan.guild || []).map((g) => ({ k: 'guild', sp: g[0], p: [g[1], g[2], g[3]] })));
-  const klik = zgradiRastline(vrt, vse, dy);
+  const { klik, naDan } = zgradiRastline(vrt, vse, dy);
+  // listje, cvetovi in plodovi sledijo obdobju, izbranemu pri soncu
+  const obdobje = najdiIzbirnik();
+  naDan(danIzbirnika(obdobje));
   // vinograd odstranimo iz prizora (ne le skrijemo), da ga gumbi strani objekta ne prižgejo znova
   const vinograd = nasadi(scene, vrt).map((o) => [o, o.parent]);
   const prikazi = (da) => { vrt.visible = da; for (const [o, st] of vinograd) { if (da) o.removeFromParent(); else if (st && !o.parent) st.add(o); } };
@@ -286,6 +454,7 @@ function dodaj(renderer, scene, camera) {
   }
 
   const risi = () => { try { renderer.render(scene, camera); } catch { /* naslednja slika */ } };
+  if (obdobje) for (const t of ['input', 'change']) obdobje.addEventListener(t, () => { if (naDan(danIzbirnika(obdobje)) && vrt.visible) risi(); });
   // gumb za vklop in kartica z imenom rastline
   const c = document.createElement('div');
   // podatki (kartica rastline, seznam cen) levo od desnih gumbov (Pregled projekta, Vodnik); gumba v desni skupini nad njimi
