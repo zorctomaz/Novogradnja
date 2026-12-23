@@ -2,6 +2,7 @@
 //   NGNamembnost.poisci({ ko, st })          → { deli: [{ raba, opis, m2 }], ...razvrsti(deli) }
 //   NGNamembnost.razvrsti(deli)              → { skupina, vrsta, dovoljene, opis }
 //   NGNamembnost.izZelja([besedilo, …])      → vrsta, ki jo želje izrecno navajajo (velja zadnja), ali ""
+//   NGNamembnost.prikazana({ objekt, zelje, izbrana }) → objekt s pravo vrsto za prikaz starejših obdelav
 //   NGNamembnost.izberi({ vrsta, zelje, raba }) → { vrsta, vir: "izbrano" | "zelje" | "opn" | "privzeto" }
 //   NGNamembnost.neskladje(vrsta, raba)      → opozorilo ali ""
 // Pravilo: samo vinogradniška ali kmetijska parcela → zidanica, stavbno zemljišče → enodružinska hiša,
@@ -51,7 +52,7 @@
   const OMEMBE = [
     [ZIDANICA, /\bzidanic\p{L}*/giu],
     [HISA, /(?<!\p{L})(eno)?(družinsk|stanovanjsk)\p{L}*\s+(hiš|objekt|stavb)\p{L}*/giu],
-    [POCITNISKA, /(?<!\p{L})(počitnišk\p{L}*\s+(hiš|objekt)|vikend\s+hiš|vikendic|brunaric)\p{L}*/giu],
+    [POCITNISKA, /(?<!\p{L})(počitnišk\p{L}*\s+(hiš|objekt)|vikend\s+hiš|vikendic)\p{L}*/giu],
     [INDUSTRIJA, /(?<!\p{L})((industrijsk|proizvodn|skladiščn)\p{L}*\s+(objekt|stavb|hal)|tovarn)\p{L}*/giu],
   ];
   const NI_ZELJA = /(sosed\p{L}*|(?<!\p{L})(ne|ni|nočem|brez|namesto))(\s+\p{L}+)?\s*$/iu;
@@ -62,6 +63,13 @@
       if (najdene.length) return najdene.sort((a, b) => a[0] - b[0])[0][1];
     }
     return "";
+  }
+  // Do 23. 12. 2026 je stran ob prazni izbiri zapisala »enodružinska hiša«. Izbrana je le vrsta med podatki projekta;
+  // sicer velja omemba v željah, brez nje je ne prikažemo (enako kot lokalno/vrsta.py)
+  function prikazana({ objekt, zelje, izbrana }) {
+    const o = objekt || {};
+    if (izbrana || !zelje || o.vrsta !== HISA) return objekt;
+    return { ...o, vrsta: izZelja(zelje) || undefined };
   }
   function izberi({ vrsta, zelje, raba }) {
     if (vrsta) return { vrsta, vir: "izbrano" };
@@ -133,5 +141,5 @@
     const k = `${String(ko).trim().toLowerCase()}/${String(st).trim()}`;
     return predpomnilnik[k] || (predpomnilnik[k] = prenesi(ko, String(st).trim()).catch((e) => { delete predpomnilnik[k]; throw e; }));
   }
-  window.NGNamembnost = { VRSTE, razvrsti, izZelja, izberi, neskladje, poisci };
+  window.NGNamembnost = { VRSTE, razvrsti, izZelja, prikazana, izberi, neskladje, poisci };
 })();
