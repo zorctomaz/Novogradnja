@@ -165,6 +165,12 @@
           const popravki = [...((isti && isti.popravek && isti.popravek.popravki) || []), besedilo];
           deli[vrsta] = { ...vhod, zelje: [...(vhod.zelje || []), ...popravki].slice(-40), popravek: { osnova: verzija, popravki } };
         }
+        // popravek, ki imenuje vrsto objekta (»zgradi zidanico«), popravi tudi zapis vrste, sicer ostane tista iz stare verzije
+        const novaVrsta = vrsta === "zgradi" ? window.NGNamembnost.izZelja([besedilo]) : "";
+        if (novaVrsta) {
+          const z = deli.zgradi, pr = z.projekt || {};
+          deli.zgradi = { ...z, objekt: { ...z.objekt, vrsta: novaVrsta }, projekt: { ...pr, objekt: { ...pr.objekt, vrsta: novaVrsta } } };
+        }
         const o = await this.posljiLokalno(projektId, deli);
         // Popravek ostane tudi med željami projekta, da ga upošteva naslednja polna gradnja iste parcele.
         // Opravilo je že oddano, zato neuspeh tega zapisa ne sme sprožiti ponovnega pošiljanja.
@@ -172,7 +178,7 @@
         const n = p && p.nastavitve;
         if (n && enaka(n.parcela)) {
           const zelje = [...(n.zelje || []), { besedilo, glas: !!glas, cas: new Date().toISOString() }].slice(-100);
-          await db.from("projekti").update({ nastavitve: { ...n, zelje } }).eq("id", projektId);
+          await db.from("projekti").update({ nastavitve: { ...n, zelje, ...(novaVrsta && { objekt: { ...n.objekt, vrsta: novaVrsta } }) } }).eq("id", projektId);
         }
         return o;
       },
@@ -198,6 +204,8 @@
           .select("id,vhod,stanje,napredek,rezultati,poraba,napaka,ustvarjeno,konec")
           .eq("projekt_id", projektId).order("ustvarjeno", { ascending: false }).limit(200);
         if (error) throw new Napaka(prevod(error));
+        for (const { vhod } of data || []) if (vhod && vhod.zgradi)
+          vhod.zgradi.objekt = window.NGNamembnost.prikazana({ ...vhod.zgradi, izbrana: ((vhod.zgradi.projekt || {}).objekt || {}).vrsta });
         return data || [];
       },
       // zadnja uspešna obdelava izbrane vrste za projekt (RLS: samo lastnik)
@@ -211,11 +219,11 @@
       // vse obdelave prijavljenega lastnika, najnovejša prva (RLS); brez polnih rezultatov, ker so veliki
       async seznamObdelav() {
         const { data, error } = await (await c()).from("obdelave")
-          .select("id,projekt_id,vrsta,stanje,delavec,napaka,datoteke,ustvarjeno,zacetek,konec,ko:vhod->>ko,st:vhod->>st,objekt:vhod->objekt,zelje:vhod->zelje,"
+          .select("id,projekt_id,vrsta,stanje,delavec,napaka,datoteke,ustvarjeno,zacetek,konec,ko:vhod->>ko,st:vhod->>st,objekt:vhod->objekt,zelje:vhod->zelje,izbrana:vhod->projekt->objekt->>vrsta,"
             + "sifra_ko:rezultat->parcela->>ko,stroski:rezultat->stroski,ocena:rezultat->skladnost->>skupna_ocena,stevilo:rezultat->stevilo")
           .in("vrsta", ["opn", "zgradi", "sadovnjak"]).order("ustvarjeno", { ascending: false }).limit(500);
         if (error) throw new Napaka(prevod(error));
-        return (data || []).map((o) => Object.assign(o, { napaka: razloziNapako(o.napaka) }));
+        return (data || []).map((o) => Object.assign(o, { napaka: razloziNapako(o.napaka), objekt: window.NGNamembnost.prikazana(o) }));
       },
       // poln rezultat ene obdelave (verzije)
       async obdelava(id) {

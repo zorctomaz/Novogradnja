@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import httpx  # noqa: E402
 
 import seja as sj  # noqa: E402
+import vrsta as vr  # noqa: E402
 
 IME = {"opn": "Pogoji OPN", "zgradi": "3D model", "sadovnjak": "Gozdni vrt"}
 OGLED = "https://novogradnja.fotra.net/ogled.html?"
@@ -33,8 +34,9 @@ def _kratko(b, n: int = 160) -> str:
 def opis(vhod: dict) -> str:
     """Objekt, mere in zadnja želja oziroma zahtevani popravki."""
     deli = [v for k in ("zgradi", "sadovnjak", "opn") if (v := vhod.get(k))]
-    b = next((v["objekt"] for v in deli if v.get("objekt")), {})
-    d = [b["vrsta"]] if b.get("vrsta") else []
+    del_ = next((v for v in deli if v.get("objekt")), {})
+    b, vrsta = del_.get("objekt") or {}, vr.prikazana(del_)
+    d = [vrsta] if vrsta else []
     if b.get("dolzina") and b.get("sirina"):
         d.append(f"{b['dolzina']} × {b['sirina']} m".replace(".", ","))
     if b.get("etaze"):
