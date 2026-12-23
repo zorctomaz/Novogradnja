@@ -20,6 +20,7 @@
     "zidanica": { ime: "zidanica", tozilnik: "zidanico", cena: [1400, 1700, 2200], prikljucki: [4000, 9000, 18000], bivanje: false },
     "enodružinska hiša": { ime: "enodružinska hiša", cena: [1900, 2300, 2900], prikljucki: [8000, 15000, 25000], bivanje: true },
     "počitniška hiša": { ime: "počitniška hiša", tozilnik: "počitniško hišo", cena: [1800, 2200, 2700], prikljucki: [5000, 11000, 20000], bivanje: false },
+    "industrijski objekt": { ime: "industrijski objekt", cena: [900, 1300, 1900], prikljucki: [15000, 30000, 60000], bivanje: false },
     "pomožni objekt": { ime: "pomožni objekt", cena: [600, 900, 1300], prikljucki: [0, 2000, 5000], bivanje: false, majhen: true },
     "drugo": { ime: "objekt", cena: [1800, 2300, 2900], prikljucki: [5000, 12000, 22000], bivanje: false },
   };
