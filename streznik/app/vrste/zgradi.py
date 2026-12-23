@@ -30,6 +30,8 @@ class Vhod(BaseModel):
     zelje: list[str] = Field(default_factory=list, max_length=40)
     # dodatni podatki projekta (npr. razdelki obrazca), le za Claude
     projekt: dict = Field(default_factory=dict)
+    # slike primera v vedru »vzori« (<projekt>/<ime>); prenese jih delavec, ker pozna projekt opravila
+    vzori: list[str] = Field(default_factory=list, max_length=3)
 
 
 def _opn_za_claude(vhod: Vhod, n: Nastavitve, claude) -> tuple[dict | None, float, str]:
@@ -51,7 +53,7 @@ def _opn_za_claude(vhod: Vhod, n: Nastavitve, claude) -> tuple[dict | None, floa
     return strnjeno, float(r.get("stroski", {}).get("skupaj_usd", 0.0)), ""
 
 
-def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None):
+def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None, slike: list[bytes] | None = None):
     from . import Rezultat
 
     n = nastavitve or Nastavitve.iz_okolja()
@@ -67,7 +69,8 @@ def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None):
     pogoji, opn_usd, opn_napaka = _opn_za_claude(vhod, n, claude)
     projekt = {"objekt": vhod.objekt.model_dump(exclude_none=True), "zelje": vhod.zelje} | (
         {"drugo": vhod.projekt} if vhod.projekt else {})
-    html, strosek = zgradi.napisi(claude, T, pogoji, projekt, model=n.zgradi_model, napor=n.zgradi_napor)
+    html, strosek = zgradi.napisi(claude, T, pogoji, projekt, model=n.zgradi_model, napor=n.zgradi_napor,
+                                   slike=slike)
     strosek["opn_usd"] = round(opn_usd, 4)
     strosek["izdelava_usd"] = strosek["skupaj_usd"]
     strosek["skupaj_usd"] = round(strosek["skupaj_usd"] + opn_usd, 4)

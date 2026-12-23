@@ -12,6 +12,7 @@
     return {
       ...l, popravki, zelje: edinstveni(deli.flatMap((v) => v.zelje || [])), parcela: deli[0] || {},
       objekt: ((l.vhod.zgradi || l.vhod.opn || {}).objekt) || {},
+      slik: !popravki.length && ((l.vhod.zgradi || {}).vzori || []).length,
       zetoni: l.poraba && l.poraba.skupaj, brezSprememb: !!l.poraba && l.poraba.nacin === "brez_sprememb",
       // del brez sprememb opravilo le prenese iz prejšnje verzije; nove so samo tiste, ki so nastale po oddaji
       nastale: Object.values(l.rezultati || {}).map((r) => verzije.find((o) => o.id === r.id)).filter((o) => o && new Date(o.ustvarjeno) >= new Date(l.ustvarjeno)),
@@ -50,6 +51,7 @@
       const poraba = z.samo ? (V.tece(z) ? "" : V.strosek(z)) : z.zetoni ? z.zetoni.toLocaleString("sl-SI") + " žetonov" : "";
       return `<li class="zh"><div class="zh-g"><b>${esc(V.kdaj(z.ustvarjeno))}</b><span class="zh-v">${vrsta}${esc(ime)}</span></div>
         ${z.nove.length ? seznamHtml(z.nove) : z.opis ? "" : '<p class="mut">Brez novih želja.</p>'}
+        ${z.slik ? `<p>Priložene slike primera: ${z.slik}</p>` : ""}
         ${z.opis ? `<p>Objekt: ${esc(z.opis)}</p>` : ""}
         ${z.stare.length ? `<details class="zh-s"><summary>Prejšnje želje, ki še veljajo (${z.stare.length})</summary>${seznamHtml(z.stare)}</details>` : ""}
         <p class="${z.stanje === "napaka" ? "zh-n" : ""}"><b>${esc(stanje)}</b>${z.konec && z.stanje === "koncano" ? " " + esc(V.kdaj(z.konec)) : ""}${podrobno ? ": " + esc(podrobno) : ""}</p>
