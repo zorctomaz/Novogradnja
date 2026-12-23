@@ -24,7 +24,7 @@ log = logging.getLogger(__name__)
 
 class Vhod(BaseModel):
     ko: str = Field(min_length=1, max_length=60)
-    st: str = Field(min_length=1, max_length=20, pattern=r"^[0-9]+(/[0-9]+)?$")
+    st: str = Field(min_length=1, max_length=20, pattern=r"^\*?[0-9]+(/[0-9]+)?$")
     zelje: list[str] = Field(default_factory=list, max_length=40)
     projekt: dict = Field(default_factory=dict)
 

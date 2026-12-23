@@ -107,3 +107,16 @@ def test_obdelaj(monkeypatch):
     assert set(r.datoteke) == {"model.html", "teren.json"}
     assert r.povzetek["stroski"]["skupaj_usd"] == pytest.approx(0.954 + 0.25)
     assert b"1.20 USD" in r.datoteke["model.html"][0]
+
+
+@pytest.mark.parametrize("ime", ["opn", "parcela", "sadovnjak", "zgradi"])
+def test_stevilka_stavbne_parcele_z_zvezdico(ime):
+    """*224/5 in 224/5 sta v katastru različni parceli; zvezdica mora priti do iskanja nespremenjena."""
+    from pydantic import ValidationError
+
+    vhod = {"ko": "1452", "objekt": {}, "zelje": ["klet"]}
+    for st in ("*224/5", "*12", "224/5"):
+        assert VRSTE[ime].vhod.model_validate(vhod | {"st": st}).st == st
+    for st in ("**224/5", "224/*5", "*", "224/5*"):
+        with pytest.raises(ValidationError, match="pattern"):
+            VRSTE[ime].vhod.model_validate(vhod | {"st": st})
