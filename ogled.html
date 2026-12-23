@@ -39,13 +39,14 @@
 <script src="js/nastavitve.js?v=20261217c"></script>
 <script src="js/zaledje.js?v=20261222f"></script>
 <script src="js/glas.js?v=20261222a"></script>
-<script src="js/vodnik.js?v=20261221a"></script>
+<script src="js/vodnik.js?v=20261223a"></script>
 <script src="js/pregled.js?v=20261222a"></script>
 <script src="js/verzije.js?v=20261222g"></script>
-<script src="js/popravki.js?v=20261222f"></script>
-<script src="js/orodja3d.js?v=20261222d"></script>
+<script src="js/popravki.js?v=20261223a"></script>
+<script src="js/orodja3d.js?v=20261223a"></script>
 <script src="js/telefon.js?v=20261222a"></script>
-<script src="js/potrdi-obdelavo.js?v=20261222a"></script>
+<script src="js/namembnost.js?v=20261223a"></script>
+<script src="js/potrdi-obdelavo.js?v=20261223a"></script>
 <script>
 // Konfigurator: 3D pogled projekta z orodji na vrhu (js/orodja3d.js).
 //   ?projekt=<id>            zadnji model projekta; brez modela prazen prostor, ki se dograjuje
@@ -55,7 +56,7 @@
 // jo prenesemo s prijavo lastnika in prikažemo v izoliranem okvirju (sandbox brez dostopa do prijave).
 const POT = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/(model|sadovnjak)\.html$/, VRT = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/plan\.json$/;
 const sp = document.getElementById("sporocilo"), qs = new URLSearchParams(location.search);
-const stanje = { projekt: "", parcela: null, objekt: {}, pot: "", vrt: "" };  // kar je zdaj prikazano
+const stanje = { projekt: "", parcela: null, objekt: {}, zelje: [], gradnja: false, pot: "", vrt: "" };  // kar je zdaj prikazano
 let zaporedje = 0, zadnjiRezultat = null, obdelava = { besedilo: "", tece: false };
 
 function obvestilo(besedilo, gumb, dejanje) {
@@ -79,7 +80,8 @@ function prazno() {
   if (obdelava.tece) { obvestilo(`Parcela ${st}: ${obdelava.besedilo} Model se pokaže tukaj.`); return; }
   obvestilo(obdelava.besedilo || `Za parcelo ${st} modela še ni. Dodajte želje in kliknite »Obdelaj«; model se pokaže tukaj.`, "Obdelaj", async (e) => {
     const b = e.currentTarget; b.disabled = true;
-    if (await window.NGPotrdi()) orodja.obdelaj(); else b.disabled = false;
+    const parcela = stanje.parcela, izbor = await window.NGPotrdi(stanje.gradnja ? { parcela, objekt: stanje.objekt, zelje: stanje.zelje } : null);
+    if (izbor) orodja.obdelaj({ ...izbor, parcela }); else b.disabled = false;
   });
 }
 
@@ -158,6 +160,7 @@ function obSporocilu(d) {
   else if (d.ng === "projekt") {
     const drug = stanje.projekt !== d.projekt;
     stanje.projekt = d.projekt; stanje.parcela = d.parcela || null; stanje.objekt = d.objekt || {};
+    stanje.zelje = d.zelje || []; stanje.gradnja = (d.funkcije || []).includes("model3d");
     if (drug) { obdelava = { besedilo: "", tece: false }; zadnjiRezultat = null; naslov(); pocisti(); obvestilo("Nalagam projekt …"); }
     else pregled.osvezi();
   } else if (d.ng === "rezultat") {

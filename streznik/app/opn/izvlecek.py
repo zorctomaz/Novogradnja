@@ -25,6 +25,7 @@ VRSTE_OBJEKTOV: dict[str, list[str]] = {
     "zidanica": ["zidanic", "vinsk", "vinograd", "trajn"],
     "enodružinska hiša": ["stanovanjsk", "enostanovanj", "enodružin", "11100", "1110"],
     "počitniška hiša": ["počitnišk", "vikend", "11100"],
+    "industrijski objekt": ["industrijsk", "proizvodn", "skladišč", "gospodarsk"],
     "pomožni objekt": ["nezahtevn", "enostavn", "pomožn"],
     "drugo": [],
 }

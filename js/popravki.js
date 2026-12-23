@@ -43,6 +43,16 @@
   // v modelu je odprta plošča na levi: gumb bi jo prekrival
   const umakni = (da) => document.documentElement.classList.toggle("ppUmik", da);
 
+  // popravek zahteva drugo vrsto objekta, kot jo parcela po OPN dopušča; če podatkov ni, popravka ne ustavimo
+  async function neskladje(verzija, besedilo) {
+    const N = window.NGNamembnost, vrsta = N.izZelja([besedilo]);
+    if (!vrsta) return "";
+    try {
+      const v = (await window.NG.seznamObdelav()).find((x) => x.id === verzija);
+      return v ? N.neskladje(vrsta, await N.poisci(v)) : "";
+    } catch { return ""; }
+  }
+
   function ustvari(moznosti) {
     const NG = window.NG;
     const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
@@ -60,7 +70,7 @@
       <p id="ppMicStanje" role="status"></p><p id="ppNapaka" class="n" role="alert"></p><p id="ppStanje" role="status"></p>`;
     document.body.append(g, o);
     const $ = (id) => o.querySelector("#" + id), besedilo = $("ppBesedilo");
-    let govorjeno = false, tik = null;
+    let govorjeno = false, tik = null, opozorjeno = "";
 
     const mic = window.NGGlas.mikrofon($("ppMic"), $("ppMicStanje"), {
       navodilo: "Govorite. Besedilo lahko pred pošiljanjem popravite.",
@@ -104,6 +114,8 @@
       const vrste = Object.keys(deli), del = vrste.length > 1 ? o.querySelector("[name=ppDel]:checked").value : vrste[0];
       b.disabled = true; $("ppStanje").textContent = "Pošiljam …"; clearTimeout(tik);
       try {
+        const n = del === "zgradi" && opozorjeno !== t ? await neskladje(deli[del], t) : "";
+        if (n) { opozorjeno = t; $("ppStanje").textContent = ""; $("ppNapaka").textContent = `⚠ ${n} Če želite popravek vseeno, znova kliknite »Pošlji v obdelavo«.`; return; }
         const l = await NG.posljiPopravek(projekt, del, deli[del], t, govorjeno);
         besedilo.value = ""; govorjeno = false; moznosti.obPoslano();
         await spremljaj(l.id);
