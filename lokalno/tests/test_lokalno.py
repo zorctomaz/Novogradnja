@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parents[2] / "streznik")]
 
+import claude_cli  # noqa: E402
 import delavec  # noqa: E402
 from app.vrste import Rezultat  # noqa: E402
 from claude_cli import ClaudeCLI, NapakaClaude  # noqa: E402
@@ -538,3 +539,31 @@ def test_omejitev_v_porabi_opravila(monkeypatch, tmp_path, lazni, capsys, parcel
     assert merilec.skupaj()["okno"]["poraba"] == po - 10
     izpis = capsys.readouterr().out
     assert f"Okno 5 ur: Pred: 10 % / Po: {po} %" in izpis and ("tekla hkrati" in izpis) == hkrati
+
+
+def test_slika_gre_v_claude_kot_stream_json(lazni):
+    c, klici = lazni({"result": "ok"})
+    slika = {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": "AAAA"}}
+    with c.beta.messages.stream(**KW | {"messages": [{"role": "user", "content": [slika, {"type": "text", "text": "č"}]}]}) as t:
+        assert t.get_final_message().content[0].text == "ok"
+    k = klici()[0]
+    assert k["arg"][k["arg"].index("--input-format") + 1] == "stream-json" and "--verbose" in k["arg"]
+    assert json.loads(k["vhod"])["message"]["content"][0] == slika
+    assert claude_cli._izid('{"type":"system"}\n{"type":"result","result":"x"}\n')["result"] == "x"
+
+
+def test_vzori_le_iz_mape_projekta_in_nova_slika_je_polna_gradnja():
+    class S:
+        def prenesi(self, pot, vedro):
+            return f"{vedro}:{pot}".encode()
+    g = delavec.Gradnja(S(), {"projekt_id": "p1", "vhod": {}}, None)
+    assert g._vzori(["p1/a-1.jpg"]) == [b"vzori:p1/a-1.jpg"]
+    for pot in ("p2/a.jpg", "p1/../p2/a.jpg", "p1/a.html"):
+        with pytest.raises(delavec.NapakaObdelave):
+            g._vzori([pot])
+    staro = [_obd("s", "zgradi", vzori=["p1/a.jpg"])]
+
+    def nacin(**v):
+        return pp.nacrtuj({"zgradi": staro[0]["vhod"] | v}, staro)["zgradi"].nacin
+    assert nacin(vzori=["p1/a.jpg", "p1/b.jpg"]) == pp.POLNA
+    assert nacin(vzori=[]) == nacin() == pp.PRENOS

@@ -78,6 +78,9 @@
       obBesedilu: (t) => { besedilo.value = (besedilo.value.trim() + " " + t.trim()).trim().slice(0, 1000); govorjeno = true; $("ppMicStanje").textContent = ""; },
       obStanju: (da) => { $("ppPoslji").disabled = da; },  // da se zadnje povedane besede ne izgubijo
     });
+    besedilo.addEventListener("input", () => {
+      if (/https?:\/\/|www\./i.test(besedilo.value)) $("ppMicStanje").textContent = "Povezave gradnja ne more odpreti. Zgled opišite z besedami ali naložite njegovo sliko v plošči Objekt (»Naloži sliko primera«).";
+    });
     const odpri = (da) => {
       if (da) moznosti.obOdpiranju();
       o.hidden = !da; g.setAttribute("aria-expanded", String(da));

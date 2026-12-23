@@ -1,5 +1,8 @@
 """Vrsta »zgradi«: priprava sporočila, preverba strani, vstavljanje terena in stroška (brez pravega klica)."""
 
+import random
+import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -120,3 +123,34 @@ def test_stevilka_stavbne_parcele_z_zvezdico(ime):
     for st in ("**224/5", "224/*5", "*", "224/5*"):
         with pytest.raises(ValidationError, match="pattern"):
             VRSTE[ime].vhod.model_validate(vhod | {"st": st})
+
+
+def test_smeri_zasnove_so_raznolike_in_ustrezajo_rabi():
+    zid = {"objekt": {"vrsta": "zidanica"}}
+    for i in range(30):
+        s = zgradi.smeri_zasnove(zid, izbor=random.Random(i))
+        assert len({z["ime"] for z in s}) == 4 and all(z["streha"].startswith("dvokapnica") for z in s)
+        h = zgradi.smeri_zasnove({"objekt": {"vrsta": "enodružinska hiša"}}, izbor=random.Random(i))
+        assert sum(z["streha"].startswith("dvokapnica") for z in h) >= 2
+    assert len({zgradi.smeri_zasnove(zid, izbor=random.Random(i))[0]["ime"] for i in range(30)}) > 4
+    assert zgradi.vrsta_rabe({"objekt": {}, "zelje": ["Zidanica s teraso"]}) == "zidanica"
+    assert zgradi.smeri_zasnove({"objekt": {"vrsta": "industrijski objekt"}})
+
+
+def test_slike_primera_gredo_v_sporocilo():
+    c = LazniClaude(STRAN)
+    zgradi.napisi(c, T, None, {}, model="m", napor="low", slike=[b"\xff\xd8\xff123"])
+    v = c.klici[0]["messages"][0]["content"]
+    assert [b["type"] for b in v] == ["text", "image", "text"] and v[1]["source"]["media_type"] == "image/jpeg"
+    assert "## Primer objekta" in v[2]["text"] and "## Smeri zasnove" in v[2]["text"]
+    with pytest.raises(zgradi.NapakaZgradi, match="Slika primera 1"):
+        zgradi.vsebina("x", [b"<html>"])
+
+
+def test_primer_je_usklajen_z_gradniki():
+    koren = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(koren / "streznik/orodja"))
+    from primer_zgradi import sestavi
+    html = sestavi((koren / "model.html").read_text(encoding="utf-8"), (zgradi.MAPA / "gradniki.js").read_text(encoding="utf-8"))
+    assert html == zgradi.primer(), "poženi python3 streznik/orodja/primer_zgradi.py"
+    assert 'src="js/' not in html and "np-cta" not in html

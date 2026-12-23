@@ -60,6 +60,23 @@ def _json(s: str) -> str:
     return s[i:j + 1] if 0 <= i < j else s
 
 
+def _s_slikami(messages) -> str | None:
+    """Sporočilo s slikami v obliki stream-json; None, če slik ni in zadošča navadno besedilo."""
+    if not any(isinstance(m["content"], list) and any(b.get("type") == "image" for b in m["content"]) for m in messages):
+        return None
+    bloki = [b for m in messages for b in (m["content"] if isinstance(m["content"], list) else [{"type": "text", "text": m["content"]}])]
+    return json.dumps({"type": "user", "message": {"role": "user", "content": bloki}}) + "\n"
+
+
+def _izid(izpis: str) -> dict:
+    """Končni dogodek »result«: izpis je en JSON (json) ali en dogodek na vrstico (stream-json)."""
+    try:
+        d = json.loads(izpis)
+    except ValueError:
+        d = [json.loads(v) for v in izpis.splitlines() if v.strip()]
+    return next(x for x in reversed(d if isinstance(d, list) else [d]) if x.get("type", "result") == "result")
+
+
 class ClaudeCLI:
     def __init__(self, exe: str | None = None, prehod=None, merilec=None):
         """prehod: skupen semafor vseh opravil, ki omeji število hkratnih procesov `claude -p`.
@@ -81,13 +98,15 @@ class ClaudeCLI:
         return sum(self.poraba.values())
 
     def _klic(self, *, model, max_tokens, system, messages, output_config=None, orodja: str = "", **_):
-        sporocilo = "\n\n".join(_besedilo(m["content"]) for m in messages)
+        slike = _s_slikami(messages)
+        sporocilo = slike or "\n\n".join(_besedilo(m["content"]) for m in messages)
+        oblika = ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"] if slike else ["--output-format", "json"]
         okolje = okolje_narocnine()
         okolje["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = str(max(max_tokens, 32000))
         with tempfile.TemporaryDirectory() as mapa:
             navodila = Path(mapa) / "navodila.txt"
             navodila.write_text(_besedilo(system), encoding="utf-8")
-            ukaz = [self.exe, "-p", "--output-format", "json", "--model", model, "--system-prompt-file", str(navodila),
+            ukaz = [self.exe, "-p", *oblika, "--model", model, "--system-prompt-file", str(navodila),
                     "--effort", (output_config or {}).get("effort", "low"), "--safe-mode", "--strict-mcp-config",
                     "--no-session-persistence", "--tools", orodja]
             if orodja:
@@ -99,9 +118,7 @@ class ClaudeCLI:
             except subprocess.TimeoutExpired as e:
                 raise NapakaClaude(f"Claude Code ni odgovoril v {CAS_S // 60} minutah.") from e
         try:
-            d = json.loads(p.stdout)
-            if isinstance(d, list):
-                d = next(x for x in reversed(d) if x.get("type") == "result")
+            d = _izid(p.stdout)
         except (ValueError, StopIteration) as e:
             raise NapakaClaude(f"Claude Code se je ustavil (koda {p.returncode}): {(p.stderr or p.stdout)[-400:].strip()}") from e
         u = d.get("usage") or {}

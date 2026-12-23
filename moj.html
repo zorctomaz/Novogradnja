@@ -79,6 +79,8 @@
   .projekti button small{display:block;font-weight:400;font-size:13px;opacity:.8}
   .zacetek>.btn{min-height:56px;padding:0 30px;font-size:18px}
   .zacetek details{flex:1 1 260px}.zacetek summary{cursor:pointer;color:var(--mut);font-size:15px;min-height:44px;display:flex;align-items:center}
+.vzor-vnos{position:absolute;width:1px;height:1px;opacity:0}label[for=vzorVnos]:has(+ .vzor-vnos:focus-visible){outline:3px solid currentColor;outline-offset:2px}
+.vzori{list-style:none;display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 0;padding:0}.vzori li{position:relative}.vzori img{display:block;width:150px;height:105px;object-fit:cover;border-radius:10px;background:#e9dcc8}.vzori button{position:absolute;right:4px;top:4px;width:32px;height:32px;border:0;border-radius:50%;background:#4a2f22;color:#fff;font-size:18px;line-height:1;cursor:pointer}
 </style>
 <script>
 // konfigurator (ogled.html) to stran vdela kot stransko ploščo: ?vdelano=1&projekt=<id>&plosca=<ime>
@@ -300,13 +302,13 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
 
 <script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261222f"></script>
+<script src="js/zaledje.js?v=20261223v"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
 <script src="js/izvoz.js?v=20261222e"></script>
 <script src="js/pregled.js?v=20261222a"></script>
 <script src="js/verzije.js?v=20261222g"></script>
-<script src="js/zahteve.js?v=20261222a"></script>
+<script src="js/zahteve.js?v=20261223v"></script>
 <script src="js/namembnost.js?v=20261223a"></script>
 <script src="js/potrdi-obdelavo.js?v=20261223a"></script>
 <script>
@@ -573,13 +575,55 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
       <p class="mut small">${gradnja ? "Pritisnite »Govori« in povejte, kaj želite graditi, ali napišite: »zidanica s kletjo in teraso na jug«, »dve spalnici v mansardi«, »vhod s ceste«." : "Povejte v mikrofon ali napišite, kaj želite: »vhod na južni strani«, »teraso nad kletjo«, »več češenj ob poti«. Upoštevamo jih pri zasnovi."}</p>
       <div class="vrsta"><button class="btn g mic" type="button" id="bMic" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Govori</span></button>
       <input type="text" id="zeljaVnos" placeholder="ali napišite željo in pritisnite Enter" style="flex:1 1 220px" maxlength="300" aria-label="Nova želja"></div>
-      <p class="mut small" id="micStanje" role="status" style="margin-top:6px"></p>
+      <p class="mut small" id="micStanje" role="status" style="margin-top:6px"></p>${gradnja && NG.nacin !== "demo" ? `
+      <div class="vrsta" style="margin-top:10px"><label class="btn g" for="vzorVnos" style="cursor:pointer">Naloži sliko primera</label><input type="file" id="vzorVnos" accept="image/*" multiple class="vzor-vnos">
+      <span class="mut small" style="flex:1 1 220px">Objekt bo po zunanjem izgledu podoben sliki, kolikor dopuščata parcela in OPN. Največ 3 slike, prva je glavna. Nova slika pomeni novo zasnovo (polna gradnja).</span></div>
+      <p class="small" id="vzorStanje" role="status" style="margin-top:6px"></p><ul class="vzori" id="vzori"></ul>` : ""}
       <ul class="zelje" id="zelje"></ul></fieldset>`;
     $("#polja").innerHTML = html;
-    izrisiZelje(n.zelje || []);
+    izrisiZelje(n.zelje || []); izrisiVzore(n.vzori || []);
     pokaziPlosco();
     pripraviMikrofon();
     $("#zeljaVnos").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); dodajZeljo(e.target.value); e.target.value = ""; } });
+    if ($("#vzorVnos")) $("#vzorVnos").addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; naloziVzore(f); });
+  }
+
+  // slike primera: v nastavitvah projekta je [{ pot, ime }], datoteke so v zasebnem vedru »vzori«
+  let vzori = [];
+  const vzorUrl = {};  // pot -> naslov sličice, da se slika ne prenaša ob vsakem izrisu
+  const JE_POVEZAVA = /https?:\/\/|www\./i;
+  function izrisiVzore(v) {
+    vzori = v.slice();
+    const el = $("#vzori"); if (!el) return;
+    el.innerHTML = vzori.map((x, i) => `<li><img alt="${esc(x.ime)}" data-pot="${esc(x.pot)}"><button type="button" data-vzor="${i}" aria-label="Odstrani sliko ${esc(x.ime)}">×</button></li>`).join("");
+    el.querySelectorAll("img").forEach(async (img) => {
+      const pot = img.dataset.pot;
+      try { img.src = vzorUrl[pot] || (vzorUrl[pot] = URL.createObjectURL(await NG.slikaVzora(pot))); } catch { img.alt = "Slike ni bilo mogoče prikazati"; }
+    });
+  }
+  // pomanjša na 1400 px: za branje oblike zadošča, žetonov pa porabi manj
+  async function pomanjsaj(f) {
+    const b = await createImageBitmap(f, { imageOrientation: "from-image" }), k = Math.min(1, 1400 / Math.max(b.width, b.height));
+    const c = document.createElement("canvas"); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, 0, 0, c.width, c.height);
+    return new Promise((ok, ne) => c.toBlob((x) => x ? ok(x) : ne(new Error()), "image/jpeg", 0.85));
+  }
+  async function naloziVzore(datoteke) {
+    const p = izbran, el = $("#vzorStanje"), prosto = 3 - vzori.length;
+    if (!p || !datoteke.length) return;
+    if (prosto <= 0) { el.textContent = "Naložene so že 3 slike. Najprej eno odstranite."; return; }
+    el.textContent = "Nalagam …";
+    let sporocilo = datoteke.length > prosto ? "Dodane so samo prve slike, največ 3 na projekt." : "Slika je dodana. Upoštevana bo ob naslednji obdelavi.";
+    for (const f of datoteke.slice(0, prosto)) {
+      let slika;
+      try { slika = await pomanjsaj(f); } catch { sporocilo = `Slike »${f.name}« ni mogoče odpreti. Shranite jo kot JPG ali PNG.`; continue; }
+      try {
+        const pot = await NG.naloziVzor(p.id, slika);
+        if (izbran !== p) return;
+        izrisiVzore([...vzori, { pot, ime: f.name.slice(0, 80) }]); oznaciSpremembo();
+      } catch (e) { sporocilo = e.message; break; }
+    }
+    if (izbran === p) $("#vzorStanje").textContent = sporocilo;
   }
 
   let zelje = [];
@@ -592,6 +636,7 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     if (!b) return;
     izrisiZelje([...zelje, { besedilo: b, glas, cas: new Date().toISOString() }].slice(-100));
     oznaciSpremembo();
+    if (JE_POVEZAVA.test(b)) $("#micStanje").textContent = "Povezave gradnja ne more odpreti. Zgled opišite z besedami ali naložite njegovo sliko.";
   }
 
   function pripraviMikrofon() {
@@ -621,6 +666,7 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
       if (!(izbran.nastavitve || {})[sk] && Object.values(n[sk]).every((v) => v === false || (Array.isArray(v) && !v.length))) delete n[sk];
     }
     n.zelje = zelje;
+    if (vzori.length) n.vzori = vzori; else delete n.vzori;
     return n;
   }
   const trenutno = () => JSON.stringify({ naziv: $("#pNaziv").value.trim(), nastavitve: preberiObrazec() });
@@ -793,12 +839,12 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
   const vhodObjekt = (obj) => Object.fromEntries(Object.entries({ vrsta: obj.vrsta || "enodružinska hiša", dolzina: obj.dolzina, sirina: obj.sirina, etaze: obj.etaze, naklon: obj.naklon, streha: obj.streha, kritina: obj.kritina, sleme: obj.sleme }).filter(([, v]) => v !== undefined && v !== ""));
   const zeljeVhod = () => zelje.map((z) => String(z.besedilo).slice(0, 1000)).slice(-40);
   function vhod3d(n) {
-    let projekt = Object.fromEntries(Object.entries(n).filter(([k]) => !["zelje", "parcela"].includes(k)));
+    let projekt = Object.fromEntries(Object.entries(n).filter(([k]) => !["zelje", "parcela", "vzori"].includes(k)));
     if (JSON.stringify(projekt).length > 8000) projekt = {};
-    return { ko: String(n.parcela.ko), st: String(n.parcela.st), objekt: vhodObjekt(n.objekt || {}), zelje: zeljeVhod(), projekt };
+    return { ko: String(n.parcela.ko), st: String(n.parcela.st), objekt: vhodObjekt(n.objekt || {}), zelje: zeljeVhod(), projekt, ...(n.vzori ? { vzori: n.vzori.map((x) => x.pot) } : {}) };
   }
   function vhodVrt(n) {
-    let projekt = Object.fromEntries(Object.entries(n).filter(([k]) => !["zelje", "parcela", "objekt"].includes(k)));
+    let projekt = Object.fromEntries(Object.entries(n).filter(([k]) => !["zelje", "parcela", "objekt", "vzori"].includes(k)));
     if (JSON.stringify(projekt).length > 6000) projekt = {};
     return { ko: String(n.parcela.ko), st: String(n.parcela.st), zelje: zeljeVhod(), projekt };
   }
@@ -869,6 +915,8 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
       const brezImena = () => { if (trenutno() === osnova || naziv) return false; napaka("Najprej vpišite ime projekta (plošča Projekt)."); return true; };
       if (brezImena()) return;
       if (potrjeno && (potrjeno.parcela.ko !== par0.ko || potrjeno.parcela.st !== par0.st)) { napaka("Parcela je bila medtem spremenjena. Znova kliknite »Obdelaj« na plošči Parcela."); return; }
+      if (projekt.funkcije.includes("model3d") && !vzori.length && zelje.some((z) => JE_POVEZAVA.test(z.besedilo))
+        && !confirm("Med željami je povezava, ki je gradnja ne more odpreti, zato objekt zgledu ne bo podoben. Naložite sliko primera pri »Vaše želje«.\n\nVseeno pošljem brez slike?")) return;
       const izbor = potrjeno || await NGPotrdi(projekt.funkcije.includes("model3d") ? { parcela: par0, objekt: preberiObrazec().objekt || {}, zelje: zeljeVhod() } : null);
       if (!izbor || izbran !== projekt) return;
       // potrjena vrsta objekta se shrani v projekt, da jo kažejo tudi vodnik, izvoz in seznam verzij
@@ -1055,6 +1103,7 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
   $("#projekti").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (!b || (izbran && b.dataset.id === izbran.id)) return;
     if (izbran && trenutno() !== osnova && !confirm("Imate neshranjene spremembe. Jih zavržem?")) return;
     odpriProjekt(b.dataset.id); });
+  $("#urejevalnik").addEventListener("click", (e) => { const b = e.target.closest("[data-vzor]"); if (b) { izrisiVzore(vzori.filter((_, i) => i !== Number(b.dataset.vzor))); $("#vzorStanje").textContent = ""; oznaciSpremembo(); } });
   $("#urejevalnik").addEventListener("input", oznaciSpremembo);
   $("#urejevalnik").addEventListener("change", oznaciSpremembo);
   $("#urejevalnik").addEventListener("click", (e) => { const b = e.target.closest("#zelje button[data-i]"); if (b) { zelje.splice(Number(b.dataset.i), 1); izrisiZelje(zelje); oznaciSpremembo(); } });
