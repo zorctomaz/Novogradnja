@@ -100,8 +100,11 @@ def nacrtuj(vhodi: dict, prejsnje: list[dict], poslano: str | None = None) -> di
             nacrti[vrsta] = Nacrt(POLNA)
             continue
         s = spremembe(vrsta, iste[0]["vhod"], vhod)
-        # pogoje OPN bere predpomnilnik; druga vrsta objekta pa je nova zasnova in ne popravek
-        if s and (vrsta == "opn" or any(x.startswith("objekt.vrsta:") for x in s)):
+        # pogoje OPN bere predpomnilnik; nova slika primera in druga vrsta objekta sta nova zasnova in ne popravek
+        nov_zgled = set(vhod.get("vzori") or []) - set(iste[0]["vhod"].get("vzori") or [])
+        if vrsta == "zgradi" and nov_zgled:
+            nacrti[vrsta] = Nacrt(POLNA)
+        elif s and (vrsta == "opn" or any(x.startswith("objekt.vrsta:") for x in s)):
             nacrti[vrsta] = Nacrt(POLNA)
         else:
             nacrti[vrsta] = Nacrt(POPRAVEK if s else PRENOS, iste[0], s)

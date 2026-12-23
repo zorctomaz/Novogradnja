@@ -237,6 +237,18 @@
         if (error || !data) throw new Napaka("Datoteke ni bilo mogoče prenesti. Prijavite se znova in poskusite še enkrat.");
         return data.text();
       },
+      // slika primera objekta v zasebnem vedru »vzori«; vrne pot <projekt>/<ime>.jpg
+      async naloziVzor(projektId, slika) {
+        const pot = `${projektId}/${crypto.randomUUID()}.jpg`;
+        const { error } = await (await c()).storage.from("vzori").upload(pot, slika, { contentType: "image/jpeg" });
+        if (error) throw new Napaka("Slike ni bilo mogoče naložiti. Prijavite se znova in poskusite še enkrat.");
+        return pot;
+      },
+      async slikaVzora(pot) {
+        const { data, error } = await (await c()).storage.from("vzori").download(pot);
+        if (error || !data) throw new Napaka("Slike ni bilo mogoče prenesti.");
+        return data;
+      },
       async zgodovina(id) {
         const { data, error } = await (await c()).from("projekt_spremembe").select("id,naziv,nastavitve,cas")
           .eq("projekt_id", id).order("id", { ascending: false }).limit(50);

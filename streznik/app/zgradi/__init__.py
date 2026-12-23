@@ -6,7 +6,9 @@ preveri stran in nanjo zapiše strošek izdelave.
 
 from __future__ import annotations
 
+import base64
 import json
+import random
 import re
 import time
 from pathlib import Path
@@ -30,6 +32,46 @@ def navodila() -> str:
 
 def primer() -> str:
     return (MAPA / "primer.html").read_text(encoding="utf-8")
+
+
+def vrsta_rabe(vhod: dict) -> str:
+    v = str((vhod.get("objekt") or {}).get("vrsta") or "").lower()
+    if re.search(r"zidanic|vinsk", v + " " + " ".join(vhod.get("zelje") or []).lower()):
+        return "zidanica"
+    return "industrijski" if re.search(r"industr|poslov|hala|sklad|proizvod|delavnic", v) else "hiša"
+
+
+def smeri_zasnove(vhod: dict, n: int = 4, izbor=random) -> list[dict]:
+    """Nekaj naključnih smeri zasnove za to rabo. Brez naključja Claude ob podobnih podatkih vedno izbere isto
+    obliko; vsaj dve sta z dvokapnico, ker jo OPN pogosto zahteva."""
+    vse = [z for z in json.loads((MAPA / "zasnove.json").read_text(encoding="utf-8")) if vrsta_rabe(vhod) in z["raba"]]
+    dvo = [z for z in vse if z["streha"].startswith("dvokapnica")]
+    izbrane = izbor.sample(dvo, min(2, len(dvo)))
+    ostale = [z for z in vse if z not in izbrane]
+    izbrane += izbor.sample(ostale, min(n - len(izbrane), len(ostale)))
+    izbor.shuffle(izbrane)
+    return [{k: v for k, v in z.items() if k != "raba"} for z in izbrane]
+
+
+def vrsta_slike(b: bytes) -> str | None:
+    """Vrsta slike po vsebini; None, če to ni slika, ki jo Claude zna brati."""
+    if b.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if b.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    return "image/webp" if b[:4] == b"RIFF" and b[8:12] == b"WEBP" else None
+
+
+def vsebina(besedilo: str, slike: list[bytes]) -> str | list[dict]:
+    """Vsebina uporabniškega sporočila: slike primera pred besedilom."""
+    bloki = []
+    for i, b in enumerate(slike, 1):
+        mime = vrsta_slike(b)
+        if not mime:
+            raise NapakaZgradi(f"Slika primera {i} ni v obliki JPEG, PNG ali WebP.")
+        bloki += [{"type": "text", "text": f"Slika primera {i}:"},
+                  {"type": "image", "source": {"type": "base64", "media_type": mime, "data": base64.b64encode(b).decode()}}]
+    return [*bloki, {"type": "text", "text": besedilo}] if bloki else besedilo
 
 
 def _vzorec_visin(T: dict, korak: float = 4.0, rob: float = 12.0) -> dict:
@@ -56,7 +98,7 @@ def _vzorec_visin(T: dict, korak: float = 4.0, rob: float = 12.0) -> dict:
     return {"x": xi, "z": zi, "visine_m_nm": [[hn(x, z) for x in xi] for z in zi]}
 
 
-def sporocilo(T: dict, opn: dict | None, vhod: dict) -> str:
+def sporocilo(T: dict, opn: dict | None, vhod: dict, st_slik: int = 0) -> str:
     """Uporabniško sporočilo za Claude: vse razen mreže terena."""
     parcela = {k: T.get(k) for k in ("ko", "st", "area", "naklon", "az", "floor", "zone_m2", "raba", "hmin", "hmax")}
     parcela["parcel"] = T.get("parcel")
@@ -78,6 +120,11 @@ def sporocilo(T: dict, opn: dict | None, vhod: dict) -> str:
         deli.append("## Pogoji OPN\nNi podatkov (strežnik pogojev ni našel). Uporabi zmerne privzete "
                     "vrednosti in v legendi napiši, da je treba pogoje OPN še preveriti.")
     deli.append("## Projekt stranke\n" + json.dumps(vhod, ensure_ascii=False))
+    if st_slik:
+        deli.append(f"## Primer objekta\nStranka je priložila slike primera ({st_slik}). Zunanji izgled naj jim bo dokaj podoben "
+                    "(glej Arhitektura, vrstni red odločanja).")
+    deli.append("## Smeri zasnove za to gradnjo (izberi eno; zgled in želje stranke imajo prednost)\n"
+                + json.dumps(smeri_zasnove(vhod), ensure_ascii=False))
     deli.append("Napiši celotno stran zdaj. Odgovor je samo HTML dokument.")
     return "\n\n".join(deli)
 
@@ -131,7 +178,7 @@ def vstavi(html: str, T: dict, strosek: dict) -> str:
 
 
 def napisi(claude, T: dict, opn: dict | None, vhod: dict, *, model: str, napor: str,
-           max_tokens: int = 100_000) -> tuple[str, dict]:
+           max_tokens: int = 100_000, slike: list[bytes] | None = None) -> tuple[str, dict]:
     """Claude napiše stran. Vrne (html brez terena, strošek)."""
     zacetek = time.monotonic()
     sistem = [
@@ -143,7 +190,7 @@ def napisi(claude, T: dict, opn: dict | None, vhod: dict, *, model: str, napor: 
         model=model,
         max_tokens=max_tokens,
         system=sistem,
-        messages=[{"role": "user", "content": sporocilo(T, opn, vhod)}],
+        messages=[{"role": "user", "content": vsebina(sporocilo(T, opn, vhod, len(slike or [])), slike or [])}],
         thinking={"type": "adaptive"},
         output_config={"effort": napor},
         # ob zavrnitvi (varnostni filter) API sam ponovi zahtevo na nadomestnem modelu

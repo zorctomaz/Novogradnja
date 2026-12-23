@@ -103,8 +103,8 @@ class Seja:
             raise NapakaSupabase(f"branje iz baze: {r.status_code} {r.text[:200]}")
         return r.json()
 
-    def prenesi(self, pot: str) -> bytes:
-        r = self.http.get(f"{self.url}/storage/v1/object/rezultati/{quote(pot)}", headers=self._glave(), timeout=180)
+    def prenesi(self, pot: str, vedro: str = "rezultati") -> bytes:
+        r = self.http.get(f"{self.url}/storage/v1/object/{vedro}/{quote(pot)}", headers=self._glave(), timeout=180)
         if r.status_code >= 400:
             raise NapakaSupabase(f"prenos {pot.rsplit('/', 1)[-1]}: {r.status_code} {r.text[:200]}")
         return r.content

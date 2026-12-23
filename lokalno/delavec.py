@@ -124,7 +124,16 @@ class Gradnja:
 
     def _polna(self, vrsta: str, claude):
         v = VRSTE[vrsta]
-        return v.obdelaj(v.vhod.model_validate(self.o["vhod"][vrsta]), nastavitve=NASTAVITVE, claude=claude)
+        vhod = v.vhod.model_validate(self.o["vhod"][vrsta])
+        slike = {"slike": self._vzori(vhod.vzori)} if getattr(vhod, "vzori", None) else {}
+        return v.obdelaj(vhod, nastavitve=NASTAVITVE, claude=claude, **slike)
+
+    def _vzori(self, poti: list[str]) -> list[bytes]:
+        """Slike primera. Skrivni ključ obide RLS, zato sme pot kazati le v mapo projekta tega opravila."""
+        for p in poti:
+            if not re.fullmatch(re.escape(str(self.o["projekt_id"])) + r"/[\w-]+\.(jpg|png|webp)", p):
+                raise NapakaObdelave("slika primera ne pripada temu projektu")
+        return [self.seja.prenesi(p, "vzori") for p in poti]
 
     def _prenesi(self, vrsta: str, zetoni: int, t0: float) -> None:
         self.seja.rpc("prenesi_lokalno", p_id=self.o["id"], p_obdelava=self.nacrti[vrsta].osnova["id"])

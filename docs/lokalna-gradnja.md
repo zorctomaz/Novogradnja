@@ -53,11 +53,24 @@ primerja vhod opravila z vhodom zadnje različice, za vsak del posebej:
 - pogoji OPN: preverijo se znova iz predpomnilnika na računalniku.
 
 Preden se bere cel 3D model, kratko vprašanje presodi, katerega dela se spremembe tičejo. Polna gradnja iste parcele:
-potrditveno polje »Zgradi vse znova« (`"znova": true`) ali druga vrsta objekta. Če zamenjav dvakrat ni mogoče vnesti,
+potrditveno polje »Zgradi vse znova« (`"znova": true`), druga vrsta objekta ali nova slika primera. Če zamenjav dvakrat ni mogoče vnesti,
 del javi napako in prejšnja različica ostane; polna gradnja se nikoli ne zažene sama.
 
 Oznake: izpis »popravek obstoječe gradnje«, `poraba.nacin` (`polna`, `popravek`, `brez_sprememb`),
 `rezultat.stroski.popravek` in `rezultat.popravek` (osnova, spremembe).
+
+## Raznolike oblike in slika primera
+
+Do 23. 12. 2026 so bili modeli podobni, ker je Claude dobil en sam primer (zidanica 861) z dvokapnico in navodilo, naj si ne
+izmišljuje posebnosti; povezav in slik ni videl. Zdaj velja:
+
+- `app/zgradi/zasnove.json`: katalog smeri zasnove, štiri naključne na polno gradnjo (izvor: `docs/primeri-novogradenj.md`).
+- `app/zgradi/gradniki.js`: preizkušeni gradniki (strehe, zasteklen zatrep, kotno okno, lamele, ravnine in oporni zidovi). V
+  `primer.html` jih vstavi `streznik/orodja/primer_zgradi.py`; po spremembi ga poženite znova.
+- Slika primera: »Naloži sliko primera« pri »Vaše želje« (do 3). Shrani se v zasebno vedro `vzori`, pot gre v `zgradi.vzori`,
+  delavec jo prenese in da Claude skupaj z nalogo. Nova slika pomeni polno gradnjo, umaknjena ne spremeni ničesar.
+- Povezav gradnja ne odpira; konfigurator na to opozori.
+- Na pobočju (padec čez tloris nad 0,8 m ali naklon nad 10 %) gradnja ob objektu izravna teraso z izkopom, nasipom ali opornim zidom.
 
 ## Popravki iz 3D ogleda
 
