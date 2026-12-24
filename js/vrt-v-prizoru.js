@@ -432,11 +432,29 @@ function zgradiRastline(vrt, vse, dy) {
   return { klik, naCas: (dan, leto) => { if (leto !== prej) { prej = leto; for (const f of naVelikost) f(leto); } return casi(dan, leto); } };
 }
 
+// drevesa okolice, ki jih stran objekta postavi na zemljišče vrta (skupina z deblom in krošnjami): v seznamu rastlin jih ni
+function drevesaNaVrtu(scene, vrt) {
+  const P = plan.obmocje || [];
+  const vPlanu = (x, z) => {
+    let c = false;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+      const [xa, za] = P[i], [xb, zb] = P[j];
+      if ((za > z) !== (zb > z) && x < (xb - xa) * (z - za) / (zb - za) + xa) c = !c;
+    }
+    return c;
+  };
+  const oblika = (g, t) => g.children.some((o) => o.isMesh && t.test(o.geometry && o.geometry.type));
+  return scene.children.filter((g) => g !== vrt && g.isGroup && vPlanu(g.position.x, g.position.z)
+    && g.children.length <= 8 && oblika(g, /^CylinderG/) && oblika(g, /^(Icosahedron|Dodecahedron|Sphere|Cone)G/));
+}
+
 // vinograd in drugi nasadi strani objekta, ki jih vrt nadomesti
 function nasadi(scene, vrt) {
   const n = new Set(Array.isArray(window.__vine) ? window.__vine : []);
-  scene.traverse((o) => { if (/vinograd|vine|trte|nasad/i.test(o.name || '')) n.add(o); });
-  if (!n.size) {
+  scene.traverse((o) => { if (o !== vrt && /vinograd|vine|trte|nasad|gozdni.?vrt/i.test(o.name || '')) n.add(o); });
+  const nasad = n.size;
+  for (const o of drevesaNaVrtu(scene, vrt)) n.add(o);
+  if (!nasad) {
     // starejši modeli brez window.__vine: vinograd prepoznamo po obliki (vrste zelenih kvadrov in kolov)
     const zelen = (m) => { const c = m && m.color; return c && c.g > c.r * 1.1 && c.g > c.b * 1.1; };
     const kvader = (o) => o.isMesh && o.geometry && o.geometry.type === 'BoxGeometry';
@@ -533,6 +551,15 @@ function dodaj(renderer, scene, camera) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3));
     vrt.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#2a7fd4' })));
   }
+  // meja zemljišča vrta, kadar je drugo kot gradbena parcela
+  if (plan.vrt && plan.obmocje) {
+    const m = [], P = plan.obmocje;
+    P.forEach(([x, z], i) => {
+      const [x2, z2] = P[(i + 1) % P.length], n = Math.max(1, Math.ceil(Math.hypot(x2 - x, z2 - z)));
+      for (let k = 0; k < n; k++) { const X = x + (x2 - x) * k / n, Z = z + (z2 - z) * k / n, y = tla(X, Z); if (y != null) m.push(new THREE.Vector3(X, y + 0.12, Z)); }
+    });
+    if (m.length > 2) vrt.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(m), new THREE.LineBasicMaterial({ color: '#2f7d32' })));
+  }
 
   const risi = () => { try { renderer.render(scene, camera); } catch { /* naslednja slika */ } };
   if (obdobje) for (const t of ['input', 'change']) obdobje.addEventListener(t, () => { if (naCas(danIzbirnika(obdobje), leto) && vrt.visible) risi(); });
@@ -550,6 +577,8 @@ function dodaj(renderer, scene, camera) {
   c.insertBefore(pl, kart);
   gCen.addEventListener('click', () => { pl.hidden = !pl.hidden; gCen.setAttribute('aria-pressed', !pl.hidden); gCen.setAttribute('aria-expanded', !pl.hidden); gCen.style.background = pl.hidden ? '#6b4f3f' : '#b35234'; });
   kart.textContent = `${st.canopy || 0} visokih, ${st.low || 0} nizkih dreves, ${st.shrub || 0} grmovnic, ${st.hedge || 0} v živi meji, ${st.herb || 0} gredic začimb · okvirno ${evri(Math.round(cen.z))}. Kliknite rastlino, dvoklik jo približa.`;
+  if (!vse.length) kart.textContent = 'Gozdni vrt nima nobene rastline. Kliknite »Posodobi«, izberite »Gozdni vrt« in ga pošljite znova v obdelavo.';
+  else if (plan.vrt) kart.append(` Vrt je na okoliški parceli ${plan.vrt}.`);
   // kartica leta je kratka, doba do prvih plodov po vrstah se razpre s klikom (in ostane razprta)
   let razprto = false;
   const pokaziLeto = () => {

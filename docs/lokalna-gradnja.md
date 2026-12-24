@@ -118,3 +118,10 @@ seznama `dovoljeni_generatorji` (`poslji_lokalno`); funkcije delavca (`prevzemi_
 račun. Če se računalnik 10 minut ne oglasi, sme opravilo prevzeti nov zagon.
 
 Preizkus: `pip install -r streznik/requirements-dev.txt`, nato `python -m pytest lokalno/tests`.
+
+## Gozdni vrt ob majhni gradbeni parceli
+
+Gradbena parcela pod 300 m² (npr. *224/5) za vrt nima prostora, zato `teren_parcele(…, vrt=True)` poišče sosednjo
+parcelo z najdaljšo skupno mejo, ki ni cesta, in vrt zasnuje na njej. Če prostora ni nikjer, del »Gozdni vrt« javi
+napako in ne shrani praznega vrta. Ob spremembi pravil razporeditve povečajte `RAZPOREDITEV` v
+`streznik/app/sadovnjak/__init__.py`: popravek starejšega vrta ga potem razporedi znova tudi z istimi rastlinami.

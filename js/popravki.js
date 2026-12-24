@@ -75,12 +75,21 @@
     const mic = window.NGGlas.mikrofon($("ppMic"), $("ppMicStanje"), {
       navodilo: "Govorite. Besedilo lahko pred pošiljanjem popravite.",
       niPodpore: "Popravek lahko napišete.",
-      obBesedilu: (t) => { besedilo.value = (besedilo.value.trim() + " " + t.trim()).trim().slice(0, 1000); govorjeno = true; $("ppMicStanje").textContent = ""; },
+      obBesedilu: (t) => { besedilo.value = (besedilo.value.trim() + " " + t.trim()).trim().slice(0, 1000); govorjeno = true; izberiDel(); $("ppMicStanje").textContent = ""; },
       obStanju: (da) => { $("ppPoslji").disabled = da; },  // da se zadnje povedane besede ne izgubijo
     });
     besedilo.addEventListener("input", () => {
+      izberiDel();
       if (/https?:\/\/|www\./i.test(besedilo.value)) $("ppMicStanje").textContent = "Povezave gradnja ne more odpreti. Zgled opišite z besedami ali naložite njegovo sliko v plošči Objekt (»Naloži sliko primera«).";
     });
+    // popravek o vrtu gre delu »Gozdni vrt« (rastline s seznamom in cenami), če uporabnik dela ni izbral sam
+    let izbral = false;
+    for (const r of o.querySelectorAll("[name=ppDel]")) r.addEventListener("change", () => { izbral = true; });
+    const izberiDel = () => {
+      if (izbral || !deli.sadovnjak || !deli.zgradi) return;
+      const del = /gozdn\S*\s+(vrt|sadovnjak)|sadovnjak|zasadi|sadik/i.test(besedilo.value) ? "sadovnjak" : "zgradi";
+      o.querySelector(`[name=ppDel][value=${del}]`).checked = true;
+    };
     const odpri = (da) => {
       if (da) moznosti.obOdpiranju();
       o.hidden = !da; g.setAttribute("aria-expanded", String(da));
@@ -120,7 +129,7 @@
         const n = del === "zgradi" && opozorjeno !== t ? await neskladje(deli[del], t) : "";
         if (n) { opozorjeno = t; $("ppStanje").textContent = ""; $("ppNapaka").textContent = `⚠ ${n} Če želite popravek vseeno, znova kliknite »Pošlji v obdelavo«.`; return; }
         const l = await NG.posljiPopravek(projekt, del, deli[del], t, govorjeno);
-        besedilo.value = ""; govorjeno = false; moznosti.obPoslano();
+        besedilo.value = ""; govorjeno = izbral = false; moznosti.obPoslano();
         await spremljaj(l.id);
       } catch (e) { $("ppStanje").textContent = ""; $("ppNapaka").textContent = (e && e.message) || "Popravka ni bilo mogoče poslati."; }
       finally { b.disabled = false; }

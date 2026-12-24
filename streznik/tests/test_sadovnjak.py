@@ -71,3 +71,19 @@ def test_nedokoncan_odgovor_pove_zetone():
     c = LazniClaude(None, stop="max_tokens")
     with pytest.raises(sadovnjak.NapakaSadovnjaka, match="izhodnih žetonov.*razmišljanje"):
         sadovnjak.izberi(c, T, sadovnjak.statistika(T), [], {}, model="claude-opus-5-5", napor="low")
+
+
+def test_vrt_na_okoliski_parceli():
+    """Gradbena parcela brez prostora: vrt gre na parcelo okoli nje, zunaj gradbene, stavb in cest."""
+    gradbena = [[-5, -4], [5, -4], [5, 4], [-5, 4]]
+    osnova = T | {"st": "*224/5", "area": 80.0, "parcel": gradbena, "zone": gradbena}
+    with pytest.raises(sadovnjak.NapakaSadovnjaka, match="ni prostora"):  # prej: tiho prazen vrt
+        sadovnjak.razporedi(sadovnjak.zemljisce_vrta(osnova), sadovnjak.PRIVZETO)
+    osnova |= {"vrt": {"st": "1980", "area": 2016.0, "parcel": T["parcel"]},
+               "bld": [{"p": [[15, -10], [22, -10], [22, -4], [15, -4]]}], "roads": [{"p": [[-28, 14], [28, 14]], "w": 3.0}]}
+    Z = sadovnjak.zemljisce_vrta(osnova)
+    plan = sadovnjak.razporedi(Z, sadovnjak.PRIVZETO)
+    assert Z["st"] == "1980 (ob *224/5)" and plan["stats"]["count"]["canopy"] >= 3
+    for p in plan["plants"]:
+        x, _, z = p["p"]
+        assert not (-5 <= x <= 5 and -4 <= z <= 4) and not (15 <= x <= 22 and -10 <= z <= -4) and abs(z - 14) >= 2.5

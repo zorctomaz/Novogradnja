@@ -23,6 +23,24 @@ def test_premalo_podatkov():
         _mreza([([[0, 0], [1, 0]], 300)], [], 0, 0, 5, 5)
 
 
+def test_okoliska_parcela_ni_cesta(monkeypatch):
+    from shapely.geometry import box, mapping
+    from app.gis import teren
+    pol = box(0, 0, 10, 8)
+    vrt, cesta = box(-20, 0, 30, 40).difference(pol), box(-20, -30, 30, 0)  # cesta je ob daljši stranici
+    par = [("*1/1", pol), ("7", vrt), ("9/1", cesta), ("8", box(100, 0, 120, 20))]
+
+    def wfs(_h, _u, tip, _b):
+        if tip.endswith("PARCELE"):
+            return [{"geometry": mapping(g), "properties": {"ST_PARCELE": s}} for s, g in par]
+        return [{"geometry": mapping(cesta), "properties": {"NRP_OZN": "PC"}}]
+    monkeypatch.setattr(teren, "_wfs", wfs)
+    st, g = teren.okoliska_parcela(None, pol, "*1/1")
+    assert st == "7" and g.area == pytest.approx(vrt.area, abs=1)
+    par[:] = [p for p in par if p[0] != "7"]
+    assert teren.okoliska_parcela(None, pol, "*1/1") is None  # ostane samo cesta
+
+
 @pytest.mark.skipif(not os.environ.get("GIS_OMREZJE"), reason="potrebuje dostop do ipi/pis.eprostor.gov.si")
 def test_parcela_861_korita():
     import httpx

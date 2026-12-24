@@ -31,6 +31,8 @@ WMS_DTM = "https://ipi.eprostor.gov.si/wms-si-gurs-dtm/wms"
 WFS_KN = "https://ipi.eprostor.gov.si/wfs-si-gurs-kn/ows"
 ROB_M = 60          # okolica okoli parcele (sosednje stavbe in ceste za merilo)
 PLOSCICA_M = 200    # en klic GetFeatureInfo pokrije največ toliko
+GRADBENA_M2 = 300       # na manjši parceli ob objektu ni prostora za gozdni vrt
+NAJMANJSI_VRT_M2 = 100
 NAJVEC_CELIC = 400_000  # zaščita pred ogromnimi parcelami (npr. 600 × 600 m)
 
 # osnovne oznake namenske rabe, ki NISO stavbna zemljišča
@@ -145,12 +147,36 @@ def _ravnina(H: np.ndarray, maska: np.ndarray) -> tuple[float, float]:
     return naklon * 100, (math.degrees(math.atan2(-a, -b)) + 360) % 360
 
 
-def teren_parcele(http: httpx.Client, ko: str | int, st: str) -> dict:
+def okoliska_parcela(http: httpx.Client, pol, st: str):
+    """(številka, poligon) sosednje parcele z najdaljšo skupno mejo, ki ni cesta; None, če je ni.
+
+    Gradbena parcela (npr. *224/5) pogosto meri le toliko kot stavba, vrt pa leži na parceli okoli nje.
+    """
+    x0, y0, x1, y1 = pol.bounds
+    kandidati = []
+    for f in _wfs(http, WFS_KN, "SI.GURS.KN:PARCELE", (x0 - 2, y0 - 2, x1 + 2, y1 + 2)):
+        st_p = str((f.get("properties") or {}).get("ST_PARCELE") or "")
+        g = make_valid(shape(f["geometry"]))
+        skupna = pol.boundary.intersection(g.buffer(0.1)).length
+        if st_p != str(st) and g.area >= NAJMANJSI_VRT_M2 and skupna >= 0.25 * pol.length:
+            kandidati.append((skupna, st_p, g))
+    for _, st_p, g in sorted(kandidati, key=lambda k: -k[0]):
+        ceste = sum(g.intersection(make_valid(shape(f["geometry"]))).area
+                    for f in _wfs(http, WFS_PA, "SI.MNVP.PA:NRP_OPN", g.bounds)
+                    if str(f["properties"].get("NRP_OZN") or "").startswith("P"))
+        if ceste < 0.5 * g.area:
+            return st_p, g.difference(pol.buffer(0.01, join_style="mitre")).simplify(0.03)
+    return None
+
+
+def teren_parcele(http: httpx.Client, ko: str | int, st: str, *, vrt: bool = False) -> dict:
+    """Z vrt=True dobi premajhna gradbena parcela še »vrt«: parcelo okoli nje, ki jo teren v celoti pokrije."""
     sifra = ko_sifra(http, ko)
     pol = make_valid(shape(meja_parcele(http, sifra, st)))
     if pol.is_empty or pol.area < 1:
         raise NapakaPIS("Meja parcele je prazna.")
-    px0, py0, px1, py1 = pol.bounds
+    okoli = okoliska_parcela(http, pol, st) if vrt and pol.area < GRADBENA_M2 else None
+    px0, py0, px1, py1 = pol.union(okoli[1]).bounds if okoli else pol.bounds
     x0, y0 = math.floor(px0 - ROB_M), math.floor(py0 - ROB_M)
     x1, y1 = math.ceil(px1 + ROB_M), math.ceil(py1 + ROB_M)
     nx, ny = x1 - x0 + 1, y1 - y0 + 1
@@ -240,6 +266,7 @@ def teren_parcele(http: httpx.Client, ko: str | int, st: str) -> dict:
         "bld": bld,
         "roads": [{"p": [lok(x, y) for x, y, *_ in c.coords], "w": round(w, 1)} for c, w in ceste],
         "raba": raba_deli,
+        **({"vrt": {"st": okoli[0], "area": round(okoli[1].area, 1), "parcel": obris(okoli[1])}} if okoli else {}),
         "hmin": round(float(H.min()), 1), "hmax": round(float(H.max()), 1),
         "plastnic": len(crte),
     }
