@@ -42,7 +42,7 @@
 <script src="js/vodnik.js?v=20261223a"></script>
 <script src="js/pregled.js?v=20261222a"></script>
 <script src="js/verzije.js?v=20261222g"></script>
-<script src="js/popravki.js?v=20261223w"></script>
+<script src="js/popravki.js?v=20261224a"></script>
 <script src="js/orodja3d.js?v=20261223a"></script>
 <script src="js/telefon.js?v=20261222a"></script>
 <script src="js/namembnost.js?v=20261223x"></script>
@@ -118,7 +118,7 @@ async function prikazi(pot, vrt) {
       try {
         const [plan, koda] = await Promise.all([
           window.NG.datotekaRezultata(vrt).then(JSON.parse),
-          fetch("js/vrt-v-prizoru.js?v=20261222d").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
+          fetch("js/vrt-v-prizoru.js?v=20261224a").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
         ]);
         const podatki = JSON.stringify({ plants: plan.plants, guild: plan.guild, swales: plan.swales, stats: plan.stats }).replace(/</g, "\\u003c");
         html = vstavi(html, `<script>window.__NG_VRT=${podatki};<\/script><script type="module">${koda.replace(/<\/script/gi, "<\\/script")}<\/script>`);

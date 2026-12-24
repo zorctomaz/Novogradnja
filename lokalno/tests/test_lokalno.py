@@ -273,6 +273,9 @@ def test_popravek_vrta_spremeni_le_vrnjena_polja(lazni):
     assert vrt.beta.messages.parse(**kw).parsed_output.model_dump() == izbor | {"ziva_meja": ["Gaber"]}
     with pytest.raises(pp.BrezSprememb):
         vrt.beta.messages.parse(**kw)
+    # vrt po starih pravilih razporeditve se postavi znova tudi z istimi vrstami
+    c, _ = lazni({"result": "{}"})
+    assert pp.ClaudeZaVrt(c, izbor, ["vrt okoli parcele"], znova=True).beta.messages.parse(**kw).parsed_output.model_dump() == izbor
 
 
 def test_opravilo_popravek_v_celoti(lazni, capsys):

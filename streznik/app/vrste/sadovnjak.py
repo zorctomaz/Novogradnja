@@ -38,20 +38,28 @@ def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None):
         raise NapakaObdelave("Zasnova gozdnega vrta ni nastavljena (manjka ključ Claude API na strežniku).")
     try:
         with odjemalec() as http:
-            T = teren_parcele(http, vhod.ko, vhod.st)
+            osnova = teren_parcele(http, vhod.ko, vhod.st, vrt=True)
     except NapakaPIS as e:
         raise NapakaObdelave(str(e)) from e
+    T = sadovnjak.zemljisce_vrta(osnova)
     if T.get("area", 0) > sadovnjak.NAJVEC_M2:
         raise NapakaObdelave(f"Parcela je prevelika za samodejno zasnovo (največ {sadovnjak.NAJVEC_M2:,} m²).".replace(",", "."))
 
     stats = sadovnjak.statistika(T)
     izbor, strosek = sadovnjak.izberi(claude, T, stats, vhod.zelje, vhod.projekt,
                                       model=n.sadovnjak_model, napor=n.sadovnjak_napor)
+    if osnova.get("vrt"):
+        izbor.opombe = [f"Vrt je na okoliški parceli {osnova['vrt']['st']}, ker na gradbeni parceli {vhod.st} zanj ni prostora. "
+                        "Preverite, da je parcela vaša.", *(o for o in izbor.opombe if "okoliški parceli" not in o)][:5]
     plan = sadovnjak.razporedi(T, izbor, stats)
+    if osnova.get("vrt"):
+        plan["vrt"] = osnova["vrt"]["st"]
     html = sadovnjak.stran(T, plan, izbor, strosek)
 
     povzetek = {
-        "parcela": {k: T.get(k) for k in ("ko", "st", "area", "naklon", "az", "zone_m2", "raba")},
+        "parcela": {k: osnova.get(k) for k in ("ko", "st", "area", "naklon", "az", "zone_m2", "raba")},
+        "vrt": {k: osnova["vrt"][k] for k in ("st", "area")} if osnova.get("vrt") else None,
+        "razporeditev": sadovnjak.RAZPOREDITEV,
         "stevilo": plan["stats"]["count"] | {"gilde": plan["stats"]["guild"], "jarki": plan["stats"]["swales"]},
         "izbor": izbor.model_dump(),
         "stroski": {k: strosek[k] for k in ("model", "vhod", "izhod", "skupaj_usd", "cas_s")} | {"poraba": strosek["poraba"]},

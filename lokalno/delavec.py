@@ -117,7 +117,8 @@ class Gradnja:
         else:
             if not prej.get("izbor"):
                 raise NapakaObdelave("prejšnja različica nima shranjenega izbora rastlin; označite »Zgradi vse znova«")
-            rez = self._polna(vrsta, pp.ClaudeZaVrt(self.claude, prej["izbor"], n.spremembe))
+            rez = self._polna(vrsta, pp.ClaudeZaVrt(
+                self.claude, prej["izbor"], n.spremembe, znova=prej.get("razporeditev", 1) < pp.sadovnjak.RAZPOREDITEV))
         rez.povzetek["stroski"]["popravek"] = True
         rez.povzetek["popravek"] = {"osnova": n.osnova["id"], "spremembe": n.spremembe}
         return rez

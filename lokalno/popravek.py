@@ -155,7 +155,8 @@ nove vrstice
 
 Besedilo za ISCI se mora v strani pojaviti natanko enkrat; naj bo čim krajše, a enolično. Zamenjave se izvedejo po
 vrsti in se ne smejo prekrivati. Nove spremenljivke definiraj pred uporabo. Če nobena sprememba te strani ne zadeva,
-odgovori samo: BREZ SPREMEMB"""
+odgovori samo: BREZ SPREMEMB
+Gozdnega vrta (drevja, grmov in zelišč ob objektu) ne riši in ne popravljaj: zasnuje ga ločen del s seznamom rastlin."""
 
 BLOK = re.compile(r"^<{7} ISCI\n(.*?)\n={7}\n(.*?)\n?^>{7} ZAMENJAJ\s*$", re.S | re.M)
 
@@ -233,8 +234,9 @@ PopravekIzbora = create_model("PopravekIzbora", **{
 class ClaudeZaVrt:
     """Odjemalec za VRSTE["sadovnjak"], ki namesto novega izbora popravi prejšnjega; razporeditev in stran naredi ista koda."""
 
-    def __init__(self, claude, izbor: dict, seznam: list[str]):
-        self._claude, self._izbor, self._seznam = claude, izbor, seznam
+    def __init__(self, claude, izbor: dict, seznam: list[str], znova: bool = False):
+        # znova: prejšnji vrt je razporejen po starih pravilih, zato ga postavimo znova tudi z nespremenjenim izborom
+        self._claude, self._izbor, self._seznam, self._znova = claude, izbor, seznam, znova
         self.beta = NS(messages=NS(parse=self._parse))
 
     def _parse(self, *, system, messages, output_format, **kw):
@@ -247,7 +249,7 @@ class ClaudeZaVrt:
         if odg.parsed_output is not None:
             novo = odg.parsed_output.model_dump(exclude_none=True)
             novo = {k: v for k, v in novo.items() if v != self._izbor.get(k)}
-            if not novo:
+            if not novo and not self._znova:
                 raise BrezSprememb(_zetoni(vars(odg.usage)))
             odg.parsed_output = output_format.model_validate(self._izbor | novo)
         return odg

@@ -23,6 +23,8 @@ from ..opn.viri import sestej_porabo
 MAPA = Path(__file__).parent
 MESTO = "/*DATA*/null"
 NAJVEC_M2 = 20_000
+# ob spremembi pravil razporeditve povečaj: popravek starejšega vrta ga razporedi znova tudi z istimi vrstami
+RAZPOREDITEV = 2
 
 
 class NapakaSadovnjaka(NapakaObdelave):
@@ -187,6 +189,15 @@ class _Mreza:
         return [q for v in self.t.values() for q in v]
 
 
+def zemljisce_vrta(T: dict) -> dict:
+    """Teren za zasnovo: če ima gradbena parcela okoliško (»vrt«), je vrt na njej, gradbena pa ostane prosta za objekt."""
+    v = T.get("vrt")
+    if not v:
+        return T
+    return T | {"st": f"{v['st']} (ob {T['st']})", "area": v["area"], "parcel": v["parcel"], "zone": T["parcel"],
+                "zone_m2": 0.0, "raba": []}
+
+
 def statistika(T: dict) -> dict:
     G = T["grid"]
     nx, ny, x0, z0, H, FL = G["nx"], G["ny"], G["x0"], G["z0"], G["h"], T["floor"]
@@ -237,8 +248,16 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None) -> dict:
     def izven_cone(x, z, m=3.0):
         return not Z or (not _inside(x, z, Z) and _bd(x, z, Z) >= m)
 
+    stavbe = [b["p"] for b in T.get("bld", []) if len(b["p"]) >= 3]
+    ceste = [(c["w"] / 2 + 1, c["p"]) for c in T.get("roads", [])]
+
+    def prosto(x, z, m=1.5):
+        """Zunaj obstoječih stavb in cest."""
+        return (not any(_inside(x, z, b) or _bd(x, z, b) < m for b in stavbe)
+                and not any(_segd(x, z, a_, b_) < s for s, p in ceste for a_, b_ in zip(p, p[1:])))
+
     def okb(x, z, m):
-        return _inside(x, z, P) and _bd(x, z, P) >= m and izven_cone(x, z)
+        return _inside(x, z, P) and _bd(x, z, P) >= m and izven_cone(x, z) and prosto(x, z)
 
     t1, t2 = stats["_t1"], stats["_t2"]
 
@@ -299,7 +318,7 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None) -> dict:
                     break
             y = h(px, pz) + FL
             west = (sg * nxo) > 0.5
-            if (y > t2 - 3 or west) and izven_cone(px, pz) and not cm.blizu(px, pz, 3.5) and not hedge.blizu(px, pz, 2.0):
+            if (y > t2 - 3 or west) and izven_cone(px, pz) and prosto(px, pz) and not cm.blizu(px, pz, 3.5) and not hedge.blizu(px, pz, 2.0):
                 hedge.dodaj(px, pz)
     hl = hedge.tocke()
     for i, (x, z) in enumerate(hl):
@@ -345,7 +364,7 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None) -> dict:
             an = math.pi / 2 + (k - 1) * 0.6
             guild.append([nm, x + 2.8 * math.cos(an), z + 2.8 * math.sin(an)])
     gd = [[g[0], round(g[1], 2), round(h(g[1], g[2]), 2), round(g[2], 2)] for g in guild
-          if _inside(g[1], g[2], P) and _bd(g[1], g[2], P) > 0.6]
+          if _inside(g[1], g[2], P) and _bd(g[1], g[2], P) > 0.6 and prosto(g[1], g[2], 0.5)]
 
     def ms(L):
         segs = []
@@ -372,7 +391,7 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None) -> dict:
             segs = []
             for a_, b_ in ms(L):
                 mx, mz = (a_[0] + b_[0]) / 2, (a_[1] + b_[1]) / 2
-                if _inside(mx, mz, P) and _bd(mx, mz, P) > 1.2 and izven_cone(mx, mz) and not cm.blizu(mx, mz, 1.5):
+                if _inside(mx, mz, P) and _bd(mx, mz, P) > 1.2 and izven_cone(mx, mz) and prosto(mx, mz) and not cm.blizu(mx, mz, 1.5):
                     yy = round(L - FL + 0.05, 2)
                     segs.append([[round(a_[0], 2), yy, round(a_[1], 2)], [round(b_[0], 2), yy, round(b_[1], 2)]])
             if segs:
@@ -403,11 +422,13 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None) -> dict:
                 add("herb", D_[di % len(D_)], x, z, "Suha sončna vrzel: sredozemske in druge suholjubne začimbnice.", band(h(x, z) + FL))
                 di += 1
 
+    if not plants:
+        raise NapakaSadovnjaka("Na parceli ob objektu ni prostora za gozdni vrt, zato vrt ni bil zasnovan.")
     C = Counter((p["k"], p["sp"]) for p in plants)
     st = {k: v for k, v in stats.items() if not k.startswith("_")}
     st |= dict(guild=len(gd), swales=len(sw),
                count={k: sum(v for (kk, _), v in C.items() if kk == k) for k in ["canopy", "low", "shrub", "hedge", "herb"]})
-    return dict(stats=st, plants=plants, guild=gd, swales=sw)
+    return dict(stats=st, plants=plants, guild=gd, swales=sw, obmocje=P)
 
 
 # ---------------------------------------------------------------- stran
