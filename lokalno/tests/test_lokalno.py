@@ -278,6 +278,19 @@ def test_popravek_vrta_spremeni_le_vrnjena_polja(lazni):
     assert pp.ClaudeZaVrt(c, izbor, ["vrt okoli parcele"], znova=True).beta.messages.parse(**kw).parsed_output.model_dump() == izbor
 
 
+def test_popravek_vrta_prevec_opomb_ali_rastlin(lazni):
+    """Odvečne opombe se izpustijo, preveč rastlin pa se vpraša še enkrat; gradnja zaradi tega ne pade."""
+    izbor = pp.sadovnjak.PRIVZETO.model_dump()
+    kw = KW | {"output_format": pp.sadovnjak.Izbor}
+    c, _ = lazni({"result": json.dumps({"opombe": [f"o{i}" for i in range(7)]})})
+    nov = pp.ClaudeZaVrt(c, izbor, ["vrt okoli hiše"]).beta.messages.parse(**kw).parsed_output
+    assert nov.opombe == ["o0", "o1", "o2", "o3", "o4"]
+    c, _ = lazni({"result": json.dumps({"ziva_meja": list("abcdefg")})}, {"result": '{"ziva_meja": ["Gaber"]}'})
+    nov = pp.ClaudeZaVrt(c, izbor, ["živa meja"]).beta.messages.parse(**kw).parsed_output
+    assert nov.ziva_meja == ["Gaber"]
+    assert '"maxItems": 6' in json.dumps(pp.PopravekIzbora.model_json_schema())
+
+
 def test_opravilo_popravek_v_celoti(lazni, capsys):
     """Želja o strehi: model se popravi, vrt izloči kratko vprašanje, OPN se prenese."""
     class S(LaznaSeja):
