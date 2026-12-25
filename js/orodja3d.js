@@ -2,7 +2,7 @@
 // Nastavitve in obdelave so v moj.html; tu jo vdelamo enkrat (?vdelano=1) in ji povemo, katero ploščo
 // naj pokaže. Tako vnosi in tekoče obdelave preživijo preklop med gumbi.
 // Sporočila (samo isti izvor): moj.html → { ng: projekt | rezultat | obdelava | odpri | plosca | zapri | prijava | brezProjekta | iskanje | ime },
-// sem → { ng: plosca | skrito | obdelaj | osvezi | preimenuj }.
+// sem → { ng: plosca | skrito | obdelaj | osvezi | preimenuj | rastline }.
 (() => {
   // [ključ, napis, funkcije projekta (ena zadošča), razlaga]
   const PLOSCE = [
@@ -101,7 +101,7 @@
     pas.id = "orPas"; pas.setAttribute("aria-labelledby", "orNaslov");
     pas.innerHTML = '<header><h2 id="orNaslov"></h2><button type="button">Zapri</button></header>';
     document.body.append(vr, pas);
-    let okvir = null, odprta = "", nalozen = false;
+    let okvir = null, odprta = "", nalozen = false, vrt = null;  // vrt: rastline v 3D pogledu za ploščo »Vrt«
 
     const poslji = (p) => { if (okvir && nalozen) okvir.contentWindow.postMessage(p, location.origin); };
     function nalozi(pl) {
@@ -111,7 +111,7 @@
       const q = new URLSearchParams({ vdelano: "1", plosca: pl || "verzije" });
       if (moznosti.projekt) q.set("projekt", moznosti.projekt);
       if (moznosti.opn) q.set("opn", moznosti.opn);
-      okvir.addEventListener("load", () => { nalozen = true; if (odprta) poslji({ ng: "plosca", plosca: odprta }); });
+      okvir.addEventListener("load", () => { nalozen = true; poslji({ ng: "rastline", vrt }); if (odprta) poslji({ ng: "plosca", plosca: odprta }); });
       // GitHub Pages dovoli brskalniku 10 minut stare strani; osvežitev konfiguratorja okvirja ne preveri znova,
       // zato bi po objavi še kazal prejšnjo različico. Vsako odprtje ima svoj naslov.
       q.set("t", Date.now());
@@ -167,7 +167,7 @@
       });
       moznosti.obSporocilu(d);
     });
-    return { vrstica: vr, ime: ime.el, model, odpri, zapri, nalozi, obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
+    return { vrstica: vr, ime: ime.el, model, odpri, zapri, nalozi, rastline: (v) => { vrt = v; poslji({ ng: "rastline", vrt }); }, obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
   }
   window.NGOrodja = { pripravi };
 })();

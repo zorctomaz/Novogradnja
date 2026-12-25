@@ -252,6 +252,8 @@ def okoli_hise(T: dict, objekt: dict | None = None) -> dict:
 
 def preveri_prostor(T: dict, stats: dict, nastavitve: NastavitveVrta | None = None) -> None:
     """Napaka, če na parceli ni prostora za nobeno rastlino. Lega rastlin ni odvisna od vrst, zato pred klicem Claude."""
+    if nastavitve:  # skrite vrste se nanašajo na pravi izbor, tu pa je privzeti
+        nastavitve = nastavitve.model_copy(update={"skrito": []})
     razporedi(T, PRIVZETO, stats, nastavitve)
 
 
@@ -529,11 +531,17 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None, nastavitve: Nast
 
     if not plants:
         raise NapakaSadovnjaka("Na parceli ob objektu ni prostora za gozdni vrt, zato vrt ni bil zasnovan.")
+    # skrite rastline izpustimo šele iz končnega razporeda, da ostane vse drugo, kakor ga je uporabnik videl v 3D
+    skrito = set(nas.skrito)
+    plants = [p for p in plants if f"{p['k']}/{p['sp']}" not in skrito]
+    gd = [g for g in gd if f"guild/{g[0]}" not in skrito]
+    if not plants:
+        raise NapakaSadovnjaka("Na plošči »Vrt« so skrite vse rastline. Prikažite vsaj eno vrsto.")
     C = Counter((p["k"], p["sp"]) for p in plants)
     st = {k: v for k, v in stats.items() if not k.startswith("_")}
     st |= dict(guild=len(gd), swales=len(sw),
                count={k: sum(v for (kk, _), v in C.items() if kk == k) for k in ["canopy", "low", "shrub", "hedge", "herb"]})
-    return dict(stats=st, plants=plants, guild=gd, swales=sw, obmocje=P, **({"okoli_hise": True} if okoli else {}),
+    return dict(stats=st, plants=plants, guild=gd, swales=sw, obmocje=P, **({"skrito": sorted(skrito)} if skrito else {}), **({"okoli_hise": True} if okoli else {}),
                 **({"paths": [{"w": POT_M, "p": [[round(x, 2), round(h(x, z), 2), round(z, 2)] for x, z in p]} for p in poti]} if poti else {}))
 
 

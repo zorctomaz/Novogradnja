@@ -37,12 +37,12 @@
 <div id="prazno"></div>
 <div id="sporocilo" role="status">Nalagam 3D ogled …</div>
 <script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261225f"></script>
+<script src="js/zaledje.js?v=20261225g"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
 <script src="js/verzije.js?v=20261225a"></script>
-<script src="js/popravki.js?v=20261225b"></script>
-<script src="js/orodja3d.js?v=20261225l"></script>
+<script src="js/popravki.js?v=20261225c"></script>
+<script src="js/orodja3d.js?v=20261225m"></script>
 <script src="js/telefon.js?v=20261225a"></script>
 <script src="js/namembnost.js?v=20261223x"></script>
 <script src="js/potrdi-obdelavo.js?v=20261223a"></script>
@@ -56,6 +56,7 @@
 const POT = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/(model|sadovnjak)\.html$/, VRT = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/plan\.json$/;
 const sp = document.getElementById("sporocilo"), qs = new URLSearchParams(location.search);
 const stanje = { projekt: "", parcela: null, objekt: {}, zelje: [], gradnja: false, pot: "", vrt: "" };  // kar je zdaj prikazano
+let prikaz = { projekt: "", skrito: [] }, vrtModela = null;  // plošča »Vrt«: skrite rastline; rastline v odprtem modelu
 let zaporedje = 0, zadnjiRezultat = null, obdelava = { besedilo: "", tece: false };
 
 function obvestilo(besedilo, gumb, dejanje) {
@@ -67,12 +68,32 @@ function obvestilo(besedilo, gumb, dejanje) {
   }
   sp.hidden = false;
 }
+function posljiPrikaz() {
+  const f = document.getElementById("model");
+  if (f && vrtModela) f.contentWindow.postMessage({ ng: "prikazRastlin", skrito: prikaz.projekt === stanje.projekt ? prikaz.skrito : [] }, "*");
+}
+function nastaviVrtModela(plan) {
+  vrtModela = plan && { rastline: [...new Set([...(plan.plants || []).map((p) => p.k + "/" + p.sp), ...(plan.guild || []).map((g) => "guild/" + g[0])])], skrito: plan.skrito || [] };
+  orodja.rastline(vrtModela);
+}
+// razlika med ploščo »Vrt« in odprtim modelom za gumb »Posodobi«; brez vseh rastlin vrta ni, zato se to ne pošlje
+function razlikaRastlin() {
+  if (!vrtModela || prikaz.projekt !== stanje.projekt) return null;
+  const { rastline, skrito } = vrtModela, s = prikaz.skrito, vse = [...new Set([...rastline, ...skrito])];
+  const SLOJ = { canopy: "vsa visoka drevesa", low: "vsa nizka drevesa", shrub: "vse grmovnice", hedge: "vsa živa meja", herb: "vse začimbnice", guild: "vse gilde" };
+  // cel sloj imenujemo s slojem, sicer naštejemo vrste
+  const imena = (x) => [...new Set(x.map((y) => { const k = y.split("/")[0]; return vse.every((z) => !z.startsWith(k + "/") || x.includes(z)) ? SLOJ[k] || k : y.slice(k.length + 1); }))].join(", ");
+  const stran = rastline.filter((x) => s.includes(x)), nazaj = skrito.filter((x) => !s.includes(x) && !rastline.includes(x));
+  if (!stran.length && !nazaj.length) return null;
+  if (!vse.some((x) => !x.startsWith("guild/") && !s.includes(x))) return { skrito: null, opis: "Skrite so vse rastline. Za posodobitev modela na plošči »Vrt« pokažite vsaj eno vrsto." };
+  return { skrito: s, opis: [stran.length && "brez skritih: " + imena(stran), nazaj.length && "znova prikazane: " + imena(nazaj)].filter(Boolean).join("; ") };
+}
 // brez prikazanega modela so orodja, ki delajo z njim, neaktivna
 const osveziGumbe = () => orodja.model(!!stanje.pot);
 function pocisti() {
   zaporedje++;
   const f = document.getElementById("model"); if (f) f.remove();
-  stanje.pot = stanje.vrt = ""; osveziGumbe(); document.title = "Konfigurator · Zgradimo"; vodnik.osvezi(); window.NGPopravki.skrij();
+  stanje.pot = stanje.vrt = ""; nastaviVrtModela(null); osveziGumbe(); document.title = "Konfigurator · Zgradimo"; vodnik.osvezi(); window.NGPopravki.skrij();
 }
 // parcela je že vpisana: vnos parcele, želja in slik primera ostane dosegljiv iz praznega prostora
 function dodajUredi() {
@@ -97,6 +118,7 @@ async function prikazi(pot, vrt) {
   const jaz = ++zaporedje;
   stanje.pot = pot; stanje.vrt = vrt; osveziGumbe();
   if (!document.getElementById("model")) obvestilo("Nalagam 3D ogled …");
+  let nacrt = null;
   try {
     let html = await window.NG.datotekaRezultata(pot);
     // gumb »Izkop« v desno skupino gumbov
@@ -140,9 +162,10 @@ async function prikazi(pot, vrt) {
       try {
         const [plan, koda] = await Promise.all([
           window.NG.datotekaRezultata(vrt).then(JSON.parse),
-          fetch("js/vrt-v-prizoru.js?v=20261225c").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
+          fetch("js/vrt-v-prizoru.js?v=20261225d").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
         ]);
         const podatki = JSON.stringify({ plants: plan.plants, guild: plan.guild, swales: plan.swales, paths: plan.paths, stats: plan.stats }).replace(/</g, "\\u003c");
+        nacrt = plan;
         html = vstavi(html, `<script>window.__NG_VRT=${podatki};<\/script><script type="module">${koda.replace(/<\/script/gi, "<\\/script")}<\/script>`);
       } catch { /* brez vrta prikažemo samo objekt */ }
     }
@@ -153,7 +176,9 @@ async function prikazi(pot, vrt) {
     f.setAttribute("sandbox", "allow-scripts allow-popups");
     f.setAttribute("allow", "fullscreen");
     f.title = /sadovnjak\.html$/.test(pot) ? "3D zasnova gozdnega vrta" : "3D model objekta";
+    f.addEventListener("load", posljiPrikaz);
     f.srcdoc = html;
+    nastaviVrtModela(nacrt);
     window.NGPopravki.umakni(false);
     const prej = document.getElementById("model");
     if (prej) prej.replaceWith(f); else document.getElementById("prazno").after(f);
@@ -162,7 +187,7 @@ async function prikazi(pot, vrt) {
     document.title = (m ? m[1] : "3D model") + " · Zgradimo";
     vodnik.osvezi();
     window.NGPopravki.pripravi(pot, vrt, { obOdpiranju: () => { orodja.zapri(); vodnik.zapri(); },
-      obPoslano: orodja.osvezi, odpriVerzijo: (href) => obSporocilu({ ng: "odpri", href }) }).catch(() => {});  // brez gumba ogled deluje naprej
+      obPoslano: orodja.osvezi, odpriVerzijo: (href) => obSporocilu({ ng: "odpri", href }), rastline: razlikaRastlin }).catch(() => {});  // brez gumba ogled deluje naprej
   } catch (e) {
     if (jaz !== zaporedje) return;
     pocisti();
@@ -185,6 +210,8 @@ function obSporocilu(d) {
     stanje.zelje = d.zelje || []; stanje.gradnja = (d.funkcije || []).includes("model3d");
     if (drug) { obdelava = { besedilo: "", tece: false }; zadnjiRezultat = null; naslov(); pocisti(); obvestilo("Nalagam projekt …"); }
     else vodnik.osvezi();
+  } else if (d.ng === "prikazRastlin") {
+    prikaz = { projekt: d.projekt, skrito: d.skrito || [] }; posljiPrikaz(); window.NGPopravki.osveziRastline();
   } else if (d.ng === "rezultat") {
     if (d.projekt !== stanje.projekt) return;
     // prvo sporočilo ne zamenja verzije, ki jo je uporabnik odprl sam; vsaka poznejša sprememba

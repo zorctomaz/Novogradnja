@@ -230,7 +230,7 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
     }
     if (vrt) {
       try {
-        const r = await fetch("js/vrt-v-prizoru.js?v=20261225c");
+        const r = await fetch("js/vrt-v-prizoru.js?v=20261225d");
         if (r.ok) kos += `<script>window.__NG_VRT=${JSON.stringify(vrt).replace(/</g, "\\u003c")};<\/script><script type="module">${brezKonca(await r.text())}<\/script>`;
       } catch { /* brez vrta */ }
     }

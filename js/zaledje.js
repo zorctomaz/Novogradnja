@@ -212,15 +212,17 @@
       },
       // Nova obdelava samo gozdnega vrta z nastavitvami s plošče »Vrt« (vrt: glej js/vrt-nastavitve.js); 3D model ostane, kakršen je.
       // verzija: zadnji vrt parcele, ki dobi nove nastavitve brez Claude; brez nje se vrt po »vhod« zasnuje na novo.
-      async posljiVrt(projektId, { verzija, vhod, vrt, besedilo }) {
+      // skrito namesto vrt (gumb »Posodobi«): druge nastavitve verzije ostanejo, dodane in odstranjene vrste so že v njenem izboru.
+      async posljiVrt(projektId, { verzija, vhod, vrt, skrito, besedilo }) {
         const db = await c();
         const osnova = verzija ? await vhodVerzije(db, projektId, verzija, "sadovnjak") : vhod;
         const { isti, caka, deli } = await odprtiDeli(db, projektId, osnova, "sadovnjak");
+        if (skrito) vrt = { ...((isti && isti.vrt) || { ...osnova.vrt, dodaj: [], odstrani: [] }), skrito };
         if (caka && isti && !isti.popravek) deli.sadovnjak = { ...isti, vrt };  // čaka polna gradnja: nastavitve gredo zraven
         else if (!verzija) deli.sadovnjak = { ...vhod, vrt };
         else {
-          const cakajoci = ((isti && isti.popravek && isti.popravek.popravki) || []).filter((x) => !x.startsWith(NASTAVITVE_VRTA));
-          deli.sadovnjak = { ...osnova, vrt, zelje: [...(osnova.zelje || []), ...cakajoci].slice(-40),
+          const cakajoci = ((isti && isti.popravek && isti.popravek.popravki) || []).filter((x) => !x.startsWith(skrito ? NASTAVITVE_VRTA + "prikaz rastlin" : NASTAVITVE_VRTA));
+          deli.sadovnjak = { ...osnova, vrt, zelje: [...(osnova.zelje || []), ...cakajoci.filter((x) => !x.startsWith(NASTAVITVE_VRTA))].slice(-40),
             popravek: { osnova: verzija, popravki: [...cakajoci, NASTAVITVE_VRTA + besedilo] } };
         }
         return this.posljiLokalno(projektId, deli);
