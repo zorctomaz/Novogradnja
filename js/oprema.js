@@ -303,7 +303,7 @@ function najdi(E, g, glavni, umik) {
   for (const m of izbor) {
     const kljuc = [m.k, m.i >> 2, m.j >> 2].join(); if (videni.has(kljuc)) continue;
     videni.add(kljuc); if (videni.size > 150) break;
-    if (prehodno(m)) return { ...m, cx, cz };
+    if (prehodno(m)) return { ...m, cx, cz, vSobi: (q) => celice(M, q).every((c) => soba[c]) };
   }
   return null;
 }
@@ -312,6 +312,10 @@ function premakni(g, m, inv) {
   const L = new THREE.Matrix4().makeTranslation(m.x, 0, m.z).multiply(new THREE.Matrix4().makeRotationY(m.k * Math.PI / 2)).multiply(new THREE.Matrix4().makeTranslation(-m.cx, 0, -m.cz));
   const S = inv.clone().invert().multiply(L).multiply(inv);
   for (const q of g) {
+    if (/preprog/i.test(q.ime)) {  // preproga gre zraven le, če ne bi segla skozi steno
+      const b = new THREE.Box3(new THREE.Vector3(q.r[0], 0, q.r[2]), new THREE.Vector3(q.r[1], 0, q.r[3])).applyMatrix4(L);
+      if (!m.vSobi(pravokotnik(b))) continue;
+    }
     const n = S.clone().multiply(q.o.matrixWorld);
     n.premultiply(q.o.parent.matrixWorld.clone().invert()).decompose(q.o.position, q.o.quaternion, q.o.scale);
     q.o.updateMatrixWorld(true);
