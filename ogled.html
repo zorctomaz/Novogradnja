@@ -42,8 +42,8 @@
 <script src="js/vodnik.js?v=20261223a"></script>
 <script src="js/verzije.js?v=20261225a"></script>
 <script src="js/popravki.js?v=20261225c"></script>
-<script src="js/orodja3d.js?v=20261225m"></script>
-<script src="js/telefon.js?v=20261225a"></script>
+<script src="js/orodja3d.js?v=20261225n"></script>
+<script src="js/telefon.js?v=20261225b"></script>
 <script src="js/namembnost.js?v=20261223x"></script>
 <script src="js/potrdi-obdelavo.js?v=20261223a"></script>
 <script>
@@ -250,7 +250,7 @@ const orodja = window.NGOrodja.pripravi({
 const vodnik = (() => {
   const st = document.createElement("style"); st.textContent = window.NGVodnik.css; document.head.append(st);
   const g = Object.assign(document.createElement("button"), { id: "pgVdGumb", type: "button", textContent: "Vodnik", title: "Vodnik za gradnjo: etape, stroški, pasti in odločitve za ta objekt" });
-  g.setAttribute("aria-expanded", "false"); g.setAttribute("aria-controls", "pgPas"); orodja.vrstica.append(g);
+  g.setAttribute("aria-expanded", "false"); g.setAttribute("aria-controls", "pgPas"); orodja.desno.before(g);
   const pas = document.createElement("aside");
   pas.id = "pgPas"; pas.setAttribute("aria-label", "Vodnik za gradnjo");
   pas.innerHTML = '<div id="pgGlava"><h2>Vodnik za gradnjo</h2><button id="pgZapri" type="button">Zapri</button></div><div id="pgVsebina"></div>';
@@ -282,7 +282,7 @@ const vodnik = (() => {
   addEventListener("keydown", (e) => { if (e.key === "Escape") zapri(); });
   return { zapri: () => oznaci(false), osvezi: () => { if (odprt) nalozi(); } };
 })();
-window.NGTelefon.pripravi(orodja.vrstica, orodja.ime);
+window.NGTelefon.pripravi(orodja.vrstica, orodja.desno, orodja.ime);
 osveziGumbe();
 
 {
