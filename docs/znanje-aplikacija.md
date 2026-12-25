@@ -133,7 +133,7 @@ Pravila: izvoz vključi po izbiri teren okolice (60 × 60 m) in opremo; koordina
 ## 11. Plačilo, koda in prijava (13. 12. 2026)
 
 - Izdelki: paket 29,99 € (vse funkcije), zasaditev 20 € (parcela + sadovnjak), iskalnik 10 €. Enkratno, ne naročnina. Cene v tabeli `izdelki`.
-- Tok: naročilo → plačilo (simulacija, kasneje Stripe Checkout + webhook) → aktivacijska koda NG-XXXXX-XXXXX na e-mail → prijava (Google, Facebook, e-mail koda) → vnos kode → projekt v lasti uporabnika.
+- Tok: naročilo → plačilo (simulacija, kasneje Stripe Checkout + webhook) → en e-mail z gumbom, ki prijavi, in kodo za prijavo → projekt se odklene sam in odpre vnos parcele. Koda NG-XXXXX-XXXXX je le za prijavo z drugim e-mailom.
 - Projekt hrani `nastavitve` (parcela, objekt, sadovnjak, iskalnik, želje z glasom) z zgodovino sprememb in razveljavitvijo. `stanje` (prejeto, v pripravi, pripravljeno) ureja izvajalec.
 - Zaledje: Supabase (Postgres z RLS, Auth, Edge Functions). Podrobnosti in nastavitev: `docs/placila-prijava.md`.
 - Odprto: samodejna izdaja računa in davčno potrjevanje (FURS), samodejna priprava podatkov parcele ob oddaji nastavitev.

@@ -108,7 +108,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     <div class="card">
       <h1 id="hPr" style="font-size:clamp(26px,3.4vw,36px)">Prijava</h1>
       <p class="lead" style="font-size:16px">Prijavite se, da odprete svoj projekt. Račun nastane ob prvi prijavi.</p>
-      <p id="placanoObv" class="obv ok" hidden style="margin-top:14px"><b>Plačilo je uspelo.</b> Prijavite se z e-mailom, ki ste ga vpisali ob naročilu, in projekt se odpre sam.</p>
+      <p id="placanoObv" class="obv ok" hidden style="margin-top:14px"><b>Plačilo je uspelo.</b> <span id="placanoKako">Prijavite se z e-mailom, ki ste ga vpisali ob naročilu, in projekt se odpre sam.</span></p>
       <p id="kodaCaka" class="obv info" hidden style="margin-top:14px"></p>
       <div class="stack" style="margin-top:20px">
         <button class="btn ponudnik" type="button" data-ponudnik="google">
@@ -123,7 +123,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
           <button class="btn g w" type="submit" id="bPosljiPr">Pošlji kodo za prijavo</button>
         </form>
         <form id="fOtp" class="stack" hidden novalidate>
-          <p class="mut small">V e-mailu kliknite povezavo za prijavo ali spodaj vpišite kodo.</p>
+          <p class="mut small" id="otpNavodilo">V e-mailu kliknite povezavo za prijavo ali spodaj vpišite kodo.</p>
           <label class="f">Koda iz e-maila <small id="otpZa"></small>
             <input type="text" id="prOtp" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="14" placeholder="••••••••" required></label>
           <button class="btn p w" type="submit" id="bPotrdi">Prijava</button>
@@ -155,9 +155,10 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       <div class="projekti" id="izbiraProjekta" role="group" aria-label="Izbira projekta" hidden></div>
       <div class="zacetek">
         <a class="btn p" id="bKonf" href="ogled.html" hidden>Odpri konfigurator</a>
-        <button class="btn g" type="button" id="bNov">+ Nov projekt</button>
+        <button class="btn g" type="button" id="bNov">Nov projekt · 29,99 €</button>
         <details id="kodaOkvir">
-          <summary>Imate kodo za nov projekt?</summary>
+          <summary>Kupili ste z drugim e-mailom?</summary>
+          <p class="mut small" style="margin:0 0 8px">Vpišite kodo projekta NG-…, ki je na dnu e-maila o nakupu.</p>
           <form id="fKoda" class="vrsta" novalidate>
             <input type="text" id="koda" class="koda-vnos" placeholder="NG-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex:1 1 200px" aria-label="Aktivacijska koda">
             <button class="btn p" type="submit" id="bAkt">Aktiviraj</button>
@@ -303,7 +304,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
 
 <script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261225a"></script>
+<script src="js/zaledje.js?v=20261225b"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
 <script src="js/izvoz.js?v=20261224a"></script>
@@ -338,6 +339,12 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   if (qs.get("koda")) { localStorage.setItem("ng-koda", qs.get("koda")); history.replaceState(null, "", location.pathname); }
   // povratek s plačila: oznaka preživi tudi preusmeritev prek Googla
   if (qs.get("placano")) { sessionStorage.setItem("ng-placano", "1"); history.replaceState(null, "", location.pathname); }
+  // nakup iz tega zavihka (zapiše narocilo.html): { narocilo, email }
+  const nakup = () => { try { return JSON.parse(sessionStorage.getItem("ng-nakup")) || {}; } catch { return {}; } };
+  const pozabiNakup = () => ["ng-placano", "ng-nakup"].forEach((k) => sessionStorage.removeItem(k));
+  // gumb »Odpri projekt« iz e-maila: #prijava=<enkraten žeton>&email=<naslov nakupa>
+  const izEmaila = new URLSearchParams(location.hash.slice(1));
+  if (izEmaila.has("prijava") || izEmaila.has("email")) history.replaceState(null, "", location.pathname + location.search);
   const cakajocaKoda = () => localStorage.getItem("ng-koda");
 
   // ------------------------------------------------ opis funkcij in polj
@@ -407,13 +414,13 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   function izrisiIzbire() {
     const ima = projekti.length > 0;
     $("#bKonf").hidden = !ima; $("#izbire").hidden = ima;
-    if (!ima) { $("#kodaOkvir").open = true; }
     const vec = projekti.length > 1;
     $("#hApp").textContent = vec ? "Moji projekti" : "Moj projekt";
     if (!VD) document.title = $("#hApp").textContent + " · Zgradimo";
     $("#izbiraProjekta").hidden = !vec;
     $("#izbiraProjekta").innerHTML = vec ? projekti.map((p) => { const par = parcelaProjekta(p); return `<button type="button" data-id="${esc(p.id)}">${esc(p.naziv)}<small>${par.st ? "parcela " + esc(par.st) + (par.ko ? ", k. o. " + esc(par.ko) : "") : "brez parcele"}</small></button>`; }).join("") : "";
     izberiDoma((privzetiProjekt(domaId) || {}).id);
+    oznaciNov();
     $("#izbire").innerHTML = ima ? "" : IZBIRE.map(([k, naslov, opis, , izd, cena, ikona]) => `<article class="izb zakl" role="listitem">
         <svg class="ik" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ikona}</svg>
         <h2>${naslov}</h2>
@@ -421,6 +428,18 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
         <p class="small st-za">${cena}${k !== "gradnja" ? " ali v paketu" : ""}</p>
         <div class="vrsta"><a class="btn p" href="narocilo.html?izdelek=${izd}">Naročite</a></div>
       </article>`).join("");
+  }
+
+  // še nedotaknjen prazen projekt gradnje: »Nov projekt« ga odpre znova, da se prazni ne nabirajo
+  const prazenProjekt = () => projekti.find((x) => x.funkcije.includes("model3d") && !Object.keys(x.nastavitve || {}).length && !verzije.some((o) => o.projekt_id === x.id));
+  // cena na gumbu, kadar klik vodi na plačilo
+  async function oznaciNov() {
+    if (VD) return;
+    const kdo = uporabnik && uporabnik.id, b = $("#bNov");
+    const [izdelki, smem] = await Promise.all([NG.izdelki(), prazenProjekt() ? true : NG.smemNovProjekt()]).catch(() => [NG.IZDELKI, false]);
+    if (!uporabnik || uporabnik.id !== kdo) return;
+    const paket = izdelki.find((i) => i.id === "paket");
+    b.textContent = smem ? "+ Nov projekt" : "Nov projekt" + (paket ? " · " + NG.evri(paket.cena_centi) : "");
   }
 
   // projekt, izbran na strani Moj projekt: njegove verzije so na seznamu in njega odpre konfigurator.
@@ -482,7 +501,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     if (NG.nacin !== "demo") return;
     const m = NG.nabiralnik();
     $("#nabiralnik").hidden = false;
-    $("#nabSeznam").innerHTML = m.length ? m.slice(0, 5).map((x) => `<li><b>${esc(x.zadeva)}</b><br><span class="mut">Za: ${esc(x.za)}</span><br><span class="k">${esc(x.koda)}</span></li>`).join("") : '<li class="mut">Še ni sporočil.</li>';
+    $("#nabSeznam").innerHTML = m.length ? m.slice(0, 5).map((x) => `<li><b>${esc(x.zadeva)}</b><br><span class="mut">Za: ${esc(x.za)}</span><br>${esc(x.besedilo)}<br><span class="k">${esc(x.koda)}</span></li>`).join("") : '<li class="mut">Še ni sporočil.</li>';
   }
 
   async function prikazi() {
@@ -495,7 +514,14 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       $("#app").hidden = true; $("#prijava").hidden = false;
       const k = cakajocaKoda();
       if (k) { $("#kodaCaka").hidden = false; $("#kodaCaka").textContent = `Po prijavi bomo aktivirali vašo kodo ${k}.`; }
-      $("#placanoObv").hidden = !sessionStorage.getItem("ng-placano");
+      const placano = !!sessionStorage.getItem("ng-placano"), email = nakup().email;
+      $("#placanoObv").hidden = !placano;
+      // e-mail po plačilu že vsebuje kodo za prijavo; druge ne pošiljamo, ker bi prvo in gumb razveljavila
+      if (placano && email) {
+        $("#placanoKako").textContent = "Poslali smo vam e-mail z gumbom »Odpri projekt« in kodo za prijavo.";
+        $("#otpNavodilo").textContent = "V e-mailu kliknite »Odpri projekt« ali spodaj vpišite kodo za prijavo.";
+        vnosKode(email);
+      }
       return;
     }
     $("#prijava").hidden = true; $("#app").hidden = false;
@@ -517,26 +543,31 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     await naloziProjekte();
   }
 
+  // konfigurator z odprtim prvim vnosom: parcela, pri nakupu samega iskalnika pa iskalnik
+  function odpriVnos(p) {
+    localStorage.setItem("ng-projekt", p.id);
+    location.href = `ogled.html?plosca=${p.funkcije.includes("parcela") ? "parcela" : "iskalnik"}&projekt=${encodeURIComponent(p.id)}`;
+  }
+
   // plačana naročila na e-mail prijave se odklenejo sama; po plačilu (webhook Stripa je
   // lahko nekaj sekund počasnejši) poskusimo še nekajkrat
   async function odkleniNakupe() {
-    const poPlacilu = !!sessionStorage.getItem("ng-placano");
-    for (let i = 0; i < (poPlacilu ? 5 : 1); i++) {
+    const poPlacilu = !!sessionStorage.getItem("ng-placano"), { narocilo, email } = nakup();
+    const drugNaslov = poPlacilu && email && email !== (uporabnik.email || "").toLowerCase();
+    for (let i = 0; i < (poPlacilu && !drugNaslov ? 5 : 1); i++) {
       if (i) { obvesti($("#obvKoda"), "Plačilo še potrjujemo …", "info"); await new Promise((ok) => setTimeout(ok, 3000)); }
       let nova = [];
       try { nova = await NG.aktivirajNakupe(); } catch (e) { nova = []; }
-      if (nova.length) {
-        sessionStorage.removeItem("ng-placano");
-        obvesti($("#obvKoda"), "");
-        await naloziProjekte();
-        obvesti($("#obvKoda"), `Nakup je odklenjen: »${nova[0].naziv}«. Kliknite »Odpri konfigurator«.`, "ok");
-        izberiDoma(nova[0].id); izrisiVerzije();
-        return true;
-      }
+      // nakup je lahko medtem odklenil drug zavihek (gumb v e-mailu)
+      if (!nova.length && poPlacilu && narocilo) nova = (await NG.projekti().catch(() => [])).filter((p) => p.narocilo_id === narocilo);
+      if (nova.length) { pozabiNakup(); odpriVnos(nova[0]); return true; }
     }
     if (poPlacilu) {
-      sessionStorage.removeItem("ng-placano");
-      obvesti($("#obvKoda"), "Nakupa na ta e-mail še ne vidimo. Če ste ob naročilu vpisali drug naslov, vnesite kodo iz e-maila.");
+      pozabiNakup();
+      obvesti($("#obvKoda"), drugNaslov
+        ? `Nakup je na naslovu ${email}. Odjavite se in se prijavite z njim ali spodaj vpišite kodo projekta iz e-maila.`
+        : "Nakupa na ta e-mail še ne vidimo. Osvežite stran čez minuto. Če ste kupili z drugim e-mailom, vpišite kodo projekta iz e-maila.");
+      $("#kodaOkvir").open = true;
     }
     return false;
   }
@@ -1055,6 +1086,7 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     try {
       const p = await NG.aktivirajKodo(koda);
       $("#koda").value = "";
+      if (!parcelaProjekta(p).st) { odpriVnos(p); return; }  // že uporabljena koda vrne obstoječi projekt
       obvesti($("#obvKoda"), `Koda je aktivirana: »${p.naziv}«.`, "ok");
       await naloziProjekte();
       izberiDoma(p.id); izrisiVerzije();
@@ -1076,12 +1108,16 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     finally { b.disabled = false; }
   }));
   let prEmail = "";
+  function vnosKode(email) {
+    prEmail = $("#prEmail").value = email;
+    $("#fEmail").hidden = true; $("#fOtp").hidden = false; $("#otpZa").textContent = `poslana na ${email}`; $("#prOtp").focus();
+  }
   $("#fEmail").addEventListener("submit", async (e) => {
     e.preventDefault(); obvesti($("#napakaPr"), "");
     prEmail = $("#prEmail").value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(prEmail)) { obvesti($("#napakaPr"), "Vpišite veljaven e-mail."); return; }
     const b = $("#bPosljiPr"); b.disabled = true;
-    try { await NG.posljiPrijavnoKodo(prEmail); $("#fEmail").hidden = true; $("#fOtp").hidden = false; $("#otpZa").textContent = `poslana na ${prEmail}`; $("#prOtp").focus(); nabiralnik(); }
+    try { await NG.posljiPrijavnoKodo(prEmail); $("#otpNavodilo").textContent = "Vpišite kodo iz zadnjega e-maila."; vnosKode(prEmail); nabiralnik(); }
     catch (er) { obvesti($("#napakaPr"), er.message); }
     finally { b.disabled = false; }
   });
@@ -1097,10 +1133,8 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
   $("#bNov").addEventListener("click", async () => {
     const b = $("#bNov"); b.disabled = true; obvesti($("#obvKoda"), "");
     try {
-      // še nedotaknjen prazen projekt odpremo znova, da se prazni ne nabirajo
-      const prazen = projekti.find((x) => x.funkcije.includes("model3d") && !Object.keys(x.nastavitve || {}).length && !verzije.some((o) => o.projekt_id === x.id));
-      const p = prazen || await NG.novProjekt();
-      location.href = p ? "ogled.html?plosca=parcela&projekt=" + encodeURIComponent(p.id) : "narocilo.html?izdelek=paket";
+      const p = prazenProjekt() || await NG.novProjekt();
+      if (p) odpriVnos(p); else location.href = "narocilo.html?izdelek=paket";
     } catch (e) { obvesti($("#obvKoda"), e.message); }
     finally { b.disabled = false; }
   });
@@ -1240,7 +1274,20 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     addEventListener("pointermove", (e) => { if (!d) return; const k = d.v[2] / svg.clientWidth; iskVB([d.v[0] - (e.clientX - d.x) * k, d.v[1] - (e.clientY - d.y) * k, d.v[2], 0]); }); }
 
   uporabnik = await NG.uporabnik();
+  let napakaZetona = false;
+  if (izEmaila.get("prijava") && !VD) {
+    const email = izEmaila.get("email") || "", zdaj = ((uporabnik && uporabnik.email) || "").toLowerCase();
+    // prijavljenega z drugim računom ne zamenjamo brez vprašanja
+    if (zdaj !== email && (!uporabnik || confirm(`Prijavljeni ste kot ${zdaj}, povezava pa je za ${email}. Se prijavim kot ${email}?`))) {
+      try { await NG.prijavaZZetonom(izEmaila.get("prijava")); uporabnik = await NG.uporabnik(); }
+      catch { napakaZetona = !uporabnik; }
+    }
+  }
   await prikazi();
+  if (!uporabnik && izEmaila.get("email")) {
+    $("#prEmail").value = izEmaila.get("email");
+    if (napakaZetona) obvesti($("#napakaPr"), "Gumb iz e-maila je že porabljen ali je potekel. Kliknite »Pošlji kodo za prijavo« in projekt se odpre po prijavi.", "info");
+  }
   await NG.obSpremembi((u) => { const prej = uporabnik && uporabnik.id; uporabnik = u; if ((u && u.id) !== prej) { izbran = null; $("#delo").hidden = true; prikazi(); } });
 })();
 </script>

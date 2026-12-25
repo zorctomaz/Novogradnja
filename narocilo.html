@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Naročilo · Zgradimo</title>
-<meta name="description" content="Naročite paket za projekt na eni parceli, zasaditev ali iskalnik parcel. Po plačilu dobite kodo na e-mail.">
+<meta name="description" content="Naročite paket za projekt na eni parceli, zasaditev ali iskalnik parcel. Po plačilu dobite projekt na e-mail.">
 <meta name="theme-color" content="#fbf6ec">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Cstyle%3E.w%7Bstroke:%234a2f22%7D@media(prefers-color-scheme:dark)%7B.w%7Bstroke:%23fff%7D%7D%3C/style%3E%3Cg%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M6%2058V27L32%206%2058%2027V58M18%2058V33.5L32%2022%2046%2033.5V58%27%20class=%27w%27%20stroke-width=%276%27/%3E%3Cpath%20d=%27M27%2061V41.5L32%2037.5%2037%2041.5V61Z%27%20fill=%27%23b35234%27%20stroke=%27%23b35234%27%20stroke-width=%272%27/%3E%3C/g%3E%3C/svg%3E">
@@ -23,7 +23,7 @@
 
 <main>
   <h1>Naročilo</h1>
-  <p class="lead">Izberite, vpišite e-mail in plačajte. Nato se prijavite z istim e-mailom in projekt je odprt.</p>
+  <p class="lead">Izberite, vpišite e-mail in plačajte. Nato v e-mailu kliknite »Odpri projekt«.</p>
   <p id="demoZnak" hidden style="margin-top:12px"><span class="znacka demo">Predstavitveni način: plačilo in e-mail sta simulirana, nič ne odide nikamor</span></p>
 
   <!-- 1. korak: izbira in podatki -->
@@ -35,7 +35,7 @@
       <div class="stack" style="margin-top:22px">
         <label class="f">E-mail
           <input type="email" id="email" name="email" autocomplete="email" inputmode="email" required placeholder="ime@primer.si">
-          <small>Po plačilu se prijavite s tem e-mailom (ali z Googlom na istem naslovu) in projekt se odklene sam.</small>
+          <small>Sem pošljemo gumb, ki odpre projekt, in kodo za prijavo. Prijavite se lahko tudi z Googlom na istem naslovu.</small>
         </label>
         <label class="chk"><input type="checkbox" id="pogoji" required><span>Strinjam se s <a href="pogoji.html" target="_blank">splošnimi pogoji</a> in <a href="pogoji.html#zasebnost" target="_blank">varstvom osebnih podatkov</a>. Želim takojšen dostop do digitalne vsebine in vem, da s tem izgubim pravico do odstopa v 14 dneh.</span></label>
       </div>
@@ -93,7 +93,7 @@
 <footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
 
 <script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261225a"></script>
+<script src="js/zaledje.js?v=20261225b"></script>
 <script>
 (async () => {
   const $ = (s) => document.querySelector(s);
@@ -127,7 +127,7 @@
     const m = NG.nabiralnik();
     $("#nabiralnik").hidden = !m.length;
     $("#nabSeznam").innerHTML = m.slice(0, 5).map((x) => `<li><b>${x.zadeva.replace(/</g, "&lt;")}</b><br><span class="mut">Za: ${x.za} · ${new Date(x.cas).toLocaleString("sl-SI")}</span><br>
-      <span class="k">${x.koda}</span> ${x.koda.startsWith("NG-") ? `· <a href="moj.html?koda=${encodeURIComponent(x.koda)}">Odprite svoj projekt</a>` : ""}</li>`).join("");
+      <span class="k">${x.koda}</span></li>`).join("");
   }
   nabiralnik();
 
@@ -148,6 +148,8 @@
     const b = $("#naprej"); zaseden(b, true, "Pripravljam …");
     try {
       const r = await NG.naroci({ izdelek: trenutni().id, email, pogoji: true, odstop: true });
+      // po plačilu moj.html ve, kateri nakup čaka in na kateri e-mail je šla koda (isti zavihek)
+      sessionStorage.setItem("ng-nakup", JSON.stringify({ narocilo: r.narocilo, email: email.toLowerCase() }));
       if (r.url) { location.href = r.url; return; }  // Stripe Checkout
       narocilo = r.narocilo;
       $("#p2Naziv").textContent = r.naziv; $("#p2Cena").textContent = NG.evri(r.znesek_centi); $("#p2Email").textContent = email;

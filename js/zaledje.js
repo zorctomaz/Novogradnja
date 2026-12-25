@@ -103,6 +103,11 @@
         const { error } = await (await c()).auth.verifyOtp({ email, token: String(koda).replace(/\D/g, ""), type: "email" });
         if (error) throw new Napaka(prevod(error));
       },
+      // gumb »Odpri projekt« v e-mailu po plačilu: enkraten žeton
+      async prijavaZZetonom(zeton) {
+        const { error } = await (await c()).auth.verifyOtp({ token_hash: zeton, type: "email" });
+        if (error) throw new Napaka(prevod(error));
+      },
       async odjava() { await (await c()).auth.signOut(); },
       async aktivirajKodo(koda) {
         const { data, error } = await (await c()).rpc("aktiviraj_kodo", { koda });
@@ -126,6 +131,11 @@
         const { data, error } = await (await c()).rpc("ustvari_projekt");
         if (error) throw new Napaka(prevod(error));
         return data && data.id ? data : null;
+      },
+      // ali novProjekt() temu računu ustvari projekt brez naročila; ob napaki »ne«
+      async smemNovProjekt() {
+        const { data, error } = await (await c()).rpc("smem_nov_projekt");
+        return !error && data === true;
       },
       async shraniProjekt(id, sprememba) {
         const { data, error } = await (await c()).from("projekti").update(sprememba).eq("id", id).select().single();
@@ -281,6 +291,7 @@
     const obvesti = () => posl.forEach((cb) => cb(st.uporabnik));
     const abc = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
     const novaKoda = () => { const b = crypto.getRandomValues(new Uint8Array(10)); const s = [...b].map((x) => abc[x % abc.length]).join(""); return `NG-${s.slice(0, 5)}-${s.slice(5)}`; };
+    const novaPrijavna = (email) => (st.prijavneKode[email.toLowerCase()] = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0"));
     const posta = (za, zadeva, besedilo, koda) => { st.posta.unshift({ id: id(), za, zadeva, besedilo, koda, cas: new Date().toISOString() }); shrani(); };
     const prijavi = (email, ponudnik) => { st.uporabnik = { id: "demo-" + email.toLowerCase(), email: email.toLowerCase(), ponudnik }; shrani(); obvesti(); };
 
@@ -307,7 +318,8 @@
         const koda = novaKoda();
         st.kode.push({ koda: normKoda(koda), narocilo: n.id, porabil: null });
         const izd = IZDELKI.find((i) => i.id === n.izdelek);
-        posta(n.email, `Vaša koda za projekt: ${koda}`, `Naročili ste: ${izd.naziv} (${evri(n.znesek_centi)}). Prijavite se in vnesite kodo.`, koda);
+        const prijavna = novaPrijavna(n.email);
+        posta(n.email, "Vaš projekt je odprt: Zgradimo", `Naročili ste: ${izd.naziv} (${evri(n.znesek_centi)}). Koda za prijavo je spodaj. Samo za prijavo z drugim e-mailom: ${koda}.`, prijavna);
         return { placano: true, poslano: true };
       },
       async posljiKodoZnova(email) {
@@ -330,8 +342,7 @@
       async posljiPrijavnoKodo(email) {
         await zakasni();
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email || "")) throw new Napaka("Vpišite veljaven e-mail.");
-        const koda = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
-        st.prijavneKode[email.toLowerCase()] = koda;
+        const koda = novaPrijavna(email);
         posta(email.toLowerCase(), "Koda za prijavo: Zgradimo", "Kodo vpišite na strani za prijavo. Velja eno uro.", koda);
       },
       async potrdiPrijavnoKodo(email, koda) {
@@ -341,6 +352,7 @@
         delete st.prijavneKode[e];
         prijavi(e, "email");
       },
+      async prijavaZZetonom() { throw new Napaka("V predstavitvenem načinu se prijavite s kodo."); },
       async odjava() { st.uporabnik = null; shrani(); obvesti(); },
       async aktivirajKodo(koda) {
         await zakasni();
@@ -365,6 +377,7 @@
         return nova;
       },
       async projekti() { return st.uporabnik ? st.projekti.filter((p) => p.lastnik === st.uporabnik.id).slice().reverse() : []; },
+      async smemNovProjekt() { return false; },
       async novProjekt() { return null; },  // v predstavitvi vodi na (simulirano) naročilo
       async shraniProjekt(pid, sprememba) {
         await zakasni(200);
