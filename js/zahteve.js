@@ -41,7 +41,7 @@
       if (z.stanje !== "preklicano") { z.zelje.forEach((x) => prej.add(x)); if (opis) objekti[k] = opis; }
     }
     return zahteve.reverse().map((z) => {
-      const vrsta = z.popravki.length ? "Posodobi" : "Obdelaj", ime = z.samo ? " · " + (V.IME[z.samo] || z.samo) : "";
+      const vrsta = z.popravki.some((x) => x.startsWith("Nastavitve vrta: ")) ? "Obdelaj vrt" : z.popravki.length ? "Posodobi" : "Obdelaj", ime = z.samo ? " · " + (V.IME[z.samo] || z.samo) : "";
       const nastale = z.nastale.map((o) => {
         const napis = `${esc(V.IME[o.vrsta] || o.vrsta)} · verzija ${st[o.id]}`, href = V.povezava(o, verzije);
         return href ? `<a href="${esc(href)}">${napis}</a>` : o.vrsta === "opn" ? `<button class="povezava" type="button" data-opn="${esc(o.id)}">${napis}</button>` : napis;

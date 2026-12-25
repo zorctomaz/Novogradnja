@@ -121,17 +121,21 @@ class Gradnja:
         else:
             if not prej.get("izbor"):
                 raise NapakaObdelave("prejšnja različica nima shranjenega izbora rastlin; označite »Zgradi vse znova«")
-            rez = self._polna(vrsta, pp.ClaudeZaVrt(
-                self.claude, prej["izbor"], n.spremembe, znova=prej.get("razporeditev", 1) < pp.sadovnjak.RAZPOREDITEV))
+            znova = n.nastavitve_vrta or prej.get("razporeditev", 1) < pp.sadovnjak.RAZPOREDITEV
+            rez = self._polna(vrsta, pp.ClaudeZaVrt(self.claude, prej["izbor"], n.za_claude, znova=znova) if n.za_claude
+                              else pp.IzborOstane(prej["izbor"]), vrste_vrta=n.nastavitve_vrta)
         rez.povzetek["stroski"]["popravek"] = True
         rez.povzetek["popravek"] = {"osnova": n.osnova["id"], "spremembe": n.spremembe}
         return rez
 
-    def _polna(self, vrsta: str, claude):
+    def _polna(self, vrsta: str, claude, vrste_vrta: bool = True):
+        """vrste_vrta=False: opisan popravek vrta ima prednost pred prej dodanimi in odstranjenimi vrstami (te so že v izboru)."""
         v = VRSTE[vrsta]
         vhod = v.vhod.model_validate(self.o["vhod"][vrsta])
         if vrsta == "sadovnjak" and (objekt := self.objekt or (self.o["vhod"].get("zgradi") or {}).get("objekt")):
             vhod.projekt = vhod.projekt | {"objekt": objekt}
+        if not vrste_vrta and getattr(vhod, "vrt", None):
+            vhod.vrt = vhod.vrt.model_copy(update={"dodaj": [], "odstrani": []})
         slike = {"slike": self._vzori(vhod.vzori)} if getattr(vhod, "vzori", None) else {}
         return v.obdelaj(vhod, nastavitve=NASTAVITVE, claude=claude, **slike)
 

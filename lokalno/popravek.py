@@ -3,6 +3,7 @@
 Nacrt za vsak del opravila pove, ali gre za polno gradnjo, popravek ali prenos brez sprememb.
 Izhodišče je zadnja končana obdelava iste vrste za isto parcelo v istem projektu ali tista, ki jo
 opravilo izrecno navede: vhod["popravek"] = {"osnova": "<id obdelave>", "popravki": ["…"]}.
+Spremembe s plošče »Vrt« (vhod["vrt"], v popravkih zapisane s predpono NASTAVITVE_VRTA) uveljavi koda brez Claude.
 vhod["znova"] = true zahteva polno gradnjo.
 """
 
@@ -25,6 +26,7 @@ from app.opn.viri import sestej_porabo
 from app.vrste import VRSTE, Rezultat
 
 POLNA, POPRAVEK, PRENOS = "polna", "popravek", "prenos"
+NASTAVITVE_VRTA = "Nastavitve vrta: "  # ista predpona je v js/vrt-nastavitve.js
 NAJVEC_ZELJA = 40  # moj.html pošlje zadnjih 40 želja; starejše niso odstranjene, le izpuščene
 
 
@@ -42,6 +44,14 @@ class Nacrt:
     osnova: dict | None = None  # {id, vrsta, vhod, datoteke}
     spremembe: list[str] = field(default_factory=list)
     izrecno: bool = False  # del je izbral uporabnik, zato presoja, ali ga zadeva, ni potrebna
+
+    @property
+    def nastavitve_vrta(self) -> bool:
+        return any(s.startswith(NASTAVITVE_VRTA) for s in self.spremembe)
+
+    @property
+    def za_claude(self) -> list[str]:
+        return [s for s in self.spremembe if not s.startswith(NASTAVITVE_VRTA)]
 
 
 # ---------------------------------------------------------------- zaznava
@@ -64,12 +74,22 @@ def _razlike(staro, novo, pot: str) -> list[str]:
 def spremembe(vrsta: str, staro: dict, novo: dict) -> list[str]:
     """Kaj se je v podatkih projekta spremenilo od izhodišča (prazno = nič)."""
     a, b = (VRSTE[vrsta].vhod.model_validate(x).model_dump() for x in (staro, novo))
+    for x in (a, b):  # nastavitve vrta 3D modela ne zadevajo, pri vrtu pa jih je zamenjal ključ »vrt«
+        projekt = x.get("projekt") or {}
+        if vrsta == "zgradi":
+            projekt.pop("sadovnjak", None)
+        elif b.get("vrt") and isinstance(projekt.get("sadovnjak"), dict):
+            projekt["sadovnjak"] = {k: v for k, v in projekt["sadovnjak"].items() if k not in ("delez", "jarki", "meja")} or None
+            projekt = {k: v for k, v in projekt.items() if v is not None}
+            x["projekt"] = projekt
     za, zb = a.get("zelje", []), b.get("zelje", [])
     s = [f"nova želja: {z}" for z in zb if z not in za]
     if len(zb) < NAJVEC_ZELJA:
         s += [f"umaknjena želja (naj ne velja več): {z}" for z in za if z not in zb]
     for k in ("objekt", "projekt"):
         s += _razlike(a.get(k), b.get(k), k)
+    if vrsta == "sadovnjak" and b.get("vrt") and a.get("vrt") != b["vrt"]:
+        s.append(NASTAVITVE_VRTA + "spremenjene")
     return s
 
 
@@ -120,7 +140,7 @@ class Zadeva(BaseModel):
 
 def izloci_nezadete(claude, nacrti: dict[str, Nacrt], *, model: str) -> None:
     """Kratko vprašanje, katerega dela se spremembe tičejo, da se cel 3D model ne bere zaradi želje o vrtu."""
-    odprti = {k: n for k, n in nacrti.items() if n.nacin == POPRAVEK and not n.izrecno
+    odprti = {k: n for k, n in nacrti.items() if n.nacin == POPRAVEK and not n.izrecno and not n.nastavitve_vrta
               and not any(s.startswith("objekt.") for s in n.spremembe)}
     if not odprti:
         return
@@ -257,3 +277,15 @@ class ClaudeZaVrt:
                 raise BrezSprememb(_zetoni(vars(odg.usage)))
             odg.parsed_output = output_format.model_validate(self._izbor | novo)
         return odg
+
+
+class IzborOstane:
+    """Odjemalec za VRSTE["sadovnjak"], kadar se spremenijo le nastavitve vrta: vrne prejšnji izbor, žetonov ne porabi."""
+
+    def __init__(self, izbor: dict):
+        self._izbor = izbor
+        self.beta = NS(messages=NS(parse=self._parse))
+
+    def _parse(self, *, model, output_format, **_):
+        return NS(stop_reason="end_turn", model=model, content=[], parsed_output=output_format.model_validate(self._izbor),
+                  usage=NS(input_tokens=0, output_tokens=0, cache_creation_input_tokens=0, cache_read_input_tokens=0, server_tool_use=None))

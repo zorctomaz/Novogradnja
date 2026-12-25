@@ -79,6 +79,19 @@ popravljeni del: `zgradi` ali `sadovnjak`, kopijo vhoda odprte verzije s popravk
 `popravek: { osnova: "<id v obdelave>", popravki: ["…"] }`. Več popravkov pred gradnjo se združi v eno opravilo. Če že
 čaka polna gradnja iste parcele, se popravek doda njenim željam. Nato poženete `/zgradi_web` kot običajno.
 
+## Nastavitve vrta (gumb »Vrt«)
+
+Plošča »Vrt« (`js/vrt-nastavitve.js`) nastavi vrste rastlin, gostoto (10–100 %), sloje, jarke in poti. Shranijo se v projekt pod
+`nastavitve.sadovnjak.vrt`, »Obdelaj vrt« pa pošlje opravilo samo za `sadovnjak` s ključem `vrt`:
+
+- vrt za parcelo že obstaja: `popravek.popravki` vsebuje »Nastavitve vrta: …«. Delavec prejšnji izbor rastlin popravi in razporedi s
+  kodo (`streznik/app/sadovnjak/nastavitve.py`), brez Claude in brez žetonov. Šteje med popravke dnevne omejitve;
+- vrta še ni: Claude izbere vrste v okviru nastavitev, koda jih nato uveljavi. Šteje med nove obdelave.
+
+Prostor na parceli z danimi sloji se preveri pred klicem Claude. 3D model hiše se prenese nespremenjen. Kasnejši opisan popravek
+(»Posodobi«) ima pri vrstah prednost pred prej dodanimi in odstranjenimi. Vrste na plošči, njihov sloj in čas pridelka so v
+`cenik.json` (4. in 5. polje); po spremembi zaženite `python3 src/cenik.py`.
+
 ## Več opravil hkrati
 
 En zagon zgradi vse, kar čaka: privzeto 3 opravila hkrati, ostala pridejo na vrsto, ko se mesto sprosti. Med gradnjo vsakih

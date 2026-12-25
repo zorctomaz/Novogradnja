@@ -8,15 +8,16 @@
   const PLOSCE = [
     ["iskalnik", "Iskalnik parcel", ["iskalnik"], "Iskanje nepozidanih zemljišč v izbrani občini"],
     ["opn", "OPN", ["opn"], "Pogoji občinskega prostorskega načrta"],
+    ["vrt", "Vrt", ["sadovnjak"], "Gozdni vrt: vrste rastlin, gostota zasaditve, sloji, jarki in poti"],
     ["zahteve", "Moje zahteve", null, "Vaše želje in popravki po datumu ter kaj je iz njih nastalo"],
     ["verzije", "Verzije", null, "Vse obdelave; klik odpre verzijo. Tudi izbira projekta in zgodovina sprememb"],
     ["izvoz", "Izvoz", null, "Izberite in prenesite PDF, slike ter 3D in CAD datoteke"],
   ];
-  // plošče brez gumba v vrstici: vnos parcele, želje in gozdni vrt odpreta prazen prostor (ogled.html) in plošča »Moje zahteve«
+  // plošče brez gumba v vrstici: vnos parcele in želje odpreta prazen prostor (ogled.html) in plošča »Moje zahteve«
   const BREZ_GUMBA = { parcela: "Parcela in želje" };
   const naslovPlosce = (pl) => BREZ_GUMBA[pl] || (PLOSCE.find((x) => x[0] === pl) || [])[1];
   // plošče, ki imajo smisel že pred 3D modelom; ostali gumbi so do takrat neaktivni
-  const BREZ_MODELA = ["iskalnik", "zahteve", "verzije"];
+  const BREZ_MODELA = ["iskalnik", "vrt", "zahteve", "verzije"];
   const slog = `
   :root{--or-v:52px}
   #orVrstica{position:fixed;inset:0 0 auto;height:var(--or-v);z-index:2147483647;display:flex;align-items:center;gap:6px;padding:0 10px;box-sizing:border-box;background:#f1e4cf;border-bottom:1px solid #e2d0b3;overflow-x:auto;scrollbar-width:thin}
