@@ -131,14 +131,21 @@ function polyLine(poly,lift,color,closed=true){const pts=[];const n=poly.length;
 // meja parcele (rdeča) in stavbno zemljišče (rumeno), kot v modelu
 {const pts=polyLine(PR,0.08,null,false); scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),pts.length,0.07,4,false),new THREE.MeshBasicMaterial({color:'#e0362c'})));}
 const zoneL=(()=>{const pts=polyLine(D.zone,0.12); return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,true),pts.length*2,0.13,6,true),new THREE.MeshBasicMaterial({color:'#ffc21a'}));})(); scene.add(zoneL);
-// ceste in sosednje stavbe (GURS)
+// ceste (GURS)
 const roadMat=new THREE.MeshStandardMaterial({color:'#8d8a84',roughness:0.9,envMapIntensity:0.25,polygonOffset:true,polygonOffsetFactor:-2,side:THREE.DoubleSide});
 for(const r of D.roads){const P=[]; for(let i=0;i<r.p.length-1;i++){const [x0,z0]=r.p[i],[x1,z1]=r.p[i+1]; const n=Math.max(1,Math.ceil(Math.hypot(x1-x0,z1-z0))); for(let k=0;k<n;k++) P.push([x0+(x1-x0)*k/n,z0+(z1-z0)*k/n]);} P.push(r.p[r.p.length-1]);
  const pos=[],idx=[]; for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)], b=P[Math.min(P.length-1,i+1)]; let dx=b[0]-a[0], dz=b[1]-a[1]; const l=Math.hypot(dx,dz)||1; const nx=-dz/l*r.w/2, nz=dx/l*r.w/2;
   for(const s of [1,-1]){const x=P[i][0]+nx*s, z=P[i][1]+nz*s; pos.push(x,hMod(x,z)+0.06,z);} if(i>0){const q=(i-1)*2; idx.push(q,q+1,q+2,q+1,q+3,q+2);}}
  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); const m=new THREE.Mesh(g,roadMat); m.receiveShadow=true; scene.add(m);}
+// sosednje stavbe: samo tlorisni obris na terenu
+const nbLine=new THREE.MeshBasicMaterial({color:'#4a2f22',side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+for(const b of D.bld){if(b.na_parceli) continue; const pos=[],idx=[],w=0.15;
+ b.p.forEach(([ax,az],e)=>{const [bx,bz]=b.p[(e+1)%b.p.length], l=Math.hypot(bx-ax,bz-az); if(l<0.05) return; const ux=(bx-ax)/l, uz=(bz-az)/l, n=Math.max(1,Math.ceil(l/0.5));
+  for(let k=0;k<=n;k++){const d=-w+(l+2*w)*k/n; for(const s of [w,-w]){const x=ax+ux*d-uz*s, z=az+uz*d+ux*s; pos.push(x,hAt(x,z)+0.12,z);} if(k){const q=pos.length/3-4; idx.push(q,q+1,q+2,q+1,q+3,q+2);}}});
+ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); const m=new THREE.Mesh(g,nbLine); m.name='sosed-tloris'; scene.add(m);}
+// obstoječe stavbe na sami parceli (3D)
 const nbMat=new THREE.MeshStandardMaterial({color:'#e9e4da',roughness:0.85}), nbRoof=new THREE.MeshStandardMaterial({color:'#9a4b32',roughness:0.8,side:THREE.DoubleSide});
-for(const b of D.bld){const p=b.p.slice(0,4); const base=Math.min(...p.map(q=>hAt(q[0],q[1])))-0.5;
+for(const b of D.bld){if(!b.na_parceli) continue; const p=b.p.slice(0,4); const base=Math.min(...p.map(q=>hAt(q[0],q[1])))-0.5;
  const sh=new THREE.Shape(p.map(q=>new THREE.Vector2(q[0],-q[1]))); const g=new THREE.ExtrudeGeometry(sh,{depth:Math.max(1,b.kap-base),bevelEnabled:false});
  const m=new THREE.Mesh(g,nbMat); m.rotation.x=-Math.PI/2; m.position.y=base; m.castShadow=m.receiveShadow=true; scene.add(m);
  const e01=Math.hypot(p[1][0]-p[0][0],p[1][1]-p[0][1]), e12=Math.hypot(p[2][0]-p[1][0],p[2][1]-p[1][1]); const o=e01>=e12?[0,1,2,3]:[1,2,3,0];
