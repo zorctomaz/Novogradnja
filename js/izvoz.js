@@ -208,6 +208,15 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
     } catch { return html; }
   }
 
+  // človek za merilo v starejših modelih (js/clovek.js), enako kot v ogledu
+  async function sClovekom(html) {
+    if (!html.includes("CapsuleGeometry")) return html;
+    try {
+      const r = await fetch("js/clovek.js?v=20261225a");
+      return r.ok ? vstaviNaKonec(html, `<script type="module">${brezKonca(await r.text())}<\/script>`) : html;
+    } catch { return html; }
+  }
+
   // html: 3D stran; vrt: {plants, guild, swales, stats} za vrt v prizoru objekta (ali null);
   // zelja: {slike, png, pogledi: [id], etaze, prostori, prerez, izkop, modeli: {teren, oprema} | null}
   async function zajemi3d(html, vrt, zelja, obStanju) {
@@ -479,5 +488,5 @@ if (b) b.addEventListener("click", () => {
   // osnova imen datotek, brez končnice
   const imeDatoteke = (naziv) => String(naziv || "projekt").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "projekt";
 
-  window.NGIzvoz = { zOpremo, pogledi, zajemi3d, dokument, rastline, podatkiParcele, podatkiObjekta, kjeJe, imeDatoteke, SLOJ, eur };
+  window.NGIzvoz = { zOpremo, sClovekom, pogledi, zajemi3d, dokument, rastline, podatkiParcele, podatkiObjekta, kjeJe, imeDatoteke, SLOJ, eur };
 })();
