@@ -72,6 +72,22 @@ izmišljuje posebnosti; povezav in slik ni videl. Zdaj velja:
 - Povezav gradnja ne odpira; konfigurator na to opozori.
 - Na pobočju (padec čez tloris nad 0,8 m ali naklon nad 10 %) gradnja ob objektu izravna teraso z izkopom, nasipom ali opornim zidom.
 
+## Preverba modela po gradnji
+
+Popravek z 25. 12. 2026 je frčado (parcela 3061) naredil kot škatlo na zaprti strehi, polna gradnja pa steber brez podpore (720/1): pravila in
+gradnika za to ni bilo, modela pa po gradnji ni nihče pogledal. Zdaj velja:
+
+- Gradniki `frcada` (odprtina v strehi, čelo, ličnici, streha, obloga, obroba, žleb), `izreziStreho` in `steber` v `gradniki.js`. Starejša
+  stran jih ob popravku konstrukcije dobi samodejno (`zgradi.dodaj_gradnike`).
+- `lokalno/preverba.py` vsak nov ali popravljen model odpre v Chromu ali Edgeu brez okna, `preverba.js` pa javi: okno na zaprti strehi, frčado
+  brez prostora ali z oknom na napačni višini, steber ali del v zraku, previs nad 2,4 m od podpore in stran, ki se ne zažene.
+- Napake gredo enkrat samodejno v popravek (dodatni žetoni, približno kot en popravek). Popravek, ki ima nato več napak kot prejšnja različica, se
+  ne odda. Polna gradnja se odda z opozorilom. Izid je v `rezultat.preverba`.
+- Slike (cel objekt, napake, frčada od zunaj in od znotraj) so v `~/.zgradimo/opravila/slike_<id>/`, poti so v izpisu.
+- Brez brskalnika se gradnja odda, izpis pa opozori, da preverbe ni bilo. Drug brskalnik: `ZGRADIMO_BRSKALNIK`. Gradnja na strežniku (Cloud Run)
+  te preverbe nima, dobi pa ista pravila in gradnike.
+- Ročno: `python lokalno/preverba.py model.html slike/`.
+
 ## Popravki iz 3D ogleda
 
 Gumb »Posodobi« na levi strani v `ogled.html` (`js/popravki.js`) popravek (besedilo ali govor) takoj zapiše kot opravilo. Vhod vsebuje le

@@ -17,6 +17,12 @@ from claude_cli import ClaudeCLI, NapakaClaude  # noqa: E402
 from shramba import DiskShramba  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def brez_brskalnika(monkeypatch):
+    """Preverbo modela v brskalniku preizkuša test_preverba.py; tu vrača »v redu«."""
+    monkeypatch.setattr(delavec.pv, "preveri", lambda html: delavec.pv.Izid())
+
+
 class Shema(BaseModel):
     ime: str
     st: int
@@ -370,6 +376,51 @@ def test_opravilo_popravek_v_celoti(lazni, capsys):
     assert s.klici[-1][1]["p_poraba"]["nacin"] == "popravek" and s.klici[-1][1]["p_napaka"] is None
     izpis = capsys.readouterr().out
     assert "✓ Gozdni vrt: brez sprememb, 0 žetonov" in izpis and "✓ 3D model: popravek, " in izpis
+
+
+class SPopravkom(LaznaSeja):
+    def koncane(self, _):
+        return [_obd("m", "zgradi")]
+
+    def rezultat(self, _):
+        return {"stroski": {"skupaj_usd": 0}}
+
+    def prenesi(self, pot):
+        return _stara().encode()
+
+
+@pytest.mark.parametrize("po, stara_napak, uspeh", [([], 0, True), (["B"], 0, False), (["B"], 1, True)])
+def test_preverba_popravi_napake_in_slabsega_ne_odda(lazni, monkeypatch, tmp_path, po, stara_napak, uspeh):
+    """Najdena napaka gre enkrat v popravek; slabša različica od prejšnje se ne odda, stara napaka pa popravka ne ustavi."""
+    pv = delavec.pv
+    monkeypatch.setattr(delavec.sj, "DATOTEKA", tmp_path / "seja.json")
+    izidi = [pv.Izid(["Steber visi"], {"objekt": b"jpg"}), pv.Izid(po), pv.Izid(["stara"] * stara_napak)]
+    monkeypatch.setattr(pv, "preveri", lambda html: izidi.pop(0))
+    c, klici = lazni({"result": MENJAVA}, {"result": MENJAVA.replace("naklon=30", "naklon=35").replace("naklon=35;\n>", "naklon=36;\n>")})
+    s = SPopravkom()
+    vhod = {"zgradi": {"ko": "1432", "st": "1", "popravek": {"osnova": "m", "popravki": ["dodaj frčado"]}}}
+    g = delavec.Gradnja(s, {"id": "o", "projekt_id": "p", "vhod": vhod}, c)
+    g.nacrtaj()
+    assert g.zazeni() is uspeh
+    k = klici()
+    assert "function frcada(" in k[0]["vhod"] and "Steber visi" in k[1]["vhod"] and c.klici == 2
+    assert (tmp_path / "opravila/slike_o/objekt.jpg").read_bytes() == b"jpg"
+    z = [t for i, t in s.klici if i == "zapisi_lokalno"]
+    if uspeh:
+        assert z[0]["p_rezultat"]["preverba"]["napake"] == po and z[0]["p_rezultat"]["stroski"]["vhod"] == 220
+        assert b"naklon=36" in next(x for n, x in s.datoteke.items() if n.endswith("model.html"))
+    else:
+        assert not z and "ni prestal preverbe" in s.klici[-1][1]["p_napaka"]
+
+
+def test_gradniki_se_dodajo_enkrat_z_odvisnostmi():
+    z = pp.zgradi
+    stran = '<html><script type="module">\nfunction plosca(){}\n</script></html>'
+    nova = z.dodaj_gradnike(stran)
+    for f in ("frcada", "steber", "izreziStreho", "stenaPod", "steklo", "mreza"):
+        assert nova.count(f"function {f}(") == 1
+    assert nova.count("function plosca(") == 1 and nova.rstrip().endswith("</script></html>")
+    assert z.dodaj_gradnike(nova) == nova and z.dodaj_gradnike(z.primer()) == z.primer()
 
 
 def test_opravilo_z_enim_delom_prenese_ostale(lazni):

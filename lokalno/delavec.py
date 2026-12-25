@@ -26,6 +26,7 @@ import httpx  # noqa: E402
 
 import omejitev as om  # noqa: E402
 import popravek as pp  # noqa: E402
+import preverba as pv  # noqa: E402
 import seja as sj  # noqa: E402
 from app.napake import NapakaObdelave, opis_napake  # noqa: E402
 from app.nastavitve import Nastavitve  # noqa: E402
@@ -72,6 +73,16 @@ def oznaci_lokalno(vsebina: bytes, popravek: bool = False) -> bytes:
                   lambda m: ("Popravek" if popravek else m[1]) + ": lokalno (naročnina)", t).encode()
 
 
+NAPAKA_PREVERBE = "odpravi napako, ki jo je našla preverba konstrukcije: "
+
+
+def _sestej_stroske(a: dict, b: dict) -> dict:
+    """Prva izdelava in samodejni popravek po preverbi skupaj; model in ostale oznake ostanejo od prve izdelave."""
+    s = a | {k: a.get(k, 0) + b.get(k, 0) for k in ("vhod", "izhod", "izdelava_usd", "skupaj_usd", "cas_s")}
+    pa, pb = a.get("poraba") or {}, b.get("poraba") or {}
+    return s | {"poraba": pa | {k: pa.get(k, 0) + v for k, v in pb.items() if isinstance(v, (int, float))}}
+
+
 class Gradnja:
     # OPN bere le eno opravilo naenkrat: naslednje v isti občini dobi odlok iz predpomnilnika
     _zaklep_opn = threading.Lock()
@@ -83,6 +94,7 @@ class Gradnja:
         self.koncano: dict[str, dict] = {}
         self.nacrti: dict[str, pp.Nacrt] = {}
         self.objekt: dict | None = None  # mere hiše, da ji vrt pusti prostor
+        self._osnova_html = ""  # model, ki ga popravek spreminja
         self.preneseni: list[str] = []  # deli, ki jih opravilo ne omenja, a sodijo v prikaz celote
         self._stoj, self._javlja = threading.Event(), None
         merilec = getattr(claude, "merilec", None)
@@ -116,7 +128,8 @@ class Gradnja:
             pot = next((d for d in n.osnova["datoteke"] or [] if d.endswith("/model.html")), None)
             if not pot:
                 raise NapakaObdelave("prejšnja različica nima datoteke model.html; označite »Zgradi vse znova«")
-            rez = pp.popravi_zgradi(self.claude, self.seja.prenesi(pot).decode("utf-8"), prej, n.spremembe,
+            self._osnova_html = self.seja.prenesi(pot).decode("utf-8")
+            rez = pp.popravi_zgradi(self.claude, self._osnova_html, prej, n.spremembe,
                                     model=NASTAVITVE.zgradi_model, napor=NASTAVITVE.zgradi_napor)
         else:
             if not prej.get("izbor"):
@@ -145,6 +158,45 @@ class Gradnja:
             if not re.fullmatch(re.escape(str(self.o["projekt_id"])) + r"/[\w-]+\.(jpg|png|webp)", p):
                 raise NapakaObdelave("slika primera ne pripada temu projektu")
         return [self.seja.prenesi(p, "vzori") for p in poti]
+
+    def _preveri_model(self, rez, osnova: str | None):
+        """Geometrijska preverba v brskalniku. Najdene napake Claude enkrat popravi. Popravek, ki ima nato več napak kot prejšnja
+        različica (osnova), se ne odda; polna gradnja se odda z opozorilom, ker je za parcelo morda edina."""
+        izid = self._preveri_html(rez, "")
+        if izid.napake:
+            self.pisi(f"  Preverba je našla napake ({len(izid.napake)}), popravljam: " + " | ".join(izid.napake)[:600])
+            self.teka["zgradi"] = "popravljam napake iz preverbe"
+            prvi, prej = rez, izid
+            try:
+                rez = pp.popravi_zgradi(self.claude, prvi.datoteke["model.html"][0].decode("utf-8"), prvi.povzetek,
+                                        [NAPAKA_PREVERBE + n for n in izid.napake[:12]], model=NASTAVITVE.zgradi_model, napor=NASTAVITVE.zgradi_napor)
+                rez.povzetek["stroski"] = _sestej_stroske(prvi.povzetek["stroski"], rez.povzetek["stroski"])
+                html, T = pp.izlusci_teren(rez.datoteke["model.html"][0].decode("utf-8"))  # na strani naj piše skupna poraba
+                rez.datoteke["model.html"] = (pp.zgradi.vstavi(html, T, rez.povzetek["stroski"]).encode(), rez.datoteke["model.html"][1])
+                izid = self._preveri_html(rez, "po-popravku-")
+                if izid.neizvedeno or len(izid.napake) > len(prej.napake):
+                    rez, izid = prvi, prej
+            except (NapakaObdelave, pp.BrezSprememb) as e:
+                self.pisi(f"  Napak iz preverbe ni bilo mogoče popraviti: {e}")
+                rez, izid = prvi, prej
+        if izid.napake and osnova is not None and len(izid.napake) > len(pv.preveri(osnova).napake):
+            raise NapakaObdelave("popravek ni prestal preverbe konstrukcije, prejšnja različica je ostala: " + " | ".join(izid.napake)[:400])
+        if izid.napake:
+            self.pisi("  OPOZORILO: v modelu so ostale napake: " + " | ".join(izid.napake)[:600])
+        rez.povzetek["preverba"] = {"napake": izid.napake, "frcade": izid.frcade} | ({"neizvedeno": izid.neizvedeno} if izid.neizvedeno else {})
+        return rez
+
+    def _preveri_html(self, rez, predpona: str) -> pv.Izid:
+        self.teka["zgradi"] = "preverjam model"
+        izid = pv.preveri(rez.datoteke["model.html"][0].decode("utf-8"))
+        if izid.neizvedeno:
+            self.pisi(f"  OPOZORILO: preverba modela ni bila izvedena ({izid.neizvedeno}).")
+        elif not izid.napake:
+            self.pisi("  Preverba modela: v redu" + (f", frčad: {izid.frcade}" if izid.frcade else ""))
+        if izid.slike:
+            poti = pv.shrani_slike(pv.Izid(slike={predpona + k: v for k, v in izid.slike.items()}), sj.DATOTEKA.parent / "opravila" / f"slike_{str(self.o['id'])[:8]}")
+            self.pisi("  Slike preverbe: " + ", ".join(map(str, poti)))
+        return izid
 
     def _prenesi(self, vrsta: str, zetoni: int, t0: float) -> None:
         self.seja.rpc("prenesi_lokalno", p_id=self.o["id"], p_obdelava=self.nacrti[vrsta].osnova["id"])
@@ -182,6 +234,8 @@ class Gradnja:
                 return self._prenesi(vrsta, 0, t0)
             self.pisi(f"… {IME[vrsta]}: začenjam" + (" popravek" if popravek else ""))
             rez = self._popravi(vrsta, nacrt) if popravek else self._polna(vrsta, self.claude)
+            if vrsta == "zgradi" and "model.html" in rez.datoteke:
+                rez = self._preveri_model(rez, self._osnova_html if popravek else None)
             oid, poti = str(uuid.uuid4()), []
             for ime, (vsebina, mime) in rez.datoteke.items():
                 pot = f"{self.o['projekt_id']}/{oid}/{ime}"
