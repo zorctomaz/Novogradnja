@@ -259,19 +259,19 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
 
 <script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261225f"></script>
+<script src="js/zaledje.js?v=20261225g"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
-<script src="js/izvoz.js?v=20261225h"></script>
+<script src="js/izvoz.js?v=20261225i"></script>
 <script src="js/izvoz-cad.js?v=20261225a"></script>
 <script src="js/izvoz-pdf.js?v=20261225a"></script>
 <script src="js/izvoz-izbira.js?v=20261225c"></script>
 <script src="js/katastrske-obcine-seznam.js?v=20261225a"></script>
 <script src="js/katastrske-obcine.js?v=20261225a"></script>
 <script src="js/verzije.js?v=20261225a"></script>
-<script src="js/zahteve.js?v=20261225a"></script>
+<script src="js/zahteve.js?v=20261225b"></script>
 <script src="js/namembnost.js?v=20261223x"></script>
-<script src="js/vrt-nastavitve.js?v=20261225a"></script>
+<script src="js/vrt-nastavitve.js?v=20261225b"></script>
 <script src="js/iskalnik.js?v=20261225d"></script>
 <script src="js/potrdi-obdelavo.js?v=20261223a"></script>
 <script>
@@ -556,6 +556,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       <ul class="zelje" id="zelje"></ul></fieldset>`;
     $("#polja").innerHTML = html;
     izrisiZelje(n.zelje || []); izrisiVzore(n.vzori || []);
+    NGVrt.obPrikazu((skrito) => javi("prikazRastlin", { projekt: izbran && izbran.id, skrito }));
     NGVrt.pripravi($("#vrtNast"), n.sadovnjak, () => { obvesti($("#vrtNapaka"), ""); oznaciSpremembo(); });
     if ($("#f-parcela-ko")) NGKo.pripni($("#f-parcela-ko"), (nova, prej) => {
       // občino dopolnimo, ročno vpisane pa ne prepišemo
@@ -1007,6 +1008,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       const ko = NGKo.najdi(par.ko);
       if (!ko.ko) { napaka(ko.opis); return; }
       if (NGVrt.prazen()) { napaka("Izklopljeni so vsi sloji. Vklopite vsaj enega."); return; }
+      if (NGVrt.vseSkrite()) { napaka("Skrite so vse rastline. Pokažite vsaj eno vrsto."); return; }
       const sprememba = NGVrt.sprememba();
       if (zadnjiVrt && !sprememba && !(lokTeklo && lokTeklo.p === p.id && lokTeklo.n)) { napaka("Nastavitve so enake kot v zadnji zasnovi, zato nova obdelava ni potrebna.", "info"); return; }
       const napakaShr = await shraniVnos();
@@ -1254,6 +1256,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       if (e.source !== parent || e.origin !== location.origin || !e.data) return;
       if (e.data.ng === "plosca") pokaziPlosco(String(e.data.plosca));
       if (e.data.ng === "skrito") shraniVnos();
+      if (e.data.ng === "rastline") NGVrt.vPogledu(e.data.vrt);
       if (e.data.ng === "preimenuj") preimenuj(String(e.data.projekt), String(e.data.naziv));
       if (e.data.ng === "obdelaj") posljiLokalno(e.data.potrjeno);
       // nekaj je bilo poslano v obdelavo mimo teh kartic (npr. popravek iz 3D pogleda)

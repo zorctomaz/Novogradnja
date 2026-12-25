@@ -65,7 +65,7 @@ def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None):
         izbor.opombe = [f"Vrt je okoli hiše, ker je parcela zazidljiva. Prosto je ostalo {prosto}.",
                         *(o for o in izbor.opombe if "Vrt je okoli hiše" not in o)][:5]
     plan = sadovnjak.razporedi(T, izbor, stats, nas)
-    brez_mesta = sorted(set(nas.dodaj) - set(nas.odstrani) - {p["sp"] for p in plan["plants"]}) if nas else []
+    brez_mesta = sorted(set(nas.dodaj) - set(nas.odstrani) - {s.partition("/")[2] for s in nas.skrito} - {p["sp"] for p in plan["plants"]}) if nas else []
     izbor.opombe = [*([f"Za te dodane vrste ni bilo mesta: {', '.join(brez_mesta)}."] if brez_mesta else []),
                     *(o for o in izbor.opombe if "ni bilo mesta" not in o)][:5]
     if osnova.get("vrt"):

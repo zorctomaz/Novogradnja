@@ -34,6 +34,8 @@ class NastavitveVrta(BaseModel):
     poti: bool = False
     dodaj: list[Ime] = Field(default_factory=list, max_length=80)
     odstrani: list[Ime] = Field(default_factory=list, max_length=80)
+    skrito: list[Ime] = Field(default_factory=list, max_length=200, description="»sloj/vrsta« (tudi sloj guild), skrito v 3D pogledu: "
+                              "mesta teh rastlin ostanejo prazna, druge vrste jih ne zasedejo")
 
     def navodilo(self) -> str:
         """Za Claude pri novem vrtu: vrste izbere v okviru nastavitev, koda jih nato še uveljavi."""

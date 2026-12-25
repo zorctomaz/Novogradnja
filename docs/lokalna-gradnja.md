@@ -104,6 +104,11 @@ Plošča »Vrt« (`js/vrt-nastavitve.js`) nastavi vrste rastlin, gostoto (10–1
   kodo (`streznik/app/sadovnjak/nastavitve.py`), brez Claude in brez žetonov. Šteje med popravke dnevne omejitve;
 - vrta še ni: Claude izbere vrste v okviru nastavitev, koda jih nato uveljavi. Šteje med nove obdelave.
 
+»Prikaz v 3D modelu« na isti plošči (kljukice po slojih in vrstah) takoj skrije ali pokaže rastline v 3D pogledu, brez obdelave.
+Shrani se v `vrt.skrito` kot »sloj/vrsta«. Ob »Posodobi« (tudi brez besedila) ali »Obdelaj vrt« koda skrite rastline izpusti iz
+končnega razporeda, brez žetonov: mesta ostanejo prazna, vse drugo je enako, seznam pa ostane v `plan.json` (`skrito`), da jih je mogoče
+vrniti. Odstranjena vrsta (`vrt.odstrani`) je drugo: njena mesta dobijo druge vrste. Do obdelave cene in izvoz štejejo tudi skrite rastline.
+
 Prostor na parceli z danimi sloji se preveri pred klicem Claude. 3D model hiše se prenese nespremenjen. Kasnejši opisan popravek
 (»Posodobi«) ima pri vrstah prednost pred prej dodanimi in odstranjenimi. Vrste na plošči, njihov sloj in čas pridelka so v
 `cenik.json` (4. in 5. polje); po spremembi zaženite `python3 src/cenik.py`.
