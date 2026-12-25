@@ -257,7 +257,6 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
 <script src="js/izvoz.js?v=20261225c"></script>
-<script src="js/pregled.js?v=20261222a"></script>
 <script src="js/katastrske-obcine-seznam.js?v=20261225a"></script>
 <script src="js/katastrske-obcine.js?v=20261225a"></script>
 <script src="js/verzije.js?v=20261225a"></script>
@@ -1147,7 +1146,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   $("#bPonastavi").addEventListener("click", () => NG.ponastavi());
   $("#bLokPoslji").addEventListener("click", () => posljiLokalno());
   $("#bLokPrikazi").addEventListener("click", () => { if (lokHref) odpriOgled(lokHref); });
-  { const st = document.createElement("style"); st.textContent = NGPregled.css; document.head.appendChild(st); }
+  { const st = document.createElement("style"); st.textContent = NGVodnik.css; document.head.appendChild(st); }
   $("#bIzvoz").addEventListener("click", izvoziProjekt);
   document.addEventListener("visibilitychange", () => { if (document.hidden) shraniVnos(); });
 
