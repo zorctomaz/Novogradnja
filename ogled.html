@@ -43,7 +43,7 @@
 <script src="js/pregled.js?v=20261222a"></script>
 <script src="js/verzije.js?v=20261225a"></script>
 <script src="js/popravki.js?v=20261225a"></script>
-<script src="js/orodja3d.js?v=20261225d"></script>
+<script src="js/orodja3d.js?v=20261225e"></script>
 <script src="js/telefon.js?v=20261222a"></script>
 <script src="js/namembnost.js?v=20261223x"></script>
 <script src="js/potrdi-obdelavo.js?v=20261223a"></script>
@@ -68,15 +68,17 @@ function obvestilo(besedilo, gumb, dejanje) {
   }
   sp.hidden = false;
 }
+// brez prikazanega modela so orodja, ki delajo z njim, neaktivna
+const osveziGumbe = () => orodja.model(!!stanje.pot, !!stanje.projekt && !stanje.gradnja);
 function pocisti() {
   zaporedje++;
   const f = document.getElementById("model"); if (f) f.remove();
-  stanje.pot = stanje.vrt = ""; document.title = "Konfigurator · Zgradimo"; pregled.osvezi(); window.NGPopravki.skrij();
+  stanje.pot = stanje.vrt = ""; osveziGumbe(); document.title = "Konfigurator · Zgradimo"; pregled.osvezi(); window.NGPopravki.skrij();
 }
 function prazno() {
   pocisti();
   const st = stanje.parcela && stanje.parcela.st;
-  if (!st) { obvestilo("Prostor je še prazen. Začnite s parcelo, nato dodajte objekt in sadovnjak.", "Vpiši parcelo", () => orodja.odpri("parcela")); return; }
+  if (!st) { obvestilo("Prostor je še prazen. Začnite s parcelo.", "Vpiši parcelo", () => orodja.odpri("parcela")); return; }
   if (obdelava.tece) { obvestilo(`Parcela ${st}: ${obdelava.besedilo} Model se pokaže tukaj.`); return; }
   obvestilo(obdelava.besedilo || `Za parcelo ${st} modela še ni. Dodajte želje in kliknite »Obdelaj«; model se pokaže tukaj.`, "Obdelaj", async (e) => {
     const b = e.currentTarget; b.disabled = true;
@@ -87,7 +89,7 @@ function prazno() {
 
 async function prikazi(pot, vrt) {
   const jaz = ++zaporedje;
-  stanje.pot = pot; stanje.vrt = vrt;
+  stanje.pot = pot; stanje.vrt = vrt; osveziGumbe();
   if (!document.getElementById("model")) obvestilo("Nalagam 3D ogled …");
   try {
     let html = await window.NG.datotekaRezultata(pot);
@@ -245,6 +247,7 @@ const pregled = (() => {
   return { zapri: () => oznaci(null), osvezi: () => { if (odprt) nalozi(); } };
 })();
 window.NGTelefon.pripravi(orodja.vrstica);
+osveziGumbe();
 
 {
   const pot = qs.get("pot") || "", vrt = qs.get("vrt") || "";

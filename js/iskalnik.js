@@ -1,6 +1,10 @@
 // Iskalnik nepozidanih zemljišč za katerokoli občino. Teče v brskalniku in bere samo javna strežnika GURS in PIS
 // (brez Claude, brez našega strežnika), zato ne šteje v dnevno omejitev gradenj.
-//   NGIskalnik.odpri({ zacetno: { obcina, lega, naklonMax, povrsinaMin, cestaMax }, izberi(parcela) | null, obZaprtju() })
+//   NGIskalnik.odpri({ kljuc, zacetno: { obcina, lega, naklonMax, povrsinaMin, cestaMax }, predlog, izberi(parcela) | null,
+//                      obIskanju(pogoji), obZaprtju(), polno })
+//     kljuc = projekt: ob istem ostane zadnje iskanje; predlog = občina, ki jo na zemljevidu približamo brez iskanja;
+//     polno = čez celo ploščo, brez svojega gumba »Zapri« (zavihek Iskalnik); NGIskalnik.zapri() ga umakne
+// Pred iskanjem je na karti Slovenija z občinami (js/obcine-meje.json, poenostavljene meje GURS RPE); klik na občino začne iskanje.
 // Potek: občina (RPE) → stavbna zemljišča po OPN (PIS) → parcele in obrisi stavb po kvadratih (kataster)
 //   → za najdene parcele še naklon iz plastnic in razdalja do ceste (DTM), sproti po kvadratih.
 // Nepozidana = na parceli ni obrisa stavbe iz katastra; stavbna = vsaj 80 % parcele na izbrani namenski rabi
@@ -275,7 +279,12 @@
   .isk-l .pc b{display:flex;justify-content:space-between;gap:8px}
   .isk-l small{color:var(--mut);font-size:13px}
   .isk-l .iz{margin:0 12px 12px;justify-self:start}
-  @media(max-width:760px){.isk-g{grid-template-columns:minmax(0,1fr)}.isk-g>div:first-child{display:contents}.isk-map{height:min(260px,38vh);position:sticky;top:0;z-index:1}.isk-v{order:9}.isk-l{max-height:none}.isk-f{grid-template-columns:1fr 1fr}}`;
+  .isk-vec{display:none}.isk-napis{position:absolute;left:10px;top:10px;padding:6px 12px;border-radius:10px;background:rgba(74,47,34,.88);color:#fff;font:600 14px Inter,sans-serif;pointer-events:none}
+  .isk-polno{position:fixed;inset:0;overflow:auto;box-sizing:border-box;width:100%;height:100%;max-height:none;margin:0;border-radius:0}
+  .isk-polno .isk-hd{display:none}
+  @media(min-width:761px){.isk-polno[open]{display:flex;flex-direction:column}.isk-polno .isk-g{flex:1;min-height:0;grid-template-rows:minmax(0,1fr) auto}.isk-polno .isk-g>div:first-child{display:contents}
+    .isk-polno .isk-map{height:auto}.isk-polno .isk-v{grid-row:2;grid-column:1/-1;margin:0!important}.isk-polno .isk-s{display:flex;flex-direction:column;min-height:0}.isk-polno .isk-l{max-height:none;align-content:start}}
+  @media(max-width:760px){.isk-vec{display:block}.isk-f:not(.vec) .dr{display:none!important}.isk-polno .isk-map{height:45vh}.isk-g{grid-template-columns:minmax(0,1fr)}.isk-g>div:first-child{display:contents}.isk-map{height:min(260px,38vh);position:sticky;top:0;z-index:1}.isk-v{order:9}.isk-l{max-height:none}.isk-f{grid-template-columns:1fr 1fr}}`;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const st = (n) => n.toLocaleString("sl-SI");
   let D = null, $, S = null, izberi = null, prekini = null, V = null, narisi = () => {};
@@ -288,27 +297,29 @@
         <label>Občina<select data-e="obcina" required><option value="">nalagam …</option></select></label>
         <label>Naselje<select data-e="naselje"><option value="">vsa naselja</option></select></label>
         <label>Namenska raba<select data-e="raba">${Object.entries(RABE).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join("")}</select></label>
-        <label>Najmanj m²<input type="number" data-e="aMin" min="50" max="100000" step="50" value="400" inputmode="numeric"></label>
-        <label>Največ m²<input type="number" data-e="aMax" min="100" max="100000" step="50" value="3000" inputmode="numeric"></label>
+        <label class="dr">Najmanj m²<input type="number" data-e="aMin" min="50" max="100000" step="50" value="400" inputmode="numeric"></label>
+        <label class="dr">Največ m²<input type="number" data-e="aMax" min="100" max="100000" step="50" value="3000" inputmode="numeric"></label>
         <button class="btn p" type="submit" data-e="isci">Išči</button>
-        <label>Lega<select data-e="lega"><option value="">vseeno</option><option value="sonce">prisojna (J, JV, JZ)</option><option value="ravno">ravnina</option></select></label>
-        <label>Največji naklon %<input type="number" data-e="slMax" min="0" max="100" step="1" inputmode="numeric" placeholder="vseeno"></label>
-        <label>Največ do ceste m<input type="number" data-e="rMax" min="0" max="${CESTA_DO}" step="5" inputmode="numeric" placeholder="vseeno"></label>
-        <label>Razvrsti po<select data-e="red"><option value="p">primernosti</option><option value="a">velikosti</option><option value="sl">naklonu</option><option value="r">razdalji do ceste</option></select></label>
-        <label class="ck"><input type="checkbox" data-e="oppn"> brez obveznega OPPN</label>
+        <button class="btn g isk-vec" type="button" data-e="vec" aria-expanded="false">Več pogojev</button>
+        <label class="dr">Lega<select data-e="lega"><option value="">vseeno</option><option value="sonce">prisojna (J, JV, JZ)</option><option value="ravno">ravnina</option></select></label>
+        <label class="dr">Največji naklon %<input type="number" data-e="slMax" min="0" max="100" step="1" inputmode="numeric" placeholder="vseeno"></label>
+        <label class="dr">Največ do ceste m<input type="number" data-e="rMax" min="0" max="${CESTA_DO}" step="5" inputmode="numeric" placeholder="vseeno"></label>
+        <label class="dr">Razvrsti po<select data-e="red"><option value="p">primernosti</option><option value="a">velikosti</option><option value="sl">naklonu</option><option value="r">razdalji do ceste</option></select></label>
+        <label class="ck dr"><input type="checkbox" data-e="oppn"> brez obveznega OPPN</label>
       </form>
       <p class="isk-p small" data-e="potek" role="status"></p>
       <div class="isk-g">
         <div><div class="isk-map"><canvas data-e="karta" role="img" aria-label="Karta z nepozidanimi zemljišči"></canvas>
-          <div class="isk-zb"><button type="button" data-z="2" aria-label="Približaj">+</button><button type="button" data-z=".5" aria-label="Oddalji">−</button><button type="button" data-z="0" aria-label="Pokaži vse" style="font-size:12px">vse</button></div></div>
+          <div class="isk-zb"><button type="button" data-z="2" aria-label="Približaj">+</button><button type="button" data-z=".5" aria-label="Oddalji">−</button><button type="button" data-z="0" aria-label="Pokaži vse" style="font-size:12px">vse</button><button type="button" data-z="slo" aria-label="Vsa Slovenija, izbira druge občine" title="Druga občina" style="font-size:12px">SLO</button></div><span class="isk-napis" data-e="napis" hidden></span></div>
           <p class="mut small isk-v" style="margin-top:8px">Viri: kataster in teren GURS, namenska raba PIS. »Nepozidano« pomeni, da na parceli ni stavbe v katastru; vsaj 80 % parcele je na izbrani namenski rabi (pri razpršeni poselitvi vsaj 100 m²). Ozkih trakov (poti) ne pokažemo. Naklon je ocena iz plastnic. Ali je parcela naprodaj, iz javnih evidenc ni razvidno.</p></div>
-        <div><p class="isk-r"><span><b data-e="n">–</b> <span class="mut">ustreznih parcel</span></span><button class="btn g sm" type="button" data-e="csv" disabled>Prenesi seznam (CSV)</button></p><ul class="isk-l" data-e="seznam"></ul></div>
+        <div class="isk-s"><p class="isk-r"><span><b data-e="n">–</b> <span class="mut">ustreznih parcel</span></span><button class="btn g sm" type="button" data-e="csv" disabled>Prenesi seznam (CSV)</button></p><ul class="isk-l" data-e="seznam"></ul></div>
       </div>`;
     document.body.append(D);
     $ = Object.fromEntries([...D.querySelectorAll("[data-e]")].map((e) => [e.dataset.e, e]));
     $.zapri.addEventListener("click", () => D.close());
     $.obrazec.addEventListener("submit", (e) => { e.preventDefault(); zacni(); });
-    $.obcina.addEventListener("change", () => napolniNaselja());
+    $.obcina.addEventListener("change", () => { napolniNaselja(); if (!S) pokaziVse(); });
+    $.vec.addEventListener("click", () => $.vec.setAttribute("aria-expanded", String($.obrazec.classList.toggle("vec"))));
     ["lega", "slMax", "rMax", "red", "oppn"].forEach((k) => $[k].addEventListener("input", izrisi));
     $.csv.addEventListener("click", csv);
     $.seznam.addEventListener("click", (e) => {
@@ -328,14 +339,23 @@
   }
   function potek(t, napaka) { $.potek.textContent = t; $.potek.classList.toggle("err", !!napaka); }
 
+  // prekine iskanje in pokaže vso Slovenijo
+  function naSlovenijo() {
+    if (prekini) prekini.abort();
+    prekini = null; $.isci.dataset.tece = ""; $.isci.textContent = "Išči"; S = null;
+    $.obcina.value = ""; $.naselje.innerHTML = '<option value="">vsa naselja</option>';
+    potek(NAMIG); izrisi(); pokaziVse();
+  }
+
   async function zacni() {
     if (prekini) { prekini.abort(); if ($.isci.dataset.tece) { $.isci.dataset.tece = ""; $.isci.textContent = "Išči"; prekini = null; return potek("Iskanje je ustavljeno."); } }
     if (!$.obcina.value) { potek("Izberite občino.", true); return $.obcina.focus(); }
     const aMin = Math.max(50, +$.aMin.value || 400), aMax = Math.min(100000, +$.aMax.value || 3000);
     if (aMin > aMax) return potek("Najmanjša površina je večja od največje.", true);
     const p = prekini = new AbortController();
+    obIskanju({ obcina: $.obcina.selectedOptions[0].textContent, lega: { sonce: "prisojna (J, JV, JZ)", ravno: "ravnina" }[$.lega.value] || "", naklonMax: $.slMax.value, povrsinaMin: aMin, cestaMax: $.rMax.value });
     S = { obcina: $.obcina.selectedOptions[0].textContent, parcele: [], podlaga: null, stavbe: [], sel: null };
-    $.isci.dataset.tece = "1"; $.isci.textContent = "Ustavi"; izrisi();
+    $.isci.dataset.tece = "1"; $.isci.textContent = "Ustavi"; izrisi(); pokaziVse();
     const moje = (f) => (...a) => { if (prekini === p) f(...a); };
     try {
       await isci({ obcina: $.obcina.value, naselje: $.naselje.value, raba: $.raba.value, povrsinaMin: aMin, povrsinaMax: aMax }, {
@@ -375,9 +395,12 @@
     $.n.textContent = S ? st(L.length) : "–"; $.csv.disabled = !L.length;
     const prvi = L.slice(0, 60);
     if (S && S.sel && L.includes(S.sel) && !prvi.includes(S.sel)) prvi.unshift(S.sel);
+    const y = [$.seznam.scrollTop, D.scrollTop];  // zamenjava seznama bi sicer premaknila pogled
     $.seznam.innerHTML = prvi.map((c) => `<li data-id="${esc(c.id)}" class="${S.sel === c ? "sel" : ""}"><button type="button" class="pc" aria-pressed="${S.sel === c}"><b><span>${esc(c.ko)} ${esc(c.koIme)}, parc. ${esc(c.st)}</span><span>${st(c.a)} m²</span></b><small>${esc(c.naselje)} · ${esc(opisTerena(c))}${c.oppn ? " · potreben OPPN" : ""}</small><small>${esc(c.raba)}${c.opis ? " " + esc(c.opis.toLowerCase()) : ""}${c.m2 < c.a ? ` · stavbno ≈ ${st(c.m2)} m²` : ""}${c.dB === null ? "" : c.dB < 3 ? " · tik ob stavbi" : ` · ${Math.round(c.dB)} m do stavbe`}</small></button>${izberi && S.sel === c ? '<button type="button" class="btn p sm iz">Izberi to parcelo</button>' : ""}</li>`).join("")
       + (L.length > prvi.length ? `<li class="mut small" style="padding:10px 12px">Še ${st(L.length - prvi.length)}. Zožite iskanje, tapnite na karti ali prenesite celoten seznam.</li>` : "")
-      + (S && !L.length && !prekini ? '<li class="mut small" style="padding:10px 12px">Nobena parcela ne ustreza. Omilite pogoje.</li>' : "");
+      + (!S ? '<li class="mut small" style="padding:10px 12px">Tu bo seznam parcel. Kliknite občino na zemljevidu ali jo izberite zgoraj.</li>' : "")
+      + (S && S.podlaga && !L.length && !prekini ? '<li class="mut small" style="padding:10px 12px">Nobena parcela ne ustreza. Omilite pogoje.</li>' : "");
+    [$.seznam.scrollTop, D.scrollTop] = y;
     narisi();
   }
   function oznaci(c, priblizaj) {
@@ -401,8 +424,24 @@
     for (const l of liki) for (const r of l.p) { r.forEach(([x, y], i) => (i ? p.lineTo(x - o[0], o[3] - y) : p.moveTo(x - o[0], o[3] - y))); p.closePath(); }
     return p;
   }
+  let SLO = null;  // { okvir, obcine: [{ naziv, l: liki, pot, b, c }] }
+  async function naloziSlovenijo() {
+    if (SLO) return;
+    const d = await (await fetch("js/obcine-meje.json?v=20261225a")).json(), vse = [];
+    const obc = d.map(([, naziv, p]) => {
+      const l = p.map((g) => lik(g.map((r) => { const t = []; for (let i = 0; i < r.length; i += 2) t.push([r[i] * 10, r[i + 1] * 10]); return t; })));
+      const v = l.reduce((x, y) => ((y.b[2] - y.b[0]) * (y.b[3] - y.b[1]) > (x.b[2] - x.b[0]) * (x.b[3] - x.b[1]) ? y : x)), t = vzorec(v, 12);
+      const c = t.reduce((s, q) => [s[0] + q[0] / t.length, s[1] + q[1] / t.length], [0, 0]);
+      const b = okvir(l.flatMap((q) => [[q.b[0], q.b[1]], [q.b[2], q.b[3]]])); vse.push([b[0], b[1]], [b[2], b[3]]);
+      return { naziv, l, b, c };
+    });
+    const o = okvir(vse); for (const x of obc) x.pot = pot(x.l, o);
+    SLO = { okvir: o, obcine: obc, nad: null };
+  }
+  const izbranaObcina = () => SLO && $.obcina.value && SLO.obcine.find((x) => x.naziv === $.obcina.selectedOptions[0].textContent);
+  const okvirKarte = () => (S && S.podlaga ? S.podlaga.okvir : SLO && SLO.okvir);
   function pokaziVse() {
-    const o = S && S.podlaga && S.podlaga.okvir; if (!o) return;
+    const o = (!S || !S.podlaga) && izbranaObcina() ? izbranaObcina().b : okvirKarte(); if (!o || !$.karta.clientWidth) return;
     V = { x: (o[0] + o[2]) / 2, y: (o[1] + o[3]) / 2, k: .94 * Math.min($.karta.clientWidth / (o[2] - o[0]), $.karta.clientHeight / (o[3] - o[1])) }; narisi();
   }
   function pripraviKarto() {
@@ -414,7 +453,8 @@
       const w = k.clientWidth, h = k.clientHeight, r = devicePixelRatio || 1;
       if (k.width !== Math.round(w * r) || k.height !== Math.round(h * r)) { k.width = Math.round(w * r); k.height = Math.round(h * r); }
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, k.width, k.height);
-      if (!S || !S.podlaga || !V || !w) return;
+      if (!okvirKarte() || !V || !w) return;
+      if (!S || !S.podlaga) return risiSlovenijo(w, h, r);
       const o = S.podlaga.okvir, m = V.k * r;
       const naSvet = () => g.setTransform(m, 0, 0, m, k.width / 2 - (V.x - o[0]) * m, k.height / 2 - (o[3] - V.y) * m);
       naSvet();
@@ -430,13 +470,35 @@
       if (V.k <= .12) { g.fillStyle = opeka; for (const c of S.vidne || []) { const [x, y] = naEkran(c); g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); } }
       if (S.sel) { const [x, y] = naEkran(S.sel); g.strokeStyle = modra; g.lineWidth = 3; g.beginPath(); g.arc(x, y, V.k > .12 ? 26 : 9, 0, 7); g.stroke(); }
     }
+    function risiSlovenijo(w, h, r) {
+      const o = SLO.okvir, m = V.k * r, iz = izbranaObcina();
+      g.setTransform(m, 0, 0, m, k.width / 2 - (V.x - o[0]) * m, k.height / 2 - (o[3] - V.y) * m);
+      const polje = barva("light-dark(#f1dfc4,#2c1f16)"), nad = barva("light-dark(#f3c9a8,#4a3026)"), crta = barva("light-dark(#b9986c,#7a6250)"), opeka = barva("#b35234");
+      g.lineWidth = 1 / V.k; g.strokeStyle = crta;
+      for (const x of SLO.obcine) { g.fillStyle = x === iz ? opeka : x === SLO.nad ? nad : polje; g.fill(x.pot, "evenodd"); g.stroke(x.pot); }
+      g.setTransform(r, 0, 0, r, 0, 0); g.font = "600 12px Inter,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      const napis = barva("light-dark(#4a2f22,#f1e4cf)");
+      for (const x of SLO.obcine) {
+        const X = w / 2 + (x.c[0] - V.x) * V.k, Y = h / 2 - (x.c[1] - V.y) * V.k;
+        if (X < 0 || Y < 0 || X > w || Y > h || g.measureText(x.naziv).width > (x.b[2] - x.b[0]) * V.k * .8) continue;
+        g.fillStyle = x === iz ? "#fff" : napis; g.fillText(x.naziv, X, Y);
+      }
+    }
+    const obcinaNa = (e) => {
+      const r = k.getBoundingClientRect(), x = V.x + (e.clientX - r.left - r.width / 2) / V.k, y = V.y - (e.clientY - r.top - r.height / 2) / V.k;
+      return SLO.obcine.find((q) => q.l.some((l) => vLiku(l, x, y)));
+    };
+    const naSloveniji = () => SLO && V && !(S && S.podlaga);
+    const nad = (q) => { if (!SLO || SLO.nad === q) return; SLO.nad = q; $.napis.textContent = q ? q.naziv : ""; $.napis.hidden = !q; narisi(); };
+    k.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") { const q = naSloveniji() && !S ? obcinaNa(e) || null : null; nad(q); k.style.cursor = q ? "pointer" : ""; } });
+    k.addEventListener("pointerleave", () => nad(null));
     const zum = (f, px = k.clientWidth / 2, py = k.clientHeight / 2) => {
-      if (!V || !S || !S.podlaga) return;
-      const o = S.podlaga.okvir, min = .5 * Math.min(k.clientWidth / (o[2] - o[0]), k.clientHeight / (o[3] - o[1])), k2 = Math.max(min, Math.min(8, V.k * f));
+      if (!V || !okvirKarte()) return;
+      const o = okvirKarte(), min = .5 * Math.min(k.clientWidth / (o[2] - o[0]), k.clientHeight / (o[3] - o[1])), k2 = Math.max(min, Math.min(8, V.k * f));
       const dx = px - k.clientWidth / 2, dy = py - k.clientHeight / 2, z = 1 / V.k - 1 / k2;
       V = { x: V.x + dx * z, y: V.y - dy * z, k: k2 }; narisi();
     };
-    D.querySelector(".isk-zb").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { if (+b.dataset.z) zum(+b.dataset.z); else pokaziVse(); } });
+    D.querySelector(".isk-zb").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { if (b.dataset.z === "slo") naSlovenijo(); else if (+b.dataset.z) zum(+b.dataset.z); else pokaziVse(); } });
     k.addEventListener("wheel", (e) => { e.preventDefault(); const r = k.getBoundingClientRect(); zum(e.deltaY < 0 ? 1.25 : .8, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
     const prsti = new Map(); let premik = 0;
     k.addEventListener("pointerdown", (e) => { if (!prsti.size) premik = 0; prsti.set(e.pointerId, [e.clientX, e.clientY]); k.setPointerCapture(e.pointerId); });
@@ -451,7 +513,12 @@
     const konec = (e) => { prsti.delete(e.pointerId); };
     k.addEventListener("pointercancel", konec);
     k.addEventListener("pointerup", (e) => {
-      konec(e); if (premik > 8 || !S || !V || prsti.size) return;
+      konec(e); if (premik > 8 || !V || prsti.size) return;
+      if (naSloveniji()) {
+        const q = !S && obcinaNa(e), op = q && [...$.obcina.options].find((x) => x.value && x.textContent === q.naziv);
+        if (op) { nad(null); $.obcina.value = op.value; napolniNaselja(); zacni(); }
+        return;
+      }
       const r = k.getBoundingClientRect(), x = V.x + (e.clientX - r.left - r.width / 2) / V.k, y = V.y - (e.clientY - r.top - r.height / 2) / V.k;
       let c = (S.vidne || []).find((q) => vLiku(q, x, y)), d = 14 / V.k;
       if (!c) for (const q of S.vidne || []) { const t = Math.hypot(q.c[0] - x, q.c[1] - y); if (t < d) { d = t; c = q; } }
@@ -461,27 +528,37 @@
   }
 
   // ------------------------------------------------ odpiranje
-  let nazadnje = "";
-  async function odpri({ zacetno = {}, izberi: iz = null, obZaprtju = null }) {
+  const NAMIG = "Kliknite občino na zemljevidu ali jo izberite s seznama. Velika občina se pregleduje do nekaj minut; z naseljem je hitreje.";
+  let nazadnje = null, obIskanju = () => {};
+  async function odpri({ kljuc = "", zacetno = {}, predlog = "", izberi: iz = null, obIskanju: obI = () => {}, obZaprtju = null, polno = false }) {
     if (!D) ustvari();
-    D.onclose = obZaprtju;
-    izberi = iz; D.showModal(); izrisi();
-    if ($.obcina.options.length < 2) {
-      try { $.obcina.innerHTML = '<option value="">izberite občino</option>' + (await obcine()).map((o) => `<option value="${esc(o.id)}">${esc(o.naziv)}</option>`).join(""); }
-      catch (e) { $.obcina.innerHTML = '<option value="">ni na voljo</option>'; return potek(e.message, true); }
+    if (D.open) { if (D.classList.contains("isk-polno") === polno && kljuc === nazadnje) return; D.onclose = null; D.close(); }
+    D.onclose = obZaprtju; izberi = iz; obIskanju = obI;
+    D.classList.toggle("isk-polno", polno);
+    if (polno) D.show(); else D.showModal();
+    if (kljuc !== nazadnje) {
+      naSlovenijo();
+      $.lega.value = /^prisojna/.test(zacetno.lega || "") ? "sonce" : zacetno.lega === "ravnina" ? "ravno" : "";
+      $.slMax.value = zacetno.naklonMax ?? ""; $.rMax.value = zacetno.cestaMax === undefined ? "" : Math.min(CESTA_DO, zacetno.cestaMax);
+      if (zacetno.povrsinaMin) { $.aMin.value = Math.max(50, zacetno.povrsinaMin); if (+$.aMax.value < zacetno.povrsinaMin * 2) $.aMax.value = Math.min(100000, zacetno.povrsinaMin * 3); }
     }
-    // shranjene pogoje projekta prevzamemo le, ko so novi; sicer ostane zadnje iskanje
-    const kljuc = JSON.stringify(zacetno);
-    if (kljuc === nazadnje || prekini) return;
+    izrisi();
+    // zemljevid pokažemo takoj, seznam občin (za iskanje) pride vzporedno
+    const karta = naloziSlovenijo().then(() => { if (!S) pokaziVse(); }).catch(() => {});
+    if ($.obcina.options.length < 2) {
+      try { const o = await obcine(); if ($.obcina.options.length < 2) $.obcina.innerHTML = '<option value="">izberite občino</option>' + o.map((x) => `<option value="${esc(x.id)}">${esc(x.naziv)}</option>`).join(""); }
+      catch (e) { nazadnje = null; return potek(e.message, true); }
+    }
+    await karta;
+    if (kljuc === nazadnje || S) return;
     nazadnje = kljuc;
-    const ime = String(zacetno.obcina || "").trim().replace(/^(mestna\s+)?občina\s+/i, "").toLowerCase();
-    const o = [...$.obcina.options].find((x) => x.value && x.textContent.toLowerCase() === ime);
-    $.obcina.value = o ? o.value : ""; $.naselje.value = "";
-    $.lega.value = /^prisojna/.test(zacetno.lega || "") ? "sonce" : zacetno.lega === "ravnina" ? "ravno" : "";
-    $.slMax.value = zacetno.naklonMax ?? ""; $.rMax.value = zacetno.cestaMax === undefined ? "" : Math.min(CESTA_DO, zacetno.cestaMax);
-    if (zacetno.povrsinaMin) { $.aMin.value = Math.max(50, zacetno.povrsinaMin); if (+$.aMax.value < zacetno.povrsinaMin * 2) $.aMax.value = Math.min(100000, zacetno.povrsinaMin * 3); }
-    potek(o ? "" : ime ? `Občine »${zacetno.obcina}« ni na seznamu. Izberite jo in pritisnite »Išči«.` : "Izberite občino in pritisnite »Išči«. Velika občina se pregleduje do nekaj minut; z naseljem je hitreje.");
-    if (o) { napolniNaselja(); zacni(); }
+    const cisto = (x) => String(x || "").trim().replace(/^(mestna\s+)?občina\s+/i, "").toLowerCase();
+    const najdi = (x) => x && [...$.obcina.options].find((q) => q.value && q.textContent.toLowerCase() === x);
+    const o = najdi(cisto(zacetno.obcina)), p = o || najdi(cisto(predlog));
+    if (!p) return;
+    $.obcina.value = p.value; napolniNaselja(); pokaziVse();
+    if (o) zacni(); else potek(`Občina vaše parcele je ${p.textContent}. Pritisnite »Išči« ali kliknite drugo občino.`);
   }
-  window.NGIskalnik = { odpri, isci, obcine };
+  const zapri = () => { if (D && D.open && D.classList.contains("isk-polno")) D.close(); };
+  window.NGIskalnik = { odpri, zapri, isci, obcine };
 })();

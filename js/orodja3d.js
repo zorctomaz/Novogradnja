@@ -7,8 +7,7 @@
   // [ključ, napis, funkcije projekta (ena zadošča), razlaga]
   const PLOSCE = [
     ["projekt", "Projekt", null, "Ime in izbira projekta, orodja, zgodovina sprememb"],
-    ["parcela", "Parcela", ["parcela"], "Katastrska občina, številka parcele, vaše želje in obdelava"],
-    ["objekt", "Objekt", ["model3d"], "Vrsta, mere, etaže in streha objekta"],
+    ["parcela", "Parcela", ["parcela"], "Katastrska občina, številka parcele, mere objekta, vaše želje in obdelava"],
     ["sadovnjak", "Sadovnjak", ["sadovnjak"], "Želje za gozdni vrt in zasnova vrta"],
     ["iskalnik", "Iskalnik", ["iskalnik"], "Iskanje nepozidanih zemljišč v izbrani občini"],
     ["opn", "OPN", ["opn"], "Pogoji občinskega prostorskega načrta"],
@@ -16,17 +15,21 @@
     ["verzije", "Verzije", null, "Vse obdelave; klik odpre verzijo"],
     ["izvoz", "Izvoz", null, "Izvoz projekta v dokument za PDF"],
   ];
+  // plošče, ki imajo smisel že pred 3D modelom; ostali gumbi so do takrat neaktivni
+  const BREZ_MODELA = ["projekt", "parcela", "iskalnik", "zahteve", "verzije"];
   const slog = `
   :root{--or-v:52px}
   #orVrstica{position:fixed;inset:0 0 auto;height:var(--or-v);z-index:2147483647;display:flex;align-items:center;gap:6px;padding:0 10px;box-sizing:border-box;background:#f1e4cf;border-bottom:1px solid #e2d0b3;overflow-x:auto;scrollbar-width:thin}
   #orVrstica a,#orVrstica button{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:#fffaf1;color:#4a2f22;font:600 14px system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
   #orVrstica a{background:none;color:#6b4f3f;padding:0 8px}
   #orVrstica button:hover,#orVrstica a:hover{background:#fff}
+  #orVrstica button:disabled{background:transparent;color:#4a2f22;opacity:.45;cursor:not-allowed}
   #orVrstica button[aria-expanded=true]{background:#b35234;color:#fff}
   #orVrstica :focus-visible{outline:3px solid #4a2f22;outline-offset:-3px}
   #orVrstica i{flex:none;width:1px;height:24px;background:#cfb48c;margin:0 4px}
   #orPas{position:fixed;top:var(--or-v);right:0;bottom:0;width:min(480px,100vw);z-index:2147483646;background:#fffaf1;color-scheme:light;box-shadow:-8px 0 30px rgba(74,47,34,.25);transform:translateX(105%);visibility:hidden;transition:transform .2s ease;display:flex;flex-direction:column}
   #orPas.siroko{width:min(1240px,100vw)}
+  #orPas.polno{width:100vw}
   #orPas.on{transform:none;visibility:visible}
   #orPas header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;color:#4a2f22}
   #orPas h2{font:700 18px system-ui,sans-serif;margin:0}
@@ -66,6 +69,7 @@
       odprta = pl;
       vr.querySelectorAll("[data-plosca]").forEach((b) => b.setAttribute("aria-expanded", String(b.dataset.plosca === pl)));
       pas.classList.toggle("on", !!pl);
+      if (pl) pas.classList.toggle("polno", pl === "iskalnik");  // zemljevid takoj čez celo širino
       if (pl) pas.querySelector("h2").textContent = PLOSCE.find((x) => x[0] === pl)[1];
     }
     function odpri(pl) {
@@ -77,6 +81,15 @@
       if (!odprta) return;
       const b = vr.querySelector(`[data-plosca="${odprta}"]`);
       oznaci(""); poslji({ ng: "skrito" }); if (b) b.focus();
+    }
+    // gumbi: vsi v vrstici, tudi »Pregled projekta« in »Vodnik« iz ogled.html; vrt = projekt brez objekta, kjer je vrt izdelek
+    function model(ima, vrt) {
+      vr.querySelectorAll("button").forEach((b) => {
+        const k = b.dataset.plosca;
+        if (b.id === "teCel" || BREZ_MODELA.includes(k) || (vrt && k === "sadovnjak")) { b.disabled = false; return; }
+        if (b.dataset.opis === undefined) b.dataset.opis = b.title;
+        b.disabled = !ima; b.title = ima ? b.dataset.opis : "Na voljo, ko bo 3D model izdelan";
+      });
     }
     vr.addEventListener("click", (e) => {
       const b = e.target.closest("[data-plosca]"); if (!b) return;
@@ -98,7 +111,7 @@
       });
       moznosti.obSporocilu(d);
     });
-    return { vrstica: vr, odpri, zapri, nalozi, obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
+    return { vrstica: vr, model, odpri, zapri, nalozi, obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
   }
   window.NGOrodja = { pripravi };
 })();
