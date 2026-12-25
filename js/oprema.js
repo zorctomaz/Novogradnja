@@ -135,8 +135,8 @@ function etaza(f, kosi, vrata, stene, izid, inv) {
     for (const g of poskusi) {
       // brez spremljevalcev: nočna omarica, ki je napoti postelji, se skrije
       const umik = g.length < cela.length ? cela.filter((q) => q !== k && /nočn|svetil/i.test(q.ime)) : [];
-      const m = najdi(E, g, k, umik);
-      if (!m) continue;
+      const nazaj = omariceKVzglavju(g, inv), m = najdi(E, g, k, umik);
+      if (!m) { nazaj(); continue; }
       premakni(g, m, inv);
       g.forEach((q) => { if (!NIC.test(q.ime)) izid.premaknjeno.push(q.ime); });
       for (const q of umik) if (g.some((a) => seka(a.r, q.r)) || osamljen(q, g)) { q.o.visible = false; izid.skrito.push(q.ime); kosi.splice(kosi.indexOf(q), 1); }
@@ -231,6 +231,26 @@ function vsote(M, slaba) {
   return (i, j, w, h) => { const a = Math.max(0, i), b = Math.max(0, j), c = Math.min(M.nx, i + w), d = Math.min(M.nz, j + h); return c <= a || d <= b ? 0 : S[d * W + c] - S[b * W + c] - S[d * W + a] + S[b * W + a]; };
 }
 
+// stran (0 -x, 1 +x, 2 -z, 3 +z), na kateri je vzglavje ali naslonjalo; -1, če ga ni
+function najvisjaStran(k) {
+  const strani = (q) => [q[0] - k.r[0], k.r[1] - q[1], q[2] - k.r[2], k.r[3] - q[3]];
+  const vrh = k.deli.filter((b) => b.max.y > k.y1 - 0.03 && (b.max.x - b.min.x > 0.5) !== (b.max.z - b.min.z > 0.5)).map(pravokotnik);
+  if (!vrh.length) return -1;
+  const s = vrh.map(strani).reduce((a, b) => (Math.min(...a) <= Math.min(...b) ? a : b));
+  return s.indexOf(Math.min(...s));
+}
+// nočni omarici (z lučjo) sodita ob vzglavje, tudi če ju je zasnova postavila k vznožju; vrne razveljavitev
+function omariceKVzglavju(g, inv) {
+  const p = g.find((q) => /postelj/i.test(q.ime)), s = p && g.length > 1 ? najvisjaStran(p) : -1, vrni = [];
+  if (s >= 0) for (const n of g.filter((q) => /nočn/i.test(q.ime))) {
+    const d = p.r[s] - n.r[s], z = [n, ...g.filter((q) => /svetil/i.test(q.ime) && seka(q.r, n.r, 0))];
+    if (Math.abs(d) < 0.15) continue;
+    const pomik = (v) => z.forEach((q) => premakni([q], { k: 0, cx: 0, cz: 0, x: s < 2 ? v : 0, z: s < 2 ? 0 : v }, inv));
+    pomik(d); vrni.push(() => pomik(-d));
+  }
+  return () => vrni.forEach((f) => f());
+}
+
 // najbližje primerno mesto v isti sobi: prosta tla, prosta vrata, s hrbtom ob steni, pot med vrati ostane prehodna
 function najdi(E, g, glavni, umik) {
   const { M, f, nizko, visoko, tla, odprtine, okna, kosi } = E, trdi = g.filter((q) => !NIC.test(q.ime));
@@ -254,12 +274,7 @@ function najdi(E, g, glavni, umik) {
   const slabo = vsote(M, (c) => !hoja(c) || cone[c]), neHoja = vsote(M, (c) => !hoja(c)), stena = vsote(M, (c) => zid[c]), tesno = vsote(M, (c) => sirse[c]);
 
   // hrbtna stran: pri postelji in sedežni najvišji del, sicer stran, ki je bila najbližje steni (0 -x, 1 +x, 2 -z, 3 +z)
-  const strani = (q) => [q[0] - r[0], r[1] - q[1], q[2] - r[2], r[3] - q[3]];
-  let hrbet = -1;
-  if (SPREDAJ.test(glavni.ime)) {
-    const vrh = glavni.deli.filter((b) => b.max.y > glavni.y1 - 0.03 && (b.max.x - b.min.x > 0.5) !== (b.max.z - b.min.z > 0.5)).map(pravokotnik);
-    if (vrh.length) { const s = strani(vrh.reduce((a, b) => (Math.min(...strani(a)) <= Math.min(...strani(b)) ? a : b))); hrbet = s.indexOf(Math.min(...s)); }
-  }
+  let hrbet = SPREDAJ.test(glavni.ime) ? najvisjaStran(glavni) : -1;
   const ob = (s, i, j, w, h, d) => (s === 0 ? [i - d, j, d, h] : s === 1 ? [i + w, j, d, h] : s === 2 ? [i, j - d, w, d] : [i, j + h, w, d]);
   const w0 = Math.round((r[1] - r[0]) / C), h0 = Math.round((r[3] - r[2]) / C), i0 = Math.round((r[0] - M.x0) / C), j0 = Math.round((r[2] - M.z0) / C);
   if (hrbet < 0 && !/miza|stol/i.test(glavni.ime)) {
