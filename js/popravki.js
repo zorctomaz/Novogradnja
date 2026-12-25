@@ -24,13 +24,11 @@
   #ppOkno a{color:#96412a;font-weight:600}
   #ppOkno [role=status]:empty,#ppOkno .n:empty{display:none}`;
 
-  let projekt = "", deli = {}, okno = null, vrstniRed = 0;
+  let projekt = "", deli = {}, okno = null;
 
   // pot in vrt sta poti datotek odprtega ogleda: <projekt>/<obdelava>/<datoteka>
   // moznosti (upošteva se prvi klic): { obOdpiranju(), obPoslano(), odpriVerzijo(href) }
   async function pripravi(pot, vrt, moznosti) {
-    const jaz = ++vrstniRed;
-    if (!(await window.NG.smemGenerirati()) || jaz !== vrstniRed) return;  // gradnjo sme sprožiti le račun s seznama
     const [p, verzija, stran] = pot.split("/"), objekt = stran === "model.html";
     projekt = p; deli = objekt ? { zgradi: verzija } : { sadovnjak: verzija };
     if (objekt && vrt) deli.sadovnjak = vrt.split("/")[1];
@@ -38,7 +36,7 @@
     okno.osvezi();
   }
   // brez modela ni česa popravljati
-  const skrij = () => { vrstniRed++; if (okno) okno.skrij(); };
+  const skrij = () => { if (okno) okno.skrij(); };
   const zapri = () => { if (okno) okno.zapri(); };
   // v modelu je odprta plošča na levi: gumb bi jo prekrival
   const umakni = (da) => document.documentElement.classList.toggle("ppUmik", da);

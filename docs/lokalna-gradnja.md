@@ -120,8 +120,9 @@ zasebni bazi aplikacije (`gradnja/admin`), ki jo bere samo lastnik.
 ## Varnost
 
 Skrivni ključ ima poln dostop do baze (obide RLS), zato ostane samo na tem računalniku: ne v git, ne v pogovor. Ker je
-to svoj ključ, ga lahko v Supabase prekličete, ne da bi ustavili strežnik. Opravilo sme poslati le prijavljen račun s
-seznama `dovoljeni_generatorji` (`poslji_lokalno`); funkcije delavca (`prevzemi_lokalno`, `napredek_lokalno`,
+to svoj ključ, ga lahko v Supabase prekličete, ne da bi ustavili strežnik. Opravilo sme poslati vsak
+prijavljen uporabnik za svoj projekt (`poslji_lokalno`), torej vsak kupec, gradnja pa teče na tem računalniku in porablja
+njegovo naročnino Claude; funkcije delavca (`prevzemi_lokalno`, `napredek_lokalno`,
 `zapisi_lokalno`, `prenesi_lokalno`, `zakljuci_lokalno`) sme klicati samo skrivni ključ. Delavec prevzame opravila ne glede na
 račun. Če se računalnik 10 minut ne oglasi, sme opravilo prevzeti nov zagon.
 
