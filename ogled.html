@@ -113,6 +113,13 @@ async function prikazi(pot, vrt) {
         html = vstavi(html, `<script type="module">${k.replace(/<\/script/gi, "<\\/script")}<\/script>`);
       } catch { /* oprema ostane, kjer je */ }
     }
+    // človek za merilo v starejših modelih (kapsula) dobi človeško podobo
+    if (html.includes("CapsuleGeometry")) {
+      try {
+        const k = await fetch("js/clovek.js?v=20261225a").then((r) => { if (!r.ok) throw new Error(); return r.text(); });
+        html = vstavi(html, `<script type="module">${k.replace(/<\/script/gi, "<\\/script")}<\/script>`);
+      } catch { /* ostane kapsula */ }
+    }
     // gumb »Posodobi« se skrije, ko je v modelu odprta plošča na levi
     try {
       const k = await fetch("js/leva-plosca.js?v=20261222a").then((r) => { if (!r.ok) throw new Error(); return r.text(); });

@@ -262,7 +262,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/zaledje.js?v=20261225f"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
-<script src="js/izvoz.js?v=20261225g"></script>
+<script src="js/izvoz.js?v=20261225h"></script>
 <script src="js/izvoz-cad.js?v=20261225a"></script>
 <script src="js/izvoz-pdf.js?v=20261225a"></script>
 <script src="js/izvoz-izbira.js?v=20261225c"></script>
@@ -1067,7 +1067,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       if (napakaShr) throw new Error("Sprememb ni bilo mogoče shraniti: " + napakaShr);
       stanje("Zbiram podatke projekta …");
       const z3d0 = zadnji3d, vrt0 = zadnjiVrt, [v, opn] = await Promise.all([izvozViri(p), izvozOpn(p)]);
-      const html3d = v.html ? await NGIzvoz.zOpremo(v.html) : null;
+      const html3d = v.html ? await NGIzvoz.zOpremo(await NGIzvoz.sClovekom(v.html)) : null;
       const vrtPrizor = v.model && v.plan && !demo ? { plants: v.plan.plants, guild: v.plan.guild, swales: v.plan.swales, paths: v.plan.paths, stats: v.plan.stats } : null;
       const z = html3d && (i.zelja.slike || i.zelja.modeli) ? await NGIzvoz.zajemi3d(html3d, i.zelja.slike ? vrtPrizor : null, i.zelja, stanje) : { slike: [], paket: null };
       const podatki = { projekt: p, opn, z3d: demo ? (v.model ? {} : null) : z3d0, vrt: v.plan ? { rezultat: demo ? null : vrt0, plan: v.plan } : null, slike: z.slike, deli: i.deli, primer: demo };
