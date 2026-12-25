@@ -171,6 +171,17 @@ def test_nastavitve_sloji_jarki_poti():
     assert sadovnjak.razporedi(T, sadovnjak.PRIVZETO, nastavitve=sadovnjak.NastavitveVrta(izklopljeni=["canopy"]))["swales"]
 
 
+def test_skrite_rastline_pustijo_druge_na_mestu():
+    poln = sadovnjak.razporedi(T, sadovnjak.PRIVZETO)
+    sp = next(p["sp"] for p in poln["plants"] if p["k"] == "shrub")
+    plan = sadovnjak.razporedi(T, sadovnjak.PRIVZETO, nastavitve=sadovnjak.NastavitveVrta(skrito=["shrub/" + sp, "guild/Gabez"]))
+    assert plan["plants"] == [p for p in poln["plants"] if (p["k"], p["sp"]) != ("shrub", sp)]
+    assert plan["guild"] == [g for g in poln["guild"] if g[0] != "Gabez"] and plan["stats"]["guild"] == len(plan["guild"])
+    assert plan["stats"]["count"]["shrub"] < poln["stats"]["count"]["shrub"] and plan["skrito"] == ["guild/Gabez", "shrub/" + sp]
+    with pytest.raises(sadovnjak.NapakaSadovnjaka, match="skrite vse"):
+        sadovnjak.razporedi(T, sadovnjak.PRIVZETO, nastavitve=sadovnjak.NastavitveVrta(skrito=sorted({f"{p['k']}/{p['sp']}" for p in poln["plants"]})))
+
+
 def test_vsi_sloji_izklopljeni_ne_klice_claude(monkeypatch):
     from app.vrste import sadovnjak as vrsta
     monkeypatch.setattr(vrsta, "teren_parcele", lambda *a, **k: T)

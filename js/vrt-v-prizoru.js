@@ -8,6 +8,15 @@
 import * as THREE from 'three';
 
 let plan = window.__NG_VRT;
+// Skrite rastline (»sloj/vrsta«) s plošče »Vrt« pošlje ogled.html. Skrivanje je le prikaz: načrt in cene ostanejo.
+const skrite = new Set();
+let obSkritih = () => {};  // nastavi dodaj(), ko je vrt v prizoru
+const skrita = (p) => skrite.has(p.k + '/' + p.sp);
+addEventListener('message', (e) => {
+  if (e.source !== parent || !e.data || e.data.ng !== 'prikazRastlin' || !Array.isArray(e.data.skrito)) return;
+  skrite.clear(); for (const x of e.data.skrito) skrite.add(String(x));
+  obSkritih();
+});
 if (plan && Array.isArray(plan.plants)) {
   // renderer.render je lastnost primerka (ne prototipa), zato prestrežemo scene.onBeforeRender,
   // ki ga renderer pokliče z rendererjem, prizorom in kamero; vrt dodamo izven risanja
@@ -403,14 +412,17 @@ function letniCas(vse, sloji, dy) {
   const svez = new THREE.Color('#9fd04e'), zim = new THREE.Color('#6f7a5c'), zelen = new THREE.Color('#7fa845');
   let zadnji = '';
   return (dan, leto) => {
-    if (dan + '/' + leto === zadnji) return false;
-    zadnji = dan + '/' + leto;
+    const kljuc = dan + '/' + leto + '/' + [...skrite].join('|');
+    if (kljuc === zadnji) return false;
+    zadnji = kljuc;
     const vel_ = new Map(), rast = vse.map((p) => { const k = p.sp + p.k; if (!vel_.has(k)) vel_.set(k, velikost(p, leto)); return vel_.get(k); });
     for (const v of vrste.values()) v.s = stanjeVrste(v.F, dan);
+    const brez = vse.map(skrita);
     for (const { im, vrsta, n, M, C, N, pi } of sloji) {
       const A = im.instanceMatrix.array, B = im.instanceColor.array, smer = im.geometry.attributes.smer;
       let k = 0;
       for (let i = 0; i < n; i++) {
+        if (brez[pi[i]]) continue;
         const p = vse[pi[i]], t = rast[pi[i]], v = poRastlini[pi[i]], s = v.s, h = (i * 0.618034) % 1;  // zlati rez: enakomerno redčenje po krošnji
         let ds = t.s, dv = t.v, cilj = null, w = 0;  // merilo dela: vodoravno, navpično
         if (vrsta === 'list') {
@@ -492,7 +504,7 @@ function zgradiRastline(vrt, vse, dy) {
     if (!L.length) continue;
     const cm = new THREE.InstancedMesh(hitGeo, new THREE.MeshBasicMaterial({ visible: false }), L.length);
     naVelikost.push((leto) => {
-      L.forEach((p, n) => { const g = velikost(p, leto), H = baseH(p) * g.v * p.j.h, R = rastOd(p)[2] * g.s * p.j.s; M.compose(v.set(p.p[0], p.p[1] + dy + H * 0.55, p.p[2]), q, s.set(R, H * 0.6, R)); cm.setMatrixAt(n, M); });
+      L.forEach((p, n) => { if (skrita(p)) { cm.setMatrixAt(n, M.compose(v.set(p.p[0], p.p[1] + dy, p.p[2]), q, s.setScalar(1e-4))); return; } const g = velikost(p, leto), H = baseH(p) * g.v * p.j.h, R = rastOd(p)[2] * g.s * p.j.s; M.compose(v.set(p.p[0], p.p[1] + dy + H * 0.55, p.p[2]), q, s.set(R, H * 0.6, R)); cm.setMatrixAt(n, M); });
       cm.instanceMatrix.needsUpdate = true; cm.computeBoundingSphere();
     });
     cm.userData.rastline = L;
@@ -501,7 +513,7 @@ function zgradiRastline(vrt, vse, dy) {
   }
   const casi = letniCas(vse, sloji, dy);
   let prej = null;
-  return { klik, naCas: (dan, leto) => { if (leto !== prej) { prej = leto; for (const f of naVelikost) f(leto); } return casi(dan, leto); } };
+  return { klik, naCas: (dan, leto) => { const kl = leto + '/' + [...skrite].join('|'); if (kl !== prej) { prej = kl; for (const f of naVelikost) f(leto); } return casi(dan, leto); } };
 }
 
 // drevesa okolice, ki jih stran objekta postavi na zemljišče vrta (skupina z deblom in krošnjami): v seznamu rastlin jih ni
@@ -730,6 +742,7 @@ function dodaj(renderer, scene, camera) {
     d.addEventListener('toggle', () => { razprto = d.open; });
     kart.append(d);
   };
+  obSkritih = () => { if (naCas(danIzbirnika(obdobje), leto) && vrt.visible) risi(); };
   const drsnik = drsnikLeta(obdobje, (l) => { leto = l; if (naCas(danIzbirnika(obdobje), leto)) { pokaziLeto(); if (vrt.visible) risi(); } });
   gumb.addEventListener('click', () => { prikazi(!vrt.visible); gumb.setAttribute('aria-pressed', vrt.visible); gumb.style.background = vrt.visible ? '#b35234' : '#6b4f3f'; drsnik.vidno(vrt.visible); risi(); });
   if (!document.documentElement.classList.contains('tour')) {

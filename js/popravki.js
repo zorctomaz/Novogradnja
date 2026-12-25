@@ -14,6 +14,10 @@
   #ppOkno p{margin:8px 0}
   #ppOkno .v{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
   #ppOkno fieldset{border:0;margin:8px 0 0;padding:0;display:flex;gap:16px}
+  #ppOkno #ppRast{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:10px;border-radius:10px;background:#f1e4cf;cursor:pointer}
+  #ppOkno #ppRast[hidden]{display:none}
+  #ppRast input[hidden]{display:none}
+  #ppRast input{width:20px;height:20px;margin:0;flex:none;accent-color:#b35234}
   #ppOkno textarea{display:block;width:100%;box-sizing:border-box;min-height:96px;margin:10px 0;padding:10px;border:1px solid #c3a785;border-radius:10px;background:#fff;color:inherit;font:16px/1.4 system-ui,sans-serif;resize:vertical}
   #ppOkno button{min-height:40px;border-radius:10px;padding:8px 14px;font:600 14px system-ui,sans-serif;cursor:pointer;border:1px solid #4a2f22;background:transparent;color:#4a2f22}
   #ppOkno button:disabled{opacity:.5;cursor:default}
@@ -27,7 +31,9 @@
   let projekt = "", deli = {}, okno = null;
 
   // pot in vrt sta poti datotek odprtega ogleda: <projekt>/<obdelava>/<datoteka>
-  // moznosti (upošteva se prvi klic): { obOdpiranju(), obPoslano(), odpriVerzijo(href) }
+  // moznosti (upošteva se prvi klic): { obOdpiranju(), obPoslano(), odpriVerzijo(href), rastline() }
+  // rastline(): na plošči »Vrt« skrite ali znova prikazane rastline, ki jih odprti model še nima tako: { skrito, opis } ali null;
+  // skrito = null: tega ni mogoče poslati, opis pove zakaj
   async function pripravi(pot, vrt, moznosti) {
     const [p, verzija, stran] = pot.split("/"), objekt = stran === "model.html";
     projekt = p; deli = objekt ? { zgradi: verzija } : { sadovnjak: verzija };
@@ -35,6 +41,7 @@
     if (!okno) okno = ustvari(moznosti);
     okno.osvezi();
   }
+  const osveziRastline = () => { if (okno) okno.rastline(); };
   // brez modela ni česa popravljati
   const skrij = () => { if (okno) okno.skrij(); };
   const zapri = () => { if (okno) okno.zapri(); };
@@ -64,7 +71,8 @@
     o.innerHTML = `<div class="v"><h2 id="ppNaslov">Posodobi</h2><button type="button" id="ppZapri">Zapri</button></div>
       <fieldset id="ppDeli" aria-label="Kaj popravljamo"><label><input type="radio" name="ppDel" value="zgradi" checked> Objekt</label><label><input type="radio" name="ppDel" value="sadovnjak"> Gozdni vrt</label></fieldset>
       <textarea id="ppBesedilo" maxlength="1000" aria-label="Popravek" placeholder="Napišite ali povejte, kaj naj popravimo, npr. »teraso podaljšaj za 2 m proti jugu«"></textarea>
-      <div class="v"><button type="button" id="ppMic" aria-pressed="false">🎤 <span>Govori</span></button><button type="button" id="ppPoslji">Pošlji v obdelavo</button></div>
+      <label id="ppRast" hidden><input type="checkbox" checked><span></span></label>
+      <div class="v" style="margin-top:10px"><button type="button" id="ppMic" aria-pressed="false">🎤 <span>Govori</span></button><button type="button" id="ppPoslji">Pošlji v obdelavo</button></div>
       <p id="ppMicStanje" role="status"></p><p id="ppNapaka" class="n" role="alert"></p><p id="ppStanje" role="status"></p>`;
     document.body.append(g, o);
     const $ = (id) => o.querySelector("#" + id), besedilo = $("ppBesedilo");
@@ -118,10 +126,11 @@
       tik = setTimeout(spremljaj, cas, id);
     }
 
+    const zaPosiljanje = () => { const r = moznosti.rastline(); return r && r.skrito ? r : null; };
     $("ppPoslji").addEventListener("click", async () => {
-      const t = besedilo.value.trim(), b = $("ppPoslji");
+      const t = besedilo.value.trim(), b = $("ppPoslji"), ras = $("ppRast").querySelector("input").checked ? zaPosiljanje() : null;
       $("ppNapaka").textContent = "";
-      if (!t) { $("ppNapaka").textContent = "Najprej napišite ali povejte popravek."; besedilo.focus(); return; }
+      if (!t && !ras) { $("ppNapaka").textContent = "Najprej napišite ali povejte popravek."; besedilo.focus(); return; }
       const vrste = Object.keys(deli);
       // vrta v tej verziji še ni: želja o sadovnjaku ga zasnuje na novo, ker ga popravek 3D modela ne riše
       const novVrt = !deli.sadovnjak && oVrtu(t), del = novVrt ? "sadovnjak" : vrste.length > 1 ? o.querySelector("[name=ppDel]:checked").value : vrste[0];
@@ -129,17 +138,26 @@
       try {
         const n = del === "zgradi" && opozorjeno !== t ? await neskladje(deli[del], t) : "";
         if (n) { opozorjeno = t; $("ppStanje").textContent = ""; $("ppNapaka").textContent = `⚠ ${n} Če želite popravek vseeno, znova kliknite »Pošlji v obdelavo«.`; return; }
-        const l = await NG.posljiPopravek(projekt, del, novVrt ? deli.zgradi : deli[del], t, govorjeno, novVrt);
+        let l = ras && await NG.posljiVrt(projekt, { verzija: deli.sadovnjak, skrito: ras.skrito, besedilo: "prikaz rastlin, " + ras.opis });
+        if (ras) $("ppRast").querySelector("input").checked = false;  // poslano; naslednji popravek tega ne pošlje še enkrat
+        if (t) l = await NG.posljiPopravek(projekt, del, novVrt ? deli.zgradi : deli[del], t, govorjeno, novVrt);
         besedilo.value = ""; govorjeno = izbral = false; moznosti.obPoslano();
         await spremljaj(l.id);
       } catch (e) { $("ppStanje").textContent = ""; $("ppNapaka").textContent = (e && e.message) || "Popravka ni bilo mogoče poslati."; }
       finally { b.disabled = false; }
     });
     return {
-      osvezi: () => { g.hidden = false; $("ppDeli").hidden = Object.keys(deli).length < 2; },
+      osvezi: () => { osveziRastline(); g.hidden = false; $("ppDeli").hidden = Object.keys(deli).length < 2; },
+      rastline: () => {
+        const ras = moznosti.rastline();
+        const polje = $("ppRast").querySelector("input"), napis = $("ppRast").querySelector("span"), prej = napis.textContent;
+        $("ppRast").hidden = !ras; polje.hidden = !!ras && !ras.skrito;
+        napis.textContent = !ras ? "" : !ras.skrito ? ras.opis : `Posodobi tudi rastline v modelu (${ras.opis}). Besedilo ni potrebno, žetonov ne porabi.`;
+        if (napis.textContent !== prej) polje.checked = true;
+      },
       zapri: () => { if (!o.hidden) odpri(false); },
       skrij: () => { if (!o.hidden) odpri(false); g.hidden = true; },
     };
   }
-  window.NGPopravki = { pripravi, skrij, zapri, umakni };
+  window.NGPopravki = { pripravi, skrij, zapri, umakni, osveziRastline };
 })();
