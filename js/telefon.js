@@ -16,6 +16,11 @@
   .tel #orVrstica a,.tel #orVrstica button{min-height:44px;font-size:15px}
   .tel #orVrstica i{width:auto;height:1px;margin:2px 0}
   .tel #teCel:not([hidden]){display:inline-flex}
+  .tel #orIme{position:fixed;top:max(12px,env(safe-area-inset-top));left:calc(max(12px,env(safe-area-inset-left)) + 58px);right:max(12px,env(safe-area-inset-right));z-index:2147483640;pointer-events:none}
+  .tel #orIme label{display:none}
+  .tel #orIme input{pointer-events:auto;height:48px;max-width:100%;min-width:0;font-size:16px;background:rgba(255,250,241,.94);box-shadow:0 2px 12px rgba(74,47,34,.35)}
+  .tel #orImeNapaka{top:calc(max(12px,env(safe-area-inset-top)) + 54px)}
+  .tel.teZaseden:has(#model) #orIme{display:none}
   .tel #orPas,.tel #pgPas{top:0;padding-top:env(safe-area-inset-top)}
   .tel #pgPas{padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 28px 18px}
   .tel #orPas header button,.tel #pgZapri{min-height:44px}
@@ -24,8 +29,10 @@
   .tel.teZaseden:has(#model) #ppGumb,.tel.teZaseden:has(#model) #teMeni{display:none}
   @media(prefers-reduced-motion:reduce){.tel #orVrstica{transition:none}}`;
 
-  // vrstica: element z gumbi orodij (js/orodja3d.js), v katerem so že vsi gumbi
-  function pripravi(vrstica) {
+  // vrstica: element z gumbi orodij (js/orodja3d.js), v katerem so že vsi gumbi; ime: polje z imenom projekta,
+  // ki je na telefonu vedno vidno zgoraj ob gumbu za meni, sicer v vrstici
+  function pripravi(vrstica, ime) {
+    const mestoImena = document.createComment("ime"); ime.before(mestoImena);
     const koren = document.documentElement, mq = matchMedia(TELEFON);
     const nov = (oznaka, lastnosti) => Object.assign(document.createElement(oznaka), lastnosti);
     document.head.append(nov("style", { textContent: CSS }));
@@ -55,11 +62,12 @@
     const merilo = nov("div");
     merilo.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
     document.body.append(merilo);
+    // zgornji rob je pod imenom projekta, da ga gumbi modela ne prekrijejo
     const sporoci = () => {
       const f = document.getElementById("model"), s = getComputedStyle(merilo);
-      if (f) f.contentWindow.postMessage({ ng: "telefonNacin", da: mq.matches, rob: [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft] }, "*");
+      if (f) f.contentWindow.postMessage({ ng: "telefonNacin", da: mq.matches, rob: [Math.max(12, parseFloat(s.paddingTop) || 0) + 54 + "px", s.paddingRight, s.paddingBottom, s.paddingLeft] }, "*");
     };
-    const nacin = () => { koren.classList.toggle("tel", mq.matches); if (!mq.matches) odpri(false); sporoci(); };
+    const nacin = () => { koren.classList.toggle("tel", mq.matches); if (mq.matches) document.body.append(ime); else mestoImena.after(ime); if (!mq.matches) odpri(false); sporoci(); };
     mq.addEventListener("change", nacin);
     addEventListener("resize", sporoci);
     addEventListener("message", (e) => {

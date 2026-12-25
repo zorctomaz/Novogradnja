@@ -722,6 +722,22 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     }));
   }
 
+  // ime projekta, prepisano na vrhu konfiguratorja: zapiše samo ime, vnos na ploščah ostane, kakršen je
+  function preimenuj(id, ime) {
+    const p = projekti.find((x) => x.id === id), naziv = ime.trim().slice(0, 120);
+    if (!p || !naziv) return;
+    shranjevanje = shranjevanje.then(async () => {
+      let napaka = "";
+      try {
+        p.naziv = (await NG.shraniProjekt(p.id, { naziv })).naziv;
+        const b = document.querySelector(`#projekti button[data-id="${p.id}"]`); if (b) b.textContent = p.naziv;
+        if (izbran === p) { osnova = zapis({ ...JSON.parse(osnova), naziv: p.naziv }); oznaciSpremembo(); naloziZgodovino(); }
+      } catch (e) { napaka = e.message || "neznana napaka"; }
+      javi("ime", { projekt: p.id, naziv: p.naziv, poslano: ime, napaka });
+      return "";
+    });
+  }
+
   function izberiProjekt(p) {
     izbran = p; opnVerzija = null;
     $("#kartIzvoz").hidden = !p;
@@ -1209,6 +1225,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       if (e.source !== parent || e.origin !== location.origin || !e.data) return;
       if (e.data.ng === "plosca") pokaziPlosco(String(e.data.plosca));
       if (e.data.ng === "skrito") shraniVnos();
+      if (e.data.ng === "preimenuj") preimenuj(String(e.data.projekt), String(e.data.naziv));
       if (e.data.ng === "obdelaj") posljiLokalno(e.data.potrjeno);
       // nekaj je bilo poslano v obdelavo mimo teh kartic (npr. popravek iz 3D pogleda)
       if (e.data.ng === "osvezi" && izbran) { osveziLokalno(izbran); osveziVerzije(); prevzemiZelje(); }
