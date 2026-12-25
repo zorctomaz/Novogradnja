@@ -167,6 +167,9 @@ v legendi povej, da je za podobnost potrebna naložena slika.
   pokaže naravni teren), Luči, Izkop (barvna karta izkopa in nasipa z volumnoma v m³), izbira kritine,
   kjer OPN dopušča več možnosti, sonce (datum in ura, položaj za ≈ 46° s. š., sence).
 - Kratka legenda, ki pove, kaj pogled prikazuje.
+- Izvoz: ohrani kodo izvoza iz primera (`collect`, `buildZip`, `window.__zidanicaExport`) in oznake gumbov `data-v`, `data-f`,
+  `#bIn`, `#rooms`, `#bCut`, `#bDig`. Iz njih stran projekta naredi slike, PDF, DAE, OBJ, GLB, DXF in IFC. `catOf` naj vrne ime
+  vsake etaže tvojega objekta, streha naj ima v imenu »Streha«.
 - Tehnično: `OrbitControls` z `enableDamping`, `maxPolarAngle` < 90°, `touch-action: none`, velikost
   platna prek `ResizeObserver`, `setPixelRatio(Math.min(devicePixelRatio, 2))`, `ACESFilmicToneMapping`,
   senčna kamera omejena na prizor, WebGL v `try/catch` s sporočilom ob napaki, `prefers-reduced-motion`
