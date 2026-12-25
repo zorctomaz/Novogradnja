@@ -6,17 +6,18 @@
 (() => {
   // [ključ, napis, funkcije projekta (ena zadošča), razlaga]
   const PLOSCE = [
-    ["projekt", "Projekt", null, "Ime in izbira projekta, orodja, zgodovina sprememb"],
-    ["parcela", "Parcela", ["parcela"], "Katastrska občina, številka parcele, mere objekta, vaše želje in obdelava"],
     ["sadovnjak", "Sadovnjak", ["sadovnjak"], "Želje za gozdni vrt in zasnova vrta"],
     ["iskalnik", "Iskalnik", ["iskalnik"], "Iskanje nepozidanih zemljišč v izbrani občini"],
     ["opn", "OPN", ["opn"], "Pogoji občinskega prostorskega načrta"],
     ["zahteve", "Moje zahteve", null, "Vaše želje in popravki po datumu ter kaj je iz njih nastalo"],
-    ["verzije", "Verzije", null, "Vse obdelave; klik odpre verzijo"],
+    ["verzije", "Verzije", null, "Vse obdelave; klik odpre verzijo. Tudi ime in izbira projekta, orodja ter zgodovina sprememb"],
     ["izvoz", "Izvoz", null, "Izvoz projekta v dokument za PDF"],
   ];
+  // plošče brez gumba v vrstici: vnos parcele odpreta prazen prostor (ogled.html) in plošča »Moje zahteve«
+  const BREZ_GUMBA = { parcela: "Parcela in želje" };
+  const naslovPlosce = (pl) => BREZ_GUMBA[pl] || (PLOSCE.find((x) => x[0] === pl) || [])[1];
   // plošče, ki imajo smisel že pred 3D modelom; ostali gumbi so do takrat neaktivni
-  const BREZ_MODELA = ["projekt", "parcela", "iskalnik", "zahteve", "verzije"];
+  const BREZ_MODELA = ["iskalnik", "zahteve", "verzije"];
   const slog = `
   :root{--or-v:52px}
   #orVrstica{position:fixed;inset:0 0 auto;height:var(--or-v);z-index:2147483647;display:flex;align-items:center;gap:6px;padding:0 10px;box-sizing:border-box;background:#f1e4cf;border-bottom:1px solid #e2d0b3;overflow-x:auto;scrollbar-width:thin}
@@ -55,7 +56,7 @@
       if (okvir) return;
       okvir = document.createElement("iframe");
       okvir.title = "Nastavitve projekta"; okvir.allow = "microphone; downloads";
-      const q = new URLSearchParams({ vdelano: "1", plosca: pl || "projekt" });
+      const q = new URLSearchParams({ vdelano: "1", plosca: pl || "verzije" });
       if (moznosti.projekt) q.set("projekt", moznosti.projekt);
       if (moznosti.opn) q.set("opn", moznosti.opn);
       okvir.addEventListener("load", () => { nalozen = true; if (odprta) poslji({ ng: "plosca", plosca: odprta }); });
@@ -70,10 +71,10 @@
       vr.querySelectorAll("[data-plosca]").forEach((b) => b.setAttribute("aria-expanded", String(b.dataset.plosca === pl)));
       pas.classList.toggle("on", !!pl);
       if (pl) pas.classList.toggle("polno", pl === "iskalnik");  // zemljevid takoj čez celo širino
-      if (pl) pas.querySelector("h2").textContent = PLOSCE.find((x) => x[0] === pl)[1];
+      if (pl) pas.querySelector("h2").textContent = naslovPlosce(pl);
     }
     function odpri(pl) {
-      if (!PLOSCE.some((x) => x[0] === pl)) return;
+      if (!naslovPlosce(pl)) return;
       if (moznosti.obOdpiranju) moznosti.obOdpiranju();
       nalozi(pl); oznaci(pl); poslji({ ng: "plosca", plosca: pl });
     }
