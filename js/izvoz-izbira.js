@@ -37,7 +37,7 @@
       <fieldset class="iz-s iz-o"><legend>Katere datoteke želite</legend><div class="iz-m">
       ${OBLIKE.map(([k, n, o, cad]) => kljukica("oblika", k, n, k === "pdf" || k === "jpg", o, cad ? brez : !p && (k === "jpg" || k === "png"))).join("")}
       ${kljukica("oblika", "skp", ".skp", false, "Ob naročilu. SketchUp odpre tudi .dae.", true)}</div>
-      ${brez ? `<p class="mut small">${p ? "Ta 3D model izvoza v programe za arhitekturo še nima; dobi ga ob naslednji obdelavi." : "Slike in 3D formati bodo na voljo, ko bo 3D model izdelan."}</p>` : ""}
+      ${brez ? `<p class="mut small">${p ? "Za sam gozdni vrt 3D formatov ni; na voljo so, ko je izdelan 3D model objekta." : "Slike in 3D formati bodo na voljo, ko bo 3D model izdelan."}</p>` : ""}
       <div class="iz-d" data-iz-model hidden>${kljukica("model", "teren", "3D model z okoliškim terenom", true)}${kljukica("model", "oprema", "3D model z opremo", true)}</div>
       <div class="iz-d">${kljukica("nacin", "zip", "Vse v eni datoteki .zip", true)}</div></fieldset>`;
     el.querySelectorAll("[data-iz]").forEach((i) => { const k = i.dataset.iz + i.value; if (!i.disabled && prej.has(k)) i.checked = prej.get(k); });
@@ -86,15 +86,15 @@
 
   const izSlike = (src) => Uint8Array.from(atob(src.slice(src.indexOf(",") + 1)), (c) => c.charCodeAt(0));
   // vrne {dat, napake}: če ena datoteka ne uspe, ostale vseeno dobimo
-  async function datoteke({ ime, naslov, oblike, slike, paket, pdf, html, obStanju }) {
+  async function datoteke({ ime, naslov, oblike, slike, paket, napakaModela, pdf, html, obStanju }) {
     const dat = [], napake = [], poskusi = async (kaj, fn) => { obStanju(`Pripravljam ${kaj} …`); await new Promise((ok) => setTimeout(ok, 20)); try { await fn(); } catch (e) { console.warn(kaj, e); napake.push(`${kaj}: ${(e && e.message) || "ni uspelo"}`); } };
     if (oblike.includes("pdf")) await poskusi("PDF", async () => dat.push({ ime: `${ime}.pdf`, data: await pdf() }));
     if (oblike.includes("html")) await poskusi("spletni dokument", async () => dat.push({ ime: `${ime}.html`, data: await html() }));
     for (const k of ["jpg", "png"]) if (oblike.includes(k)) slike.forEach((s, i) => { const src = k === "jpg" ? s.src : s.png; if (src) dat.push({ ime: `slike/${ime}-${String(i + 1).padStart(2, "0")}-${window.NGIzvoz.imeDatoteke(s.naslov)}.${k}`, data: izSlike(src) }); });
     if (oblike.some((o) => CAD.includes(o))) {
-      if (!paket) napake.push("3D formati: modela ni bilo mogoče izvoziti");
+      if (!paket) napake.push("3D formati: " + (napakaModela || "modela ni bilo mogoče izvoziti"));
       else await poskusi("3D model", async () => {
-        const p = razpakiraj(paket), najdi = (k) => p.find((x) => x.ime.toLowerCase().endsWith(k)), bes = (x) => new TextDecoder().decode(x.data);
+        const p = paket instanceof ArrayBuffer ? razpakiraj(paket) : Object.entries(paket).map(([ime, d]) => ({ ime, data: bajti(d) })), najdi = (k) => p.find((x) => x.ime.toLowerCase().endsWith(k)), bes = (x) => new TextDecoder().decode(x.data);
         const teks = p.filter((x) => /^textures\/[\w.-]+$/.test(x.ime)), mapa = "3d-model/";
         const dodaj = (k, fn) => { if (!oblike.includes(k)) return; try { fn(); } catch (e) { console.warn(k, e); napake.push(`.${k}: ${(e && e.message) || "ni uspelo"}`); } };
         const nujno = (k) => { const x = najdi(k); if (!x) throw new Error("model ga ne vsebuje"); return x; };
