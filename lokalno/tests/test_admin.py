@@ -49,6 +49,10 @@ class Seja:
                 {"id": "a", "email": "A@x.si", "created_at": cas(99), "last_sign_in_at": cas(60), "app_metadata": {"provider": "google"}},
                 {"id": "c", "email": "c@x.si", "created_at": cas(98), "last_sign_in_at": None}]
 
+    def rpc(self, ime):
+        assert ime == "dnevna_poraba"
+        return [{"projekti": 2, "popravki": 5, "najvec_projektov": 10, "najvec_popravkov": 100}]
+
     def beri(self, pot):
         return self.tabele[pot.split("?")[0]]
 
@@ -66,6 +70,7 @@ def test_pregled():
     assert [p["koda"] for p in r["placila"]] == ["", "poslana", "poslana", "poslana", "ni poslana"] and r["kode_neposlane"] == 1
     assert r["vrsta"] == {"caka": 1, "dela": 1, "najstarejse": cas(0.2), "prekinjeno": 1}
     assert r["omejitev"] == {"cas": cas(1), "okno": 14, "teden": 16} and r["napak_7_dni"] == 0
+    assert r["danes"]["projekti"] == 2 and r["danes"]["najvec_popravkov"] == 100
 
 
 def test_prazna_baza():
