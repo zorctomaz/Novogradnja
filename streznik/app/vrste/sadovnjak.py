@@ -27,6 +27,7 @@ class Vhod(BaseModel):
     st: str = Field(min_length=1, max_length=20, pattern=r"^\*?[0-9]+(/[0-9]+)?$")
     zelje: list[str] = Field(default_factory=list, max_length=40)
     projekt: dict = Field(default_factory=dict)
+    vrt: sadovnjak.NastavitveVrta | None = None  # plošča »Vrt« v konfiguratorju
 
 
 def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None):
@@ -48,9 +49,14 @@ def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None):
     # mere objekta pridejo v podatkih projekta, tako kot pri 3D modelu
     T = sadovnjak.okoli_hise(T, vhod.projekt.get("objekt"))
     stats = sadovnjak.statistika(T)
-    sadovnjak.preveri_prostor(T, stats)  # pred klicem Claude, da žetoni ne gredo v nič
-    izbor, strosek = sadovnjak.izberi(claude, T, stats, vhod.zelje, vhod.projekt,
+    sadovnjak.preveri_prostor(T, stats, vhod.vrt)  # pred klicem Claude, da žetoni ne gredo v nič
+    navodilo = vhod.vrt.navodilo() if vhod.vrt else ""
+    izbor, strosek = sadovnjak.izberi(claude, T, stats, [*vhod.zelje, *([navodilo] if navodilo else [])], vhod.projekt,
                                       model=n.sadovnjak_model, napor=n.sadovnjak_napor)
+    nas = vhod.vrt
+    if nas:
+        izbor, izklopljeni = sadovnjak.uporabi(izbor, nas)
+        nas = nas.model_copy(update={"izklopljeni": sorted(izklopljeni)})
     if osnova.get("vrt"):
         izbor.opombe = [f"Vrt je na okoliški parceli {osnova['vrt']['st']}, ker na gradbeni parceli {vhod.st} zanj ni prostora. "
                         "Preverite, da je parcela vaša.", *(o for o in izbor.opombe if "okoliški parceli" not in o)][:5]
@@ -58,7 +64,10 @@ def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None):
         prosto = "mesto za hišo in dovoz" if T["dovoz"] else "le mesto za hišo, ker ceste ob parceli nismo našli; dovoz določite sami"
         izbor.opombe = [f"Vrt je okoli hiše, ker je parcela zazidljiva. Prosto je ostalo {prosto}.",
                         *(o for o in izbor.opombe if "Vrt je okoli hiše" not in o)][:5]
-    plan = sadovnjak.razporedi(T, izbor, stats)
+    plan = sadovnjak.razporedi(T, izbor, stats, nas)
+    brez_mesta = sorted(set(nas.dodaj) - set(nas.odstrani) - {p["sp"] for p in plan["plants"]}) if nas else []
+    izbor.opombe = [*([f"Za te dodane vrste ni bilo mesta: {', '.join(brez_mesta)}."] if brez_mesta else []),
+                    *(o for o in izbor.opombe if "ni bilo mesta" not in o)][:5]
     if osnova.get("vrt"):
         plan["vrt"] = osnova["vrt"]["st"]
     html = sadovnjak.stran(T, plan, izbor, strosek)
@@ -69,6 +78,7 @@ def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None):
         "razporeditev": sadovnjak.RAZPOREDITEV,
         "stevilo": plan["stats"]["count"] | {"gilde": plan["stats"]["guild"], "jarki": plan["stats"]["swales"]},
         "izbor": izbor.model_dump(),
+        "nastavitve": nas.model_dump() if nas else None,
         "stroski": {k: strosek[k] for k in ("model", "vhod", "izhod", "skupaj_usd", "cas_s")} | {"poraba": strosek["poraba"]},
         "velikost_kb": round(len(html.encode()) / 1024),
     }

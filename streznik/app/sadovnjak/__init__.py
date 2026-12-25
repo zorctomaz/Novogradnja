@@ -27,6 +27,7 @@ from ..opn.branje import strosek_usd
 from ..opn.viri import sestej_porabo
 from ..gis.teren import GRADBENA_M2, NAJMANJSI_VRT_M2
 from ..zgradi.lega import najdi_lege
+from .nastavitve import IME_SLOJA, NAJVEC_VRST, NastavitveVrta, razredci, uporabi
 
 MAPA = Path(__file__).parent
 MESTO = "/*DATA*/null"
@@ -35,6 +36,7 @@ NAJVEC_M2 = 20_000
 RAZPOREDITEV = 3
 # ovoj hiše (z napušči), kadar mer ni; dovoz pustimo prost, če je cesta ob parceli
 OVOJ_HISE = (12, 10)
+POT_M = 1.2  # širina poti skozi vrt
 DOVOZ_M, CESTA_OB_PARCELI_M = 3.0, 15.0
 
 
@@ -45,8 +47,8 @@ class NapakaSadovnjaka(NapakaObdelave):
 # ---------------------------------------------------------------- izbor vrst (Claude)
 
 class Pas(BaseModel):
-    visoka: list[str] = Field(min_length=1, max_length=6, description="visoka drevesa (vrsta in sorta)")
-    nizka: list[str] = Field(min_length=1, max_length=5, description="nizka drevesa in dušikovci")
+    visoka: list[str] = Field(min_length=1, max_length=NAJVEC_VRST, description="visoka drevesa (vrsta in sorta), običajno 3–5")
+    nizka: list[str] = Field(min_length=1, max_length=NAJVEC_VRST, description="nizka drevesa in dušikovci, običajno 3–4")
     razlog: str = Field(max_length=240, description="zakaj te vrste v tem pasu (ena poved)")
 
 
@@ -54,11 +56,11 @@ class Izbor(BaseModel):
     povzetek: str = Field(max_length=600, description="2–3 povedi za stranko: lega, kaj to pomeni za zasaditev")
     pasovi: list[Pas] = Field(min_length=3, max_length=3, description="spodaj, sredina, zgoraj")
     dusikovci: list[str] = Field(max_length=4, description="tisti iz 'nizka', ki vežejo dušik")
-    grmovnice_senca: list[str] = Field(min_length=1, max_length=5)
-    grmovnice_sonce: list[str] = Field(min_length=1, max_length=4)
-    ziva_meja: list[str] = Field(min_length=1, max_length=6)
-    zacimbe_vlazne: list[str] = Field(min_length=1, max_length=6, description="nad jarki")
-    zacimbe_suhe: list[str] = Field(min_length=1, max_length=6, description="suhe sončne vrzeli")
+    grmovnice_senca: list[str] = Field(min_length=1, max_length=NAJVEC_VRST, description="običajno 3–5")
+    grmovnice_sonce: list[str] = Field(min_length=1, max_length=NAJVEC_VRST, description="običajno 2–4")
+    ziva_meja: list[str] = Field(min_length=1, max_length=NAJVEC_VRST, description="običajno 4–6")
+    zacimbe_vlazne: list[str] = Field(min_length=1, max_length=NAJVEC_VRST, description="nad jarki, običajno 4–6")
+    zacimbe_suhe: list[str] = Field(min_length=1, max_length=NAJVEC_VRST, description="suhe sončne vrzeli, običajno 4–6")
     # preveč opomb ni razlog, da bi zavrnili že plačan izbor: odvečne izpustimo
     opombe: Annotated[list[str], BeforeValidator(lambda v: v[:5] if isinstance(v, list) else v)] = Field(
         default_factory=list, max_length=5, description="predpostavke, kaj preveriti")
@@ -248,9 +250,9 @@ def okoli_hise(T: dict, objekt: dict | None = None) -> dict:
                 "roads": [*T.get("roads", []), *dovoz], "okoli_hise": True, "dovoz": bool(dovoz)}
 
 
-def preveri_prostor(T: dict, stats: dict) -> None:
+def preveri_prostor(T: dict, stats: dict, nastavitve: NastavitveVrta | None = None) -> None:
     """Napaka, če na parceli ni prostora za nobeno rastlino. Lega rastlin ni odvisna od vrst, zato pred klicem Claude."""
-    razporedi(T, PRIVZETO, stats)
+    razporedi(T, PRIVZETO, stats, nastavitve)
 
 
 def statistika(T: dict) -> dict:
@@ -273,8 +275,36 @@ def statistika(T: dict) -> dict:
                 _t1=t1, _t2=t2, _pts=pts)
 
 
-def razporedi(T: dict, izbor: Izbor, stats: dict | None = None) -> dict:
-    """Plan zasaditve {stats, plants, guild, swales} v koordinatah scene (kot src/plan.py)."""
+def _poti(T: dict, xz, uv, prosto) -> list[list[tuple[float, float]]]:
+    """Poti skozi sredino vrta: ena po pobočju navzdol, ena po plastnici; prekinjene, kjer ni prostora."""
+    P = T["parcel"]
+    c = Polygon(P).representative_point()
+    u0, v0 = uv(c.x, c.y)
+    d = max(math.hypot(x - c.x, z - c.y) for x, z in P)
+    n = int(d) + 1
+    poti = []
+    for smer in ((0, 1), (1, 0)):
+        kos = []
+        for k in [*range(-n, n + 1), None]:
+            q = None if k is None else xz(u0 + smer[0] * k, v0 + smer[1] * k)
+            if q and _inside(*q, P) and _bd(*q, P) >= POT_M / 2 and prosto(*q):
+                kos.append(q)
+                continue
+            if len(kos) >= 5:  # krajši odseki niso pot
+                poti.append(kos)
+            kos = []
+    return poti
+
+
+def razporedi(T: dict, izbor: Izbor, stats: dict | None = None, nastavitve: NastavitveVrta | None = None) -> dict:
+    """Plan zasaditve {stats, plants, guild, swales, paths} v koordinatah scene (kot src/plan.py).
+
+    nastavitve: sloji, gostota, jarki in poti; vrste so takrat že v izboru (nastavitve.uporabi).
+    """
+    nas = nastavitve or NastavitveVrta()
+    brez = set(nas.izklopljeni)
+    if len(brez) == len(IME_SLOJA):
+        raise NapakaSadovnjaka("V nastavitvah vrta so izklopljeni vsi sloji. Vklopite vsaj enega.")
     stats = stats or statistika(T)
     G = T["grid"]
     nx, ny, x0, z0, H, FL = G["nx"], G["ny"], G["x0"], G["z0"], G["h"], T["floor"]
@@ -313,6 +343,9 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None) -> dict:
         return (not any(_inside(x, z, b) or _bd(x, z, b) < m for b in stavbe)
                 and not any(_segd(x, z, a_, b_) < s for s, p in ceste for a_, b_ in zip(p, p[1:])))
 
+    poti = _poti(T, xz, uv, lambda x, z: izven_cone(x, z, 0.5) and prosto(x, z, 1.0)) if nas.poti else []
+    ceste += [(POT_M / 2 + 0.6, p) for p in poti]
+
     def okb(x, z, m):
         return _inside(x, z, P) and _bd(x, z, P) >= m and izven_cone(x, z, max(m, 1.5) if okoli else 3.0) and prosto(x, z)
 
@@ -328,6 +361,10 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None) -> dict:
     def add(k, sp, x, z, why, b=None):
         y = h(x, z)
         plants.append(dict(k=k, sp=sp, p=[round(x, 2), round(y, 2), round(z, 2)], z=round(y + FL, 1), b=b, w=why))
+
+    def redko(tocke):
+        """Ob redkejši zasaditvi ostane enakomerno razporejen delež točk sloja; vrste dobijo šele te."""
+        return [tocke[i] for i in razredci([q[:2] for q in tocke], nas.zasaditev / 100)]
 
     pts = stats["_pts"]
     us = [uv(x, z)[0] for x, z in pts]
@@ -348,19 +385,25 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None) -> dict:
         r += 1
     bi = [0, 0, 0]
     rows: dict[int, list[float]] = {}
+    if "canopy" in brez:  # vrstice dreves določajo lego jarkov, prostor pod njimi pa dobijo drugi sloji
+        for x, z, rr in canopy:
+            rows.setdefault(rr, []).append(h(x, z) + FL)
+        canopy, cm = [], _Mreza(10.5)
     for x, z, rr in canopy:
+        rows.setdefault(rr, []).append(h(x, z) + FL)
+    posajena = [(x, z) for x, z, _ in redko(canopy)]
+    for x, z in posajena:
         B = band(h(x, z) + FL)
         s = pasovi[B].visoka[bi[B] % len(pasovi[B].visoka)]
         bi[B] += 1
         add("canopy", s, x, z, pasovi[B].razlog, B)
-        rows.setdefault(rr, []).append(h(x, z) + FL)
     cxz = [(c[0], c[1]) for c in canopy]
 
     cand = [(x0 + i * 0.5, z0 - j * 0.5) for i in range(2 * nx) for j in range(2 * ny)]
     cand = [c for c in cand if _inside(c[0], c[1], P)]
 
     hedge = _Mreza(3.0)
-    for k in range(len(P)):
+    for k in range(len(P) if "hedge" not in brez else 0):
         (xa, za), (xb, zb) = P[k], P[(k + 1) % len(P)]
         L = math.hypot(xb - xa, zb - za)
         if L < 1e-6:
@@ -383,45 +426,35 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None) -> dict:
             "Živa meja na zgornjem in zahodnem robu: zavetje pred vetrom, hrana za ptice in opraševalce.", band(h(x, z) + FL))
 
     low = _Mreza(6.0)
-    li = [0, 0, 0]
-    for x, z in cand:
+    li, nizka = [0, 0, 0], []
+    for x, z in cand if "low" not in brez else ():
         if okb(x, z, 3.0) and not cm.blizu(x, z, 6.5) and not low.blizu(x, z, 6.0) and not hedge.blizu(x, z, 3.0):
             low.dodaj(x, z)
-            B = band(h(x, z) + FL)
-            s = pasovi[B].nizka[li[B] % len(pasovi[B].nizka)]
-            li[B] += 1
-            add("low", s, x, z, "Dušikovec: veže dušik iz zraka in gnoji sosednja drevesa." if s in dus
-                else "Nizko drevo v vrzeli med krošnjami visokih dreves.", B)
+            nizka.append((x, z))
+    for x, z in redko(nizka):
+        B = band(h(x, z) + FL)
+        s = pasovi[B].nizka[li[B] % len(pasovi[B].nizka)]
+        li[B] += 1
+        add("low", s, x, z, "Dušikovec: veže dušik iz zraka in gnoji sosednja drevesa." if s in dus
+            else "Nizko drevo v vrzeli med krošnjami visokih dreves.", B)
 
     shr = _Mreza(4.0)
-    si = [0, 0]
-    for x, z in cand:
+    si, grmi = [0, 0], []
+    for x, z in cand if "shrub" not in brez else ():
         if okb(x, z, 1.6) and not cm.blizu(x, z, 4.6) and not low.blizu(x, z, 3.2) and not shr.blizu(x, z, 2.6) and not hedge.blizu(x, z, 2.4):
-            senca = cm.blizu(x, z, 4.9) or any(math.hypot(x - q[0], z - q[1]) < 6.5 and z < q[1] for q in cxz)
-            if senca:
-                L = izbor.grmovnice_senca
-                s, why = L[si[0] % len(L)], "Polsenca ob drevesu ali severno od njega."
-                si[0] += 1
-            else:
-                L = izbor.grmovnice_sonce
-                s, why = L[si[1] % len(L)], "Sončna vrzel med drevesi."
-                si[1] += 1
             shr.dodaj(x, z)
-            add("shrub", s, x, z, why, band(h(x, z) + FL))
-
-    guild = []
-    for x, z in cxz:
-        for k in range(4):
-            an = k * math.pi / 2 + 0.4
-            guild.append(["Gabez", x + 1.8 * math.cos(an), z + 1.8 * math.sin(an)])
-        for k in range(10):
-            an = k * 2 * math.pi / 10
-            guild.append(["Narcise" if k % 2 else "Česen", x + 3.8 * math.cos(an), z + 3.8 * math.sin(an)])
-        for k, nm in enumerate(["Bela detelja", "Rman", "Boraga"]):
-            an = math.pi / 2 + (k - 1) * 0.6
-            guild.append([nm, x + 2.8 * math.cos(an), z + 2.8 * math.sin(an)])
-    gd = [[g[0], round(g[1], 2), round(h(g[1], g[2]), 2), round(g[2], 2)] for g in guild
-          if _inside(g[1], g[2], P) and _bd(g[1], g[2], P) > 0.6 and prosto(g[1], g[2], 0.5)]
+            grmi.append((x, z))
+    for x, z in redko(grmi):
+        senca = cm.blizu(x, z, 4.9) or any(math.hypot(x - q[0], z - q[1]) < 6.5 and z < q[1] for q in cxz)
+        if senca:
+            L = izbor.grmovnice_senca
+            s, why = L[si[0] % len(L)], "Polsenca ob drevesu ali severno od njega."
+            si[0] += 1
+        else:
+            L = izbor.grmovnice_sonce
+            s, why = L[si[1] % len(L)], "Sončna vrzel med drevesi."
+            si[1] += 1
+        add("shrub", s, x, z, why, band(h(x, z) + FL))
 
     def ms(L):
         segs = []
@@ -442,7 +475,7 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None) -> dict:
         return segs
 
     sw = []
-    if stats["slope"] >= 15:
+    if stats["slope"] >= 15 and nas.jarki:
         for _, ys in sorted(rows.items()):
             L = sum(ys) / len(ys) + 1.2
             segs = []
@@ -456,8 +489,8 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None) -> dict:
 
     herbs = _Mreza(2.0)
     W, D_ = izbor.zacimbe_vlazne, izbor.zacimbe_suhe
-    wi = 0
-    for s_ in sw:
+    vlazne, suhe = [], []
+    for s_ in sw if "herb" not in brez else ():
         for k, (A_, B_) in enumerate(s_["s"]):
             if k % 6:
                 continue
@@ -465,10 +498,10 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None) -> dict:
             px, pz = mx - dv[0] * 1.2, mz - dv[1] * 1.2
             if okb(px, pz, 1.0) and not herbs.blizu(px, pz, 1.5) and not shr.blizu(px, pz, 1.0):
                 herbs.dodaj(px, pz)
-                add("herb", W[wi % len(W)], px, pz, "Vlažna gredica tik nad jarkom, kjer se zadržuje voda.", band(h(px, pz) + FL))
-                wi += 1
-    di = 0
-    for i in range(0, 2 * nx, 3):
+                vlazne.append((px, pz))
+    for i, (x, z) in enumerate(redko(vlazne)):
+        add("herb", W[i % len(W)], x, z, "Vlažna gredica tik nad jarkom, kjer se zadržuje voda.", band(h(x, z) + FL))
+    for i in range(0, 2 * nx, 3) if "herb" not in brez else ():
         for j in range(0, 2 * ny, 3):
             x, z = x0 + i * 0.5 + 0.3, z0 - j * 0.5
             if (i // 3 + j // 3) % 2:
@@ -476,8 +509,23 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None) -> dict:
             if (okb(x, z, 1.0) and not cm.blizu(x, z, 4.2) and not low.blizu(x, z, 2.4) and not shr.blizu(x, z, 1.4)
                     and not hedge.blizu(x, z, 1.6) and not herbs.blizu(x, z, 1.6)):
                 herbs.dodaj(x, z)
-                add("herb", D_[di % len(D_)], x, z, "Suha sončna vrzel: sredozemske in druge suholjubne začimbnice.", band(h(x, z) + FL))
-                di += 1
+                suhe.append((x, z))
+    for i, (x, z) in enumerate(redko(suhe)):
+        add("herb", D_[i % len(D_)], x, z, "Suha sončna vrzel: sredozemske in druge suholjubne začimbnice.", band(h(x, z) + FL))
+
+    guild = []
+    for x, z in posajena:
+        for k in range(4):
+            an = k * math.pi / 2 + 0.4
+            guild.append(["Gabez", x + 1.8 * math.cos(an), z + 1.8 * math.sin(an)])
+        for k in range(10):
+            an = k * 2 * math.pi / 10
+            guild.append(["Narcise" if k % 2 else "Česen", x + 3.8 * math.cos(an), z + 3.8 * math.sin(an)])
+        for k, nm in enumerate(["Bela detelja", "Rman", "Boraga"]):
+            an = math.pi / 2 + (k - 1) * 0.6
+            guild.append([nm, x + 2.8 * math.cos(an), z + 2.8 * math.sin(an)])
+    gd = [[g[0], round(g[1], 2), round(h(g[1], g[2]), 2), round(g[2], 2)] for g in guild
+          if _inside(g[1], g[2], P) and _bd(g[1], g[2], P) > 0.6 and prosto(g[1], g[2], 0.5)]
 
     if not plants:
         raise NapakaSadovnjaka("Na parceli ob objektu ni prostora za gozdni vrt, zato vrt ni bil zasnovan.")
@@ -485,7 +533,8 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None) -> dict:
     st = {k: v for k, v in stats.items() if not k.startswith("_")}
     st |= dict(guild=len(gd), swales=len(sw),
                count={k: sum(v for (kk, _), v in C.items() if kk == k) for k in ["canopy", "low", "shrub", "hedge", "herb"]})
-    return dict(stats=st, plants=plants, guild=gd, swales=sw, obmocje=P, **({"okoli_hise": True} if okoli else {}))
+    return dict(stats=st, plants=plants, guild=gd, swales=sw, obmocje=P, **({"okoli_hise": True} if okoli else {}),
+                **({"paths": [{"w": POT_M, "p": [[round(x, 2), round(h(x, z), 2), round(z, 2)] for x, z in p]} for p in poti]} if poti else {}))
 
 
 # ---------------------------------------------------------------- stran

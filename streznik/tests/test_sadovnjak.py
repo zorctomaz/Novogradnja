@@ -127,3 +127,58 @@ def test_brez_prostora_ne_klice_claude(monkeypatch):
     monkeypatch.setattr(vrsta, "teren_parcele", lambda *a, **k: _zazidljiva())
     r = vrsta.obdelaj(vrsta.Vhod(ko="1", st="1", projekt={"objekt": {"dolzina": 9}}), nastavitve=n, claude=c)
     assert len(c.klici) == 1 and r.povzetek["stevilo"]["hedge"] and "okoli hiše" in r.povzetek["izbor"]["opombe"][0]
+
+
+def _vrste(plan, k=None):
+    return {p["sp"] for p in plan["plants"] if k in (None, p["k"])}
+
+
+def test_nastavitve_vrste():
+    n = sadovnjak.NastavitveVrta(dodaj=["Marelica", "Robida brez trnov", "Neznana"], odstrani=["Češnja", "Leska", "Kutina"])
+    izbor, brez = sadovnjak.uporabi(sadovnjak.PRIVZETO, n)
+    plan = sadovnjak.razporedi(T, izbor, nastavitve=n)
+    assert not brez and not _vrste(plan) & {"Češnja", "Leska", "Kutina", "Neznana"} and {"Marelica", "Robida brez trnov"} <= _vrste(plan)
+    assert "Marelica" not in izbor.pasovi[0].visoka  # spodaj zastaja hladen zrak
+    assert "Češnja" in sadovnjak.PRIVZETO.pasovi[2].visoka
+    sadovnjak.Izbor.model_validate(izbor.model_dump())
+    # brez vseh vrst sloja je sloj izklopljen, izbor pa ostane veljaven
+    izbor, brez = sadovnjak.uporabi(sadovnjak.PRIVZETO, sadovnjak.NastavitveVrta(odstrani=sadovnjak.PRIVZETO.ziva_meja))
+    assert brez == {"hedge"} and izbor.ziva_meja
+
+
+def test_nastavitve_gostota_je_podmnozica():
+    def plan(z):
+        return sadovnjak.razporedi(T, sadovnjak.PRIVZETO, nastavitve=sadovnjak.NastavitveVrta(zasaditev=z))
+    poln, pol, malo = plan(100), plan(50), plan(20)
+    assert poln == sadovnjak.razporedi(T, sadovnjak.PRIVZETO)
+    a, b, c = (x["stats"]["count"] for x in (poln, pol, malo))
+    for k in ("canopy", "low", "shrub", "herb"):
+        assert abs(b[k] - a[k] / 2) <= 1 and c[k] < b[k]
+    assert a["hedge"] == b["hedge"]
+    mesta = [{(p["k"], *p["p"]) for p in x["plants"]} for x in (poln, pol, malo)]
+    assert mesta[2] < mesta[1] < mesta[0] and len(pol["guild"]) < len(poln["guild"])
+
+
+def test_nastavitve_sloji_jarki_poti():
+    n = sadovnjak.NastavitveVrta(izklopljeni=["canopy", "hedge"], jarki=False, poti=True)
+    plan = sadovnjak.razporedi(T, sadovnjak.PRIVZETO, nastavitve=n)
+    c = plan["stats"]["count"]
+    assert not c["canopy"] and not c["hedge"] and c["low"] and not plan["swales"] and not plan["guild"] and plan["paths"]
+    for pot in plan["paths"]:
+        for x, _, z in pot["p"]:
+            assert not (-3 <= x <= 3 and -3 <= z <= 3)
+            assert all((p["p"][0] - x) ** 2 + (p["p"][2] - z) ** 2 >= 1.2 ** 2 - 0.05 for p in plan["plants"])
+    assert sadovnjak.razporedi(T, sadovnjak.PRIVZETO, nastavitve=sadovnjak.NastavitveVrta(izklopljeni=["canopy"]))["swales"]
+
+
+def test_vsi_sloji_izklopljeni_ne_klice_claude(monkeypatch):
+    from app.vrste import sadovnjak as vrsta
+    monkeypatch.setattr(vrsta, "teren_parcele", lambda *a, **k: T)
+    c, n = LazniClaude(sadovnjak.PRIVZETO), SimpleNamespace(sadovnjak_model="claude-opus-5-5", sadovnjak_napor="low")
+    vsi = {"izklopljeni": ["canopy", "low", "shrub", "hedge", "herb"]}
+    with pytest.raises(sadovnjak.NapakaSadovnjaka, match="vsi sloji"):
+        vrsta.obdelaj(vrsta.Vhod(ko="1", st="1", vrt=vsi), nastavitve=n, claude=c)
+    assert not c.klici
+    r = vrsta.obdelaj(vrsta.Vhod(ko="1", st="1", vrt={"odstrani": ["Češnja"]}), nastavitve=n, claude=c)
+    assert "teh vrst ne sme biti: Češnja" in c.klici[0]["messages"][0]["content"]
+    assert "Češnja" not in str(r.povzetek["izbor"]["pasovi"]) and r.povzetek["nastavitve"]["odstrani"] == ["Češnja"]

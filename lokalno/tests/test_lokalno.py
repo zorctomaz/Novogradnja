@@ -285,10 +285,65 @@ def test_popravek_vrta_prevec_opomb_ali_rastlin(lazni):
     c, _ = lazni({"result": json.dumps({"opombe": [f"o{i}" for i in range(7)]})})
     nov = pp.ClaudeZaVrt(c, izbor, ["vrt okoli hiše"]).beta.messages.parse(**kw).parsed_output
     assert nov.opombe == ["o0", "o1", "o2", "o3", "o4"]
-    c, _ = lazni({"result": json.dumps({"ziva_meja": list("abcdefg")})}, {"result": '{"ziva_meja": ["Gaber"]}'})
+    c, _ = lazni({"result": json.dumps({"ziva_meja": list("abcdefghijklmnopq")})}, {"result": '{"ziva_meja": ["Gaber"]}'})
     nov = pp.ClaudeZaVrt(c, izbor, ["živa meja"]).beta.messages.parse(**kw).parsed_output
     assert nov.ziva_meja == ["Gaber"]
-    assert '"maxItems": 6' in json.dumps(pp.PopravekIzbora.model_json_schema())
+    assert '"maxItems": 16' in json.dumps(pp.PopravekIzbora.model_json_schema())
+
+
+def _teren_vrta():
+    n = 41
+    return {"ko": 1432, "st": "1", "area": 1600.0, "vaz": 180.0, "floor": 300.0, "zone": [], "bld": [], "roads": [],
+            "grid": {"x0": -20, "z0": 20, "nx": n, "ny": n, "h": [j * 30 for j in range(n) for _ in range(n)]},
+            "parcel": [[-19, -19], [19, -19], [19, 19], [-19, 19]]}
+
+
+def test_nastavitve_vrta_brez_claude(lazni, monkeypatch):
+    """Plošča »Vrt«: hiša ostane, vrt dobi nove nastavitve brez klica Claude; opisan popravek ga še vedno pokliče."""
+    from app.vrste import sadovnjak as vrsta
+    monkeypatch.setattr(vrsta, "teren_parcele", lambda *a, **k: _teren_vrta())
+
+    class S(LaznaSeja):
+        def koncane(self, _):
+            return [_obd("v", "sadovnjak"), _obd("m", "zgradi")]
+
+        def rezultat(self, _):
+            return {"izbor": pp.sadovnjak.PRIVZETO.model_dump(), "razporeditev": pp.sadovnjak.RAZPOREDITEV}
+
+    def gradi(c, popravki, vrt):
+        s = S()
+        g = delavec.Gradnja(s, {"id": "o", "projekt_id": "p", "vhod": {"sadovnjak": {
+            "ko": "1432", "st": "1", "vrt": vrt, "popravek": {"osnova": "v", "popravki": popravki}}}}, c)
+        assert g.nacrtaj() == "popravek" and g.zazeni() is True, g.napake
+        assert [t["p_obdelava"] for i, t in s.klici if i == "prenesi_lokalno"] == ["m"]
+        return next(t["p_rezultat"] for i, t in s.klici if i == "zapisi_lokalno")
+    c, _ = lazni()
+    vrt = {"dodaj": ["Marelica"], "odstrani": ["Leska"], "zasaditev": 50}
+    r = gradi(c, [pp.NASTAVITVE_VRTA + "gostota 50 %"], vrt)
+    assert c.klici == 0 and r["stroski"]["zetoni"] == 0 and r["nastavitve"]["zasaditev"] == 50
+    assert "Leska" not in r["izbor"]["ziva_meja"] and "Marelica" in r["izbor"]["pasovi"][2]["visoka"]
+    # opis vrne odstranjeno vrsto: velja opis, ne stara nastavitev
+    c, klici = lazni({"result": '{"ziva_meja": ["Leska"]}'})
+    r = gradi(c, ["dodaj nazaj lesko"], vrt)
+    assert c.klici == 1 and r["izbor"]["ziva_meja"] == ["Leska"]
+    # oboje skupaj: Claude dobi le opis
+    c, klici = lazni({"result": "{}"})
+    r = gradi(c, ["več sivke", pp.NASTAVITVE_VRTA + "brez jarkov"], {"jarki": False})
+    assert "brez jarkov" not in klici()[0]["vhod"] and r["stevilo"]["jarki"] == 0
+
+
+def test_nacrt_ob_spremenjenih_nastavitvah_vrta():
+    v = {"ko": "1432", "st": "1"}
+    prej = [_obd("m", "zgradi"), _obd("v", "sadovnjak")]
+    n = pp.nacrtuj({"zgradi": v, "sadovnjak": v | {"vrt": {"poti": True}}}, prej)
+    assert n["zgradi"].nacin == "prenos" and n["sadovnjak"].nacin == "popravek"
+    assert n["sadovnjak"].nastavitve_vrta and not n["sadovnjak"].za_claude
+    pp.izloci_nezadete(None, n, model="x")  # presoja Claude ni potrebna
+    # starejši projekt: prejšnja polja sadovnjaka izginejo, 3D model zato ni spremenjen
+    star = v | {"projekt": {"sadovnjak": {"delez": 60, "jarki": False}}}
+    prej = [_obd("m", "zgradi") | {"vhod": star}, _obd("v", "sadovnjak") | {"vhod": star}]
+    n = pp.nacrtuj({"zgradi": v, "sadovnjak": v | {"vrt": {"zasaditev": 60}}}, prej)
+    assert n["zgradi"].nacin == "prenos" and not n["sadovnjak"].za_claude and n["sadovnjak"].nastavitve_vrta
 
 
 def test_opravilo_popravek_v_celoti(lazni, capsys):

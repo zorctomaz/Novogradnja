@@ -14,12 +14,21 @@ def test_znane_vrste_in_gilde_imajo_ceno():
               if s not in CENIK["vrste"]]
     assert not manjka, manjka
     assert set(CENIK["sloj"]) == {"canopy", "low", "shrub", "hedge", "herb", "guild"}
-    for ime, (lat, cena, enota) in CENIK["vrste"].items():
+    for ime, (lat, cena, enota, *_) in CENIK["vrste"].items():
         assert lat and enota and cena > 0, ime
 
 
+def test_katalog_ima_veljavna_polja_izbora():
+    from app.sadovnjak.nastavitve import KATALOG
+    pasovna = {"visoka", "nizka"}
+    assert set(KATALOG.values()) == pasovna | {"grmovnice_senca", "grmovnice_sonce", "ziva_meja", "zacimbe_vlazne", "zacimbe_suhe"}
+    assert set(KATALOG.values()) - pasovna <= set(sadovnjak.Izbor.model_fields)
+    assert all(len(v) == 3 or v[4] in ("", "p", "j") for v in CENIK["vrste"].values())
+    assert set(sadovnjak.ZNANE) <= set(KATALOG)
+
+
 def test_kopije_cenika_so_enake_viru():
-    for c in ["src/sadovnjak.src.html", "sadovnjak.html", "streznik/app/sadovnjak/predloga.html", "js/vrt-v-prizoru.js", "js/izvoz.js"]:
+    for c in ["src/sadovnjak.src.html", "sadovnjak.html", "streznik/app/sadovnjak/predloga.html", "js/vrt-v-prizoru.js", "js/izvoz.js", "js/vrt-nastavitve.js"]:
         s = (KOREN / c).read_text(encoding="utf-8")
         m = re.findall(r"/\*CENIK\*/(.*?)/\*KONEC\*/", s, re.S)
         assert len(m) == 1 and json.loads(m[0]) == CENIK, f"{c}: zaženi python3 src/cenik.py"
