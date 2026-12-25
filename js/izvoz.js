@@ -1,12 +1,13 @@
 // Izvoz projekta: slike 3D pogledov, 3D model in samostojen HTML dokument (parcela, pogoji OPN, zasnova, vrt, cene).
 // Izbiro vsebine in formatov ter zapis datotek vodi js/izvoz-izbira.js, PDF sestavi js/izvoz-pdf.js, DXF in IFC js/izvoz-cad.js.
 //   NGIzvoz.pogledi(html)                → kaj 3D stran ponuja (pogledi, etaže, notranjost, prerez …), prebrano iz njenih gumbov
-//   NGIzvoz.zajemi3d(html, vrt, zelja)   → {slike: [{id, vrsta, naslov, src, png?}], paket: ArrayBuffer | null}
+//   NGIzvoz.zajemi3d(html, vrt, zelja)   → {slike: [{id, vrsta, naslov, src, png?}], paket: ArrayBuffer (zip) | {ime: vsebina} | null}
 //   NGIzvoz.dokument({...})              → besedilo HTML dokumenta (z vodnikom za gradnjo iz js/vodnik.js, če je naložen)
 // Slike naredimo v izoliranem okvirju (sandbox brez dostopa do prijave): vanj vstavimo kratek modul,
 // ki prestreže renderer strani (kot js/vrt-v-prizoru.js), klika gumbe strani (Pogled, Etaža, Notranjost, Prerez …)
 // in vrne posnetke platna. Če stran teh gumbov nima, kamero zavrti okoli točke, v katero gleda; če ne uporablja
-// Three.js prek uvoza 'three', vrnemo vsaj privzeti pogled. 3D formate naredi izvoz v sami strani (window.__zidanicaExport).
+// Three.js prek uvoza 'three', vrnemo vsaj privzeti pogled. 3D formate naredi izvoz v sami strani (window.__zidanicaExport),
+// če ga stran nima, pa js/izvoz-prizor.js iz prizora.
 (() => {
   "use strict";
   // cenik: okvirne cene na kos (vir streznik/app/sadovnjak/cenik.json, kopijo tu osveži src/cenik.py)
@@ -137,7 +138,8 @@ window.__NG_ZAJEM = async (zelja, napredek, poslji) => {
   return slike.length;
 };
 // izvoz modela ne potrebuje risanja
-window.__NG_USTAVI = () => { if (zad.r) zad.r.setAnimationLoop(null); };`;
+window.__NG_USTAVI = () => { if (zad.r) zad.r.setAnimationLoop(null); };
+window.__NG_PRIZOR = async () => { for (let i = 0; i < 80 && !zad.s; i++) await cakaj(250); return zad.s; };`;
   // klasični skript na začetku strani: platna WebGL ohranijo sliko, da jo lahko preberemo tudi brez Three.js;
   // »manj gibanja« pomeni, da kamera strani takoj skoči na izbrani pogled
   const OHRANI = `(() => { const g = HTMLCanvasElement.prototype.getContext;
@@ -160,10 +162,16 @@ window.addEventListener('message', async (e) => {
   }
   if (zelja.modeli) {
     napredek('3D model');
-    try { if (window.__NG_USTAVI) window.__NG_USTAVI(); paket = await (await window.__zidanicaExport({ terr: zelja.modeli.teren, furn: zelja.modeli.oprema })).blob.arrayBuffer(); } catch (x) { console.warn('model', x); napaka = String(x && x.message || x); }
+    if (window.__zidanicaExport) {
+      try { if (window.__NG_USTAVI) window.__NG_USTAVI(); paket = await (await window.__zidanicaExport({ terr: zelja.modeli.teren, furn: zelja.modeli.oprema })).blob.arrayBuffer(); } catch (x) { console.warn('model', x); }
+    }
+    // stran brez svojega izvoza: model preberemo iz prizora (js/izvoz-prizor.js)
+    if (!paket) {
+      try { const s = await window.__NG_PRIZOR(); window.__NG_USTAVI(); paket = await window.__NG_MODEL(zelja.modeli, s); } catch (x) { console.warn('model', x); napaka = String(x && x.message || x); }
+    }
   }
   clearInterval(utrip);
-  parent.postMessage({ ng: 'konec', paket, napaka }, '*', paket ? [paket] : []);
+  parent.postMessage({ ng: 'konec', paket, napaka }, '*', paket instanceof ArrayBuffer ? [paket] : []);
 });
 for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { window.dispatchEvent(new Event(t)); document.dispatchEvent(new Event(t)); } catch {} }, 300);
 })();`;
@@ -176,7 +184,8 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
       pogledi: v.length ? v : [["g:0", "Privzeti pogled"], ["g:1", "Z nasprotne strani"], ["g:2", "S strani"], ["g:3", "Od zgoraj"]],
       etaze: [...d.querySelectorAll("[data-f]")].filter((b) => b.dataset.f !== "all").map(ime),
       prostori: !!d.querySelector("#bIn"), prerez: !!d.querySelector("#bCut"), izkop: !!d.querySelector("#bDig"),
-      modeli: html.includes("window.__zidanicaExport"),
+      // svoj izvoz strani ali izvoz iz prizora; slednji objekt prepozna po gumbih za etaže ali izkop
+      modeli: html.includes("window.__zidanicaExport") || (/["']three["']\s*:/.test(html) && !!d.querySelector("[data-f], #bDig")),
     };
   }
 
@@ -204,6 +213,12 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
   async function zajemi3d(html, vrt, zelja, obStanju) {
     let stran = vstaviNaZacetek(html, `<script>${OHRANI}<\/script>`);
     let kos = `<script type="module">${brezKonca(ZAJEM)}<\/script>`;  // pred vrtom, da vrt ohrani naš prestreznik
+    if (zelja.modeli) {
+      try {
+        const r = await fetch("js/izvoz-prizor.js?v=20261225a");
+        if (r.ok) kos += `<script type="module">${brezKonca(await r.text())}<\/script>`;
+      } catch { /* ostane izvoz strani */ }
+    }
     if (vrt) {
       try {
         const r = await fetch("js/vrt-v-prizoru.js?v=20261225b");
@@ -235,7 +250,7 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
           const d = e.data, s = d.slika; straza();
           if (d.ng === "napredek" && d.t) { nap.textContent = "Pripravljam: " + String(d.t).slice(0, 80) + " …"; if (obStanju) obStanju(nap.textContent); }
           if (d.ng === "slika" && s && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s.src) && s.w > 0 && s.h > 0) slike.push({ ...s, naslov: String(s.naslov) });
-          if (d.ng === "konec") zakljuci(d.paket instanceof ArrayBuffer ? d.paket : null, String(d.napaka || ""));
+          if (d.ng === "konec") zakljuci(d.paket && typeof d.paket === "object" ? d.paket : null, String(d.napaka || ""));
         };
         window.addEventListener("message", sp);
         straza();
