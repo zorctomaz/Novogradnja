@@ -18,6 +18,7 @@
   #sporocilo p{margin:0;max-width:30em}
   #sporocilo button:disabled{opacity:.6}
   #sporocilo button{border:0;border-radius:999px;background:#b35234;color:#fff;min-height:48px;padding:0 24px;font:600 16px system-ui,sans-serif;cursor:pointer}
+  #sporocilo button.drugi{background:#fffaf1;color:#4a2f22;border:1px solid #cfb48c}
   @media(min-width:901px){body:has(#orPas.on,#pgPas.on) #sporocilo{right:480px}}
   [hidden]{display:none!important}
   /* pregled celotnega paketa: pas, ki ga odpreta gumba »Pregled projekta« in »Vodnik« v vrstici */
@@ -43,7 +44,7 @@
 <script src="js/pregled.js?v=20261222a"></script>
 <script src="js/verzije.js?v=20261225a"></script>
 <script src="js/popravki.js?v=20261225a"></script>
-<script src="js/orodja3d.js?v=20261225e"></script>
+<script src="js/orodja3d.js?v=20261225f"></script>
 <script src="js/telefon.js?v=20261222a"></script>
 <script src="js/namembnost.js?v=20261223x"></script>
 <script src="js/potrdi-obdelavo.js?v=20261223a"></script>
@@ -75,16 +76,23 @@ function pocisti() {
   const f = document.getElementById("model"); if (f) f.remove();
   stanje.pot = stanje.vrt = ""; osveziGumbe(); document.title = "Konfigurator · Zgradimo"; pregled.osvezi(); window.NGPopravki.skrij();
 }
+// parcela je že vpisana: vnos parcele, želja in slik primera ostane dosegljiv iz praznega prostora
+function dodajUredi() {
+  const b = Object.assign(document.createElement("button"), { type: "button", className: "drugi", textContent: "Uredi parcelo in želje" });
+  b.addEventListener("click", () => orodja.odpri("parcela"));
+  sp.append(b);
+}
 function prazno() {
   pocisti();
   const st = stanje.parcela && stanje.parcela.st;
   if (!st) { obvestilo("Prostor je še prazen. Začnite s parcelo.", "Vpiši parcelo", () => orodja.odpri("parcela")); return; }
-  if (obdelava.tece) { obvestilo(`Parcela ${st}: ${obdelava.besedilo} Model se pokaže tukaj.`); return; }
+  if (obdelava.tece) { obvestilo(`Parcela ${st}: ${obdelava.besedilo} Model se pokaže tukaj.`); dodajUredi(); return; }
   obvestilo(obdelava.besedilo || `Za parcelo ${st} modela še ni. Dodajte želje in kliknite »Obdelaj«; model se pokaže tukaj.`, "Obdelaj", async (e) => {
     const b = e.currentTarget; b.disabled = true;
     const parcela = stanje.parcela, izbor = await window.NGPotrdi(stanje.gradnja ? { parcela, objekt: stanje.objekt, zelje: stanje.zelje } : null);
     if (izbor) orodja.obdelaj({ ...izbor, parcela }); else b.disabled = false;
   });
+  dodajUredi();
 }
 
 async function prikazi(pot, vrt) {

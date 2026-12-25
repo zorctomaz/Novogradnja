@@ -163,25 +163,25 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 
     <div id="delo" hidden>
     <!-- vse spodaj se pokaže le v konfiguratorju; data-pl = plošče, na katerih je del viden -->
-    <div class="projekti" id="projekti" data-pl="projekt" role="group" aria-label="Moji projekti"></div>
+    <div class="projekti" id="projekti" data-pl="verzije" role="group" aria-label="Moji projekti"></div>
 
     <div class="grid2">
       <!-- urejanje projekta -->
-      <form id="urejevalnik" class="card" data-pl="projekt parcela sadovnjak" hidden novalidate>
-        <label class="f" data-pl="projekt">Ime projekta<input type="text" id="pNaziv" maxlength="120" required></label>
-        <div class="stanje" id="stanje" data-pl="projekt" aria-label="Stanje priprave"></div>
-        <p class="mut small" id="stanjeOpis" data-pl="projekt" style="margin-top:8px"></p>
+      <form id="urejevalnik" class="card" data-pl="verzije parcela sadovnjak" hidden novalidate>
+        <label class="f" data-pl="verzije">Ime projekta<input type="text" id="pNaziv" maxlength="120" required></label>
+        <div class="stanje" id="stanje" data-pl="verzije" aria-label="Stanje priprave"></div>
+        <p class="mut small" id="stanjeOpis" data-pl="verzije" style="margin-top:8px"></p>
         <div id="polja"></div>
       </form>
 
       <div>
-        <section class="card" id="kartFunkcije" data-pl="projekt" hidden aria-labelledby="hFun">
+        <section class="card" id="kartFunkcije" data-pl="verzije" hidden aria-labelledby="hFun">
           <h2 id="hFun">Orodja</h2>
           <p class="mut small" style="margin-top:6px">Ko podatke za vašo parcelo pripravimo, se orodja odprejo za vaš projekt. Do takrat lahko pogledate primer.</p>
           <ul class="funkcije" id="funkcije"></ul>
         </section>
 
-        <section class="card" id="kartZgod" data-pl="projekt" hidden aria-labelledby="hZg">
+        <section class="card" id="kartZgod" data-pl="verzije" hidden aria-labelledby="hZg">
           <h2 id="hZg">Zgodovina sprememb</h2>
           <ul class="zgod" id="zgod"></ul>
         </section>
@@ -204,6 +204,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     <!-- ===================== poslane zahteve (js/zahteve.js) ===================== -->
     <section class="card" id="kartZahteve" data-pl="zahteve" aria-label="Moje zahteve">
       <p class="mut small">Vse, kar ste poslali v obdelavo z gumboma »Obdelaj« in »Posodobi«, najnovejše na vrhu.</p>
+      <button class="btn g" type="button" id="bUrediParcelo" style="margin-top:10px" hidden>Uredi parcelo in želje</button>
       <ul class="zh-l" id="zahteve"></ul>
       <div id="zahteveNapaka" class="obv err" role="alert" hidden></div>
     </section>
@@ -406,7 +407,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   // ------------------------------------------------ konfigurator: ta stran je vdelana v ogled.html
   const VD = window.VDELANO;
   const javi = (vrsta, podatki = {}) => { if (VD) parent.postMessage({ ng: vrsta, ...podatki }, location.origin); };
-  let plosca = "projekt";
+  let plosca = "verzije";
   function pokaziPlosco(pl = plosca) {
     if (!VD) return;
     if (pl !== plosca) { window.scrollTo({ top: 0 }); shraniVnos(); }
@@ -755,6 +756,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
         : `<li class="zak"><span aria-hidden="true">🔒</span><span>${o}<br><span class="small">ni v tem naročilu</span></span><a href="narocilo.html?izdelek=paket">Paket</a></li>`;
     }).join("");
     $("#kartOpn").hidden = !p.funkcije.includes("opn");
+    $("#bUrediParcelo").hidden = !p.funkcije.includes("parcela");
     pripraviPaket(p);
     izrisi3d(null);
     $("#kartIzvoz").hidden = false; obvesti($("#izvozNapaka"), ""); $("#izvozStanje").textContent = "";
@@ -873,7 +875,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   const SKUPNO = { "skladno": "ok", "skladno s pridržki": "preveri", "ni skladno": "krsi" };
   const varenUrl = (u) => /^https:\/\/[^\s"'<>]+$/.test(u || "") ? u : "";
   function izrisiOpn(r) {
-    if (!r) { $("#opnRezultat").innerHTML = '<p class="mut" style="margin-top:12px">Za to parcelo pogojev še ni. Na plošči »Parcela« kliknite »Obdelaj«.</p>'; return; }
+    if (!r) { $("#opnRezultat").innerHTML = '<p class="mut" style="margin-top:12px">Za to parcelo pogojev še ni. Pod »Moje zahteve« kliknite »Uredi parcelo in želje« in nato »Obdelaj«.</p>'; return; }
     const p = r.parcela, sk = r.skladnost, pg = r.pogoji;
     const deli = p.deli.map((d) => `${esc(d.raba_podrobna)} (${esc(d.opis)}) ${Math.round(d.povrsina_m2).toLocaleString("sl-SI")} m² v EUP ${esc(d.eup)}${d.oppn ? ", OPPN" : ""}`).join("; ");
     const vrst = sk.vrstice.map((v) => {
@@ -1207,7 +1209,8 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       // nekaj je bilo poslano v obdelavo mimo teh kartic (npr. popravek iz 3D pogleda)
       if (e.data.ng === "osvezi" && izbran) { osveziLokalno(izbran); osveziVerzije(); prevzemiZelje(); }
     });
-    plosca = qs.get("plosca") || "projekt";
+    plosca = qs.get("plosca") || "verzije";
+    $("#projekti").after($("#kartVerzije"));  // na plošči »Verzije« je izbira projekta nad seznamom
   }
 
   // ------------------------------------------------ iskalnik nepozidanih zemljišč (js/iskalnik.js)
@@ -1232,6 +1235,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       obZaprtju: polno ? null : () => javi("iskanje", { odprto: false }),
     });
   }
+  $("#bUrediParcelo").addEventListener("click", () => javi("plosca", { plosca: "parcela" }));
   $("#polja").addEventListener("click", (e) => { if (e.target.closest("[data-iskalnik]")) odpriIskalnik(false); });
 
   uporabnik = await NG.uporabnik();
