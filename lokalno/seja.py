@@ -103,6 +103,18 @@ class Seja:
             raise NapakaSupabase(f"branje iz baze: {r.status_code} {r.text[:200]}")
         return r.json()
 
+    def uporabniki(self) -> list[dict]:
+        """Vsi računi strani (Supabase Auth); dovoljeno le s skrivnim ključem."""
+        v: list[dict] = []
+        while True:
+            r = self.http.get(f"{self.url}/auth/v1/admin/users?per_page=200&page={len(v) // 200 + 1}", headers=self._glave())
+            if r.status_code >= 400:
+                raise NapakaSupabase(f"branje uporabnikov: {r.status_code} {r.text[:200]}")
+            d = r.json()["users"]
+            v += d
+            if len(d) < 200:
+                return v
+
     def prenesi(self, pot: str, vedro: str = "rezultati") -> bytes:
         r = self.http.get(f"{self.url}/storage/v1/object/{vedro}/{quote(pot)}", headers=self._glave(), timeout=180)
         if r.status_code >= 400:

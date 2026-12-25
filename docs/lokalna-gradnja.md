@@ -101,6 +101,14 @@ En zagon zgradi vse, kar čaka: privzeto 3 opravila hkrati, ostala pridejo na vr
 iz nje napolni zavihka »Aktivni projekti« (čaka ali v delu, faze, dosedanja poraba) in »Zgodovina 3D projektov« (tudi starejše
 gradnje prek strežnika). Ob spremembi polj popravite tudi aplikacijo.
 
+Polje `admin` (`lokalno/admin.py`) napolni zavihek »Administrator«: uporabniki, plačila, obdelave po uporabnikih in skupaj, čakalna
+vrsta, naročnina Claude. Bere ga skrivni ključ na računalniku, zato v bazi in na strani ni novega dostopa; zapisan je le v
+zasebni bazi aplikacije (`gradnja/admin`), ki jo bere samo lastnik.
+
+- **Aktiven** je uporabnik, ki se je v zadnjih 30 dneh prijavil, spremenil projekt ali poslal obdelavo.
+- **Obdelava** je eno poslano opravilo; pri starejših gradnjah prek strežnika je vsak del svoja obdelava. Preklicane ne štejejo.
+- **Prihodek** so le prava plačila Stripe. Simulacije in preizkusni način Stripe so prikazani ločeno.
+
 ## Prvič
 
 - Potrebno: Claude Code (prijavljen), git, Python 3.12+. Knjižnice se namestijo same v `lokalno/.venv`.
