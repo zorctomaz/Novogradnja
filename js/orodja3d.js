@@ -9,7 +9,7 @@
     ["iskalnik", "Iskalnik parcel", ["iskalnik"], "Iskanje nepozidanih zemljišč v izbrani občini"],
     ["opn", "OPN", ["opn"], "Pogoji občinskega prostorskega načrta"],
     ["zahteve", "Moje zahteve", null, "Vaše želje in popravki po datumu ter kaj je iz njih nastalo"],
-    ["verzije", "Verzije", null, "Vse obdelave; klik odpre verzijo. Tudi ime in izbira projekta, orodja ter zgodovina sprememb"],
+    ["verzije", "Verzije", null, "Vse obdelave; klik odpre verzijo. Tudi izbira projekta in zgodovina sprememb"],
     ["izvoz", "Izvoz", null, "Izvoz projekta v dokument za PDF"],
   ];
   // plošče brez gumba v vrstici: vnos parcele, želje in gozdni vrt odpreta prazen prostor (ogled.html) in plošča »Moje zahteve«
