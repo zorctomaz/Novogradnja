@@ -206,7 +206,7 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
     let kos = `<script type="module">${brezKonca(ZAJEM)}<\/script>`;  // pred vrtom, da vrt ohrani naš prestreznik
     if (vrt) {
       try {
-        const r = await fetch("js/vrt-v-prizoru.js?v=20261225a");
+        const r = await fetch("js/vrt-v-prizoru.js?v=20261225b");
         if (r.ok) kos += `<script>window.__NG_VRT=${JSON.stringify(vrt).replace(/</g, "\\u003c")};<\/script><script type="module">${brezKonca(await r.text())}<\/script>`;
       } catch { /* brez vrta */ }
     }
