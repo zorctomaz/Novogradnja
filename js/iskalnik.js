@@ -3,7 +3,7 @@
 //   NGIskalnik.odpri({ kljuc, zacetno: { obcina, lega, naklonMax, povrsinaMin, cestaMax }, predlog, izberi(parcela) | null,
 //                      obIskanju(pogoji), obZaprtju(), polno })
 //     kljuc = projekt: ob istem ostane zadnje iskanje; predlog = občina, ki jo na zemljevidu približamo brez iskanja;
-//     polno = čez celo ploščo, brez svojega gumba »Zapri« (zavihek Iskalnik); NGIskalnik.zapri() ga umakne
+//     polno = čez celo ploščo, brez svojega gumba »Zapri« (zavihek »Iskalnik parcel«); NGIskalnik.zapri() ga umakne
 // Pred iskanjem je na karti Slovenija z občinami (js/obcine-meje.json, poenostavljene meje GURS RPE); klik na občino začne iskanje.
 // Potek: občina (RPE) → stavbna zemljišča po OPN (PIS) → parcele in obrisi stavb po kvadratih (kataster)
 //   → za najdene parcele še naklon iz plastnic in razdalja do ceste (DTM), sproti po kvadratih.
