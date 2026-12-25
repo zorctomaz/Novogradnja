@@ -30,6 +30,8 @@ da se žetoni ne porabljajo dvakrat. Uporabniku piši slovensko in kratko.
    (in kaj je popravljeno), tabela porabe žetonov po opravilih, delih in skupaj, kot jo izpiše skripta, pod njo poraba omejitve naročnine v odstotkih
    (vrstici »Okno 5 ur« in »Teden«: pred, po, poraba; če ju v izpisu ni, povej, da odstotkov ni bilo mogoče prebrati), in povezava https://novogradnja.fotra.net/moj.html z navodilom
    »odprite konfigurator, zadnji model se pokaže sam«.
+   Dodaj izid preverbe modela (vrstice »Preverba« in »OPOZORILO«) in povezave do slik iz vrstice »Slike preverbe« (pri frčadi od zunaj in od znotraj).
+   Če je v izpisu opozorilo, da so v modelu ostale napake ali da preverbe ni bilo, to povej v prvi vrstici; modela takrat ne označi za brezhibnega.
    Administrator in lastnik dobita e-mail sama od sebe (pošlje ga Supabase); tega ne delaj ti.
 5. **Znova čakaj.** Če je zadnja vrstica izpisa `NADALJUJ: da`, takoj znova zaženi isti ukaz kot v koraku 2 (brez `git pull` in brez novega
    sporočila). Pri `NADALJUJ: ne` ali če te vrstice ni, ne zaganjaj; povej razlog iz izpisa in končaj.

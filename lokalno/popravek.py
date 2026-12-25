@@ -167,6 +167,13 @@ tega neposredno odvisno (mere, površine, napisi, legenda, tabela skladnosti z O
 Če sprememba premakne ali zasuka objekt, zasukaj celo hišo in ne le strehe, cel tloris z balkonom in teraso pa mora
 ostati v zazidljivem delu (zone). Obstoječo stavbo, ki bi bila napoti, odstrani in na to opozori na 3D modelu in v legendi.
 Oprema ne sme zapirati vrat, prehodov in oken: pred vrati ostane na obeh straneh vsaj 0,9 m prostora.
+Vsak dodan ali spremenjen del naredi tako, kot bi ga zgradili v resnici, in pravilno od zunaj in od znotraj:
+- frčada prebije streho: `frcada(...)` za klicem `streha(...)`, nikoli škatla na strešnikih. Čelo je v ravnini fasade ali do 0,5 m za njo,
+  spodnji rob okna 0,9 do 1,3 m nad tlemi mansarde (`tla`), za njo je odprt prostor brez predelne stene, stropa ali omare. Če stran strehe ne
+  naredi s `streha`, podaj S={visina:(x,z)=>spodnji rob strehe, sleme, deb}. Staro napačno frčado v celoti odstrani;
+- strešno okno leži v odprtini, ki jo naredi `izreziStreho(...)`;
+- steber (`steber(...)`) stoji na tleh, temelju ali vezni gredi in sega do grede ali strehe, greda je podprta na obeh koncih,
+  previs brez stebrov sega največ 2 m, nič ne visi v zraku.
 Mesto `/*TEREN*/null` pusti pri miru: tja koda vstavi teren.
 
 Odgovori samo z zamenjavami, brez razlage in brez oznak ```. Vsaka ima natanko to obliko:
@@ -180,6 +187,9 @@ Besedilo za ISCI se mora v strani pojaviti natanko enkrat; naj bo čim krajše, 
 vrsti in se ne smejo prekrivati. Nove spremenljivke definiraj pred uporabo. Če nobena sprememba te strani ne zadeva,
 odgovori samo: BREZ SPREMEMB
 Gozdnega vrta (drevja, grmov in zelišč ob objektu) ne riši in ne popravljaj: zasnuje ga ločen del s seznamom rastlin."""
+
+# pri teh spremembah dobi stran gradnike za frčado in steber, če jih še nima
+KONSTRUKCIJA = re.compile(r"fr[cč]ad|streh|stre[sš]n|mansard|podstre[sš]|steb|nosil|gred|okn|balkon|previs|nadstre[sš]|teras|v zraku", re.I)
 
 BLOK = re.compile(r"^<{7} ISCI\n(.*?)\n={7}\n(.*?)\n?^>{7} ZAMENJAJ\s*$", re.S | re.M)
 
@@ -212,6 +222,8 @@ def uporabi(html: str, odgovor: str) -> tuple[str, list[str]]:
 def popravi_zgradi(claude, stara: str, povzetek: dict, seznam: list[str], *, model: str, napor: str) -> Rezultat:
     zacetek = time.monotonic()
     osnova, T = izlusci_teren(stara.replace("\r\n", "\n"))
+    if any(KONSTRUKCIJA.search(s) for s in seznam):
+        osnova = zgradi.dodaj_gradnike(osnova)
     vprasanje = "## Zahtevane spremembe\n" + "\n".join(f"- {s}" for s in seznam) + "\n\n## Obstoječa stran\n" + osnova
     poraba, tezave = {}, []
     for _ in range(2):

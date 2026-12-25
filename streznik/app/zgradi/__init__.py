@@ -34,6 +34,25 @@ def primer() -> str:
     return (MAPA / "primer.html").read_text(encoding="utf-8")
 
 
+def dodaj_gradnike(html: str, imena: tuple[str, ...] = ("frcada", "steber")) -> str:
+    """V starejšo stran doda gradnike, ki jih še nima (z odvisnostmi). Funkcije v modulu veljajo povsod, zato gredo na konec."""
+    vir = (MAPA / "gradniki.js").read_text(encoding="utf-8")
+    funkcije = {m[1]: m[0].rstrip() for m in re.finditer(r"^function (\w+)\(.*?(?=^(?:function|//|const|let) |\Z)", vir, re.S | re.M)}
+    opisi = {k: re.search(rf"((?:^//[^\n]*\n)+)function {k}\(", vir, re.M) for k in imena}
+    dodaj, vrsta = [], list(imena)
+    while vrsta:
+        k = vrsta.pop()
+        if k in dodaj or re.search(rf"\bfunction {k}\(|\b(?:const|let|var) {k}\s*=", html):
+            continue
+        dodaj.append(k)
+        vrsta += [x for x in funkcije if x != k and re.search(rf"\b{x}\(", funkcije[k])]
+    i, j = html.find('<script type="module">'), html.rfind("</script>")
+    if not dodaj or i < 0 or j < i:
+        return html
+    koda = "".join((opisi[k][1] if opisi.get(k) else "") + funkcije[k] + "\n" for k in funkcije if k in dodaj)
+    return html[:j].rstrip() + "\n" + koda + html[j:]
+
+
 def vrsta_rabe(vhod: dict) -> str:
     v = str((vhod.get("objekt") or {}).get("vrsta") or "").lower()
     if re.search(r"zidanic|vinsk", v + " " + " ".join(vhod.get("zelje") or []).lower()):

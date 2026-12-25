@@ -116,6 +116,7 @@ Oblike sestavi z gradniki iz primera: `streha` (dvokapna tudi nesimetrična, eno
 objektu jo kliči za vsak volumen), `plosca` (poljubna strešina), `stenaPod` (stena do strehe, zasteklen zatrep), `kotnoOkno`,
 `lamele`, `steklo`, materiali `mCrniLes`, `mSivLes`, `mLarch`, `mBeton`, `mStone`, `mPlaster`, `mGrafit`, `mSvetlaPl`,
 `mCorten`, `mZelena`. Zunanje ploskve naj se ne prekrivajo v isti ravnini (utripanje). Neuporabljene gradnike izpusti.
+Frčada gre vedno z `frcada`, steber z `steber` (glej »Konstrukcija mora držati«).
 
 V legendo dodaj odstavek »Zasnova«: ena do dve povedi o glavni potezi in, če je bila priložena slika, kaj je povzeto po
 njej in kaj je zaradi OPN ali parcele drugače. Povezave (http…) v željah ne moreš odpreti: upoštevaj besedilo ob njej in
@@ -131,6 +132,22 @@ v legendi povej, da je za podobnost potrebna naložena slika.
 - Telefon: deluje pri širini telefona, brez vodoravnega drsenja; na ozkem zaslonu je podatkovna plošča zaprta.
 - Ohrani podporo za vgradnjo kot v primeru (`?in=1`, `?tour=1`, sporočilo `{np:'fs'}`).
 - localStorage samo v `try/catch`, stran deluje tudi brez njega.
+
+# Konstrukcija mora držati (po gradnji jo preveri koda in napake vrne v popravek)
+
+Vsak del naredi tako, kot bi ga zgradili v resnici, viden od zunaj IN od znotraj.
+- **Frčada** ni škatla na strešnikih. Kliči `frcada(par,S,{...})` takoj za `streha(...)`: naredi odprtino v strehi, čelo z oknom,
+  ličnici, svojo streho do stika z glavno, notranjo oblogo, obrobo in žleb. `S` je izid `streha`, `par` njena skupina.
+  - Stoji nad prostorom v mansardi, ki ima tla v višini `tla`. Čelo postavi v ravnino fasade ali do 0,5 m za njo, da je spodnji rob okna
+    0,9 do 1,3 m in zgornji vsaj 2 m nad tlemi. V širini frčade in 1,5 m za oknom ni predelne stene, stropa ali omare.
+  - `dvokapna` pri strmi strehi, `enokapna` ali `ravna` pri sodobni; sleme vsaj 0,15 m pod glavnim. Med frčadama in do zatrepa vsaj 0,8 m.
+  - Površino in napis prostora pod njo uskladi, preveri dovoljenost frčad v OPN.
+- **Strešno okno** leži v odprtini: najprej `izreziStreho(par,[[x,z],...],S.visina)`, nato špalete, steklo v ravnini strehe in okvir.
+- **Steber** ima nogo na tleh, temelju, plošči ali vezni gredi, vrh pa v gredi ali strehi: `steber(par,x,z,y0,S ali višina,m)`. Noben ne sme
+  viseti. Če je v osi vrat ali poti, ga premakni ali postavi na vezno gredo, ki je na OBEH koncih podprta s stebrom ali steno.
+- **Greda** leži na podporah na obeh koncih; kot konzola sega največ 2 m iz stene.
+- **Previs, balkon, napušč, terasa**: največ 2 m od najbližje podpore, sicer stebri do tal ali nosilna stena. Stebri terase na pobočju segajo
+  0,3 m pod urejen teren. Balkon, stopnice in ograja se dotikajo tega, kar jih nosi; noben del ne lebdi.
 
 # 3D model (obvezno)
 
