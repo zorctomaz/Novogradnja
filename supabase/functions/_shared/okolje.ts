@@ -50,6 +50,24 @@ export async function db<T = unknown>(pot: string, o: { method?: string; telo?: 
   return (besedilo ? JSON.parse(besedilo) : null) as T;
 }
 
+/**
+ * Prijava brez gesla za ta e-mail: enkraten žeton (za gumb v e-mailu) in koda, oba iz istega
+ * zapisa v Supabase Auth, zato uporaba enega porabi tudi drugega. Uporabnika ustvari, če ga še ni.
+ * Vrednosti smeta samo v e-mail na TA naslov, nikoli v odgovor ali dnevnik.
+ */
+export async function prijavaPoEmailu(email: string): Promise<{ zeton: string; koda: string }> {
+  const kljuc = skrivniKljuc();
+  const r = await fetch(`${env("SUPABASE_URL")}/auth/v1/admin/generate_link`, {
+    method: "POST",
+    headers: { apikey: kljuc, Authorization: `Bearer ${kljuc}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ type: "magiclink", email }),
+  });
+  if (!r.ok) throw new Error(`auth generate_link ${r.status}`);
+  const d = await r.json();
+  if (!d.hashed_token || !d.email_otp) throw new Error("auth generate_link: nepopoln odgovor");
+  return { zeton: d.hashed_token, koda: d.email_otp };
+}
+
 export const q = encodeURIComponent;
 
 const dovoljeniIzvori = () =>

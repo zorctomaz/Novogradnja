@@ -127,21 +127,27 @@ ${vrstice.map(([k, v]) => `<tr><td style="padding:4px 18px 4px 0;color:#6b4f3f;v
   return { za: o.za, zadeva, html, besedilo };
 }
 
-export function sporociloKoda(o: { za: string; koda: string; izdelek: string; znesek: string; povezava: string }): Sporocilo {
-  const { za, koda, izdelek, znesek, povezava } = o;
+/**
+ * Edini e-mail po plačilu: gumb, ki kupca prijavi in odpre projekt, ter koda za prijavo na odprti strani.
+ * Koda NG je le rezerva za prijavo z drugim e-mailom. prijavnaKoda = null: gumb odpre stran za prijavo.
+ */
+export function sporociloNakup(o: {
+  za: string; koda: string; izdelek: string; znesek: string; povezava: string; prijavnaKoda: string | null; povezavaKoda: string;
+}): Sporocilo {
+  const { za, koda, izdelek, znesek, povezava, prijavnaKoda, povezavaKoda } = o;
+  const opis = prijavnaKoda
+    ? "Gumb vas prijavi in odpre projekt. Velja eno uro in za eno prijavo, zato e-maila ne posredujte naprej. Pozneje se prijavite s tem e-mailom."
+    : "Prijavite se s tem e-mailom in projekt se odpre sam.";
   const besedilo = [
     "Hvala za naročilo.",
     "",
     `Naročili ste: ${izdelek} (${znesek}). DDV ni obračunan na podlagi 1. odstavka 94. člena ZDDV-1.`,
     "",
-    `Vaša aktivacijska koda: ${koda}`,
+    `Odprite svoj projekt: ${povezava}`,
+    opis,
+    ...(prijavnaKoda ? ["", `Koda za prijavo, če imate stran že odprto: ${prijavnaKoda}`] : []),
     "",
-    "Projekt odprete tako:",
-    `1. Odprite ${povezava}`,
-    "2. Prijavite se z Googlom, Facebookom ali kodo, ki jo dobite na ta e-mail.",
-    "3. Vnesite aktivacijsko kodo. Projekt ostane povezan z vašim računom.",
-    "",
-    "Koda velja eno leto in jo lahko uporabite enkrat.",
+    `Samo če se želite prijaviti z drugim e-mailom: koda projekta ${koda} (${povezavaKoda}). Velja eno leto, za eno uporabo.`,
     "",
     "Zgradimo · novogradnja.fotra.net",
   ].join("\n");
@@ -151,14 +157,14 @@ export function sporociloKoda(o: { za: string; koda: string; izdelek: string; zn
 <tr><td style="background:#4a2f22;color:#fff;padding:18px 26px;border-radius:14px 14px 0 0;font-weight:bold;font-size:18px">Zgradimo</td></tr>
 <tr><td style="padding:26px">
 <p style="margin:0 0 12px">Hvala za naročilo.</p>
-<p style="margin:0 0 18px">Naročili ste: <b>${esc(izdelek)}</b> (${esc(znesek)}).<br><span style="color:#6b4f3f;font-size:13px">DDV ni obračunan na podlagi 1. odstavka 94. člena ZDDV-1.</span></p>
-<p style="margin:0 0 6px;color:#6b4f3f">Vaša aktivacijska koda</p>
-<p style="margin:0 0 22px;font:bold 28px/1.2 'Courier New',monospace;letter-spacing:2px;color:#b35234">${esc(koda)}</p>
-<p style="margin:0 0 22px"><a href="${esc(povezava)}" style="display:inline-block;background:#b35234;color:#fff;text-decoration:none;padding:13px 24px;border-radius:999px;font-weight:bold">Odprite svoj projekt</a></p>
-<p style="margin:0 0 8px">Prijavite se z Googlom, Facebookom ali kodo po e-mailu in vnesite aktivacijsko kodo. Projekt ostane povezan z vašim računom.</p>
-<p style="margin:0;color:#6b4f3f;font-size:14px">Koda velja eno leto in jo lahko uporabite enkrat.</p>
+<p style="margin:0 0 22px">Naročili ste: <b>${esc(izdelek)}</b> (${esc(znesek)}).<br><span style="color:#6b4f3f;font-size:13px">DDV ni obračunan na podlagi 1. odstavka 94. člena ZDDV-1.</span></p>
+<p style="margin:0 0 14px"><a href="${esc(povezava)}" style="display:inline-block;background:#b35234;color:#fff;text-decoration:none;padding:13px 24px;border-radius:999px;font-weight:bold">Odpri projekt</a></p>
+<p style="margin:0 0 22px;color:#6b4f3f;font-size:14px">${opis}</p>
+${prijavnaKoda ? `<p style="margin:0 0 6px;color:#6b4f3f">Koda za prijavo, če imate stran že odprto</p>
+<p style="margin:0 0 22px;font:bold 26px/1.2 'Courier New',monospace;letter-spacing:4px;color:#b35234">${esc(prijavnaKoda)}</p>
+` : ""}<p style="margin:0;padding-top:14px;border-top:1px solid #e2d0b3;color:#6b4f3f;font-size:13px">Samo če se želite prijaviti z drugim e-mailom: <a href="${esc(povezavaKoda)}" style="color:#96412a">koda projekta ${esc(koda)}</a>. Velja eno leto, za eno uporabo.</p>
 </td></tr></table>
 <p style="color:#6b4f3f;font-size:13px">novogradnja.fotra.net</p>
 </td></tr></table></body></html>`;
-  return { za, zadeva: `Vaša koda za projekt: ${koda}`, html, besedilo };
+  return { za, zadeva: "Vaš projekt je odprt: Zgradimo", html, besedilo };
 }

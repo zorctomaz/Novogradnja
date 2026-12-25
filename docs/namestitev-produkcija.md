@@ -105,8 +105,8 @@ Provizija (EU kartice) ≈ 1,5 % + 0,25 € na plačilo, brez mesečne naročnin
 
 1. narocilo.html → izberi izdelek, e-mail, obe soglasji → **Na plačilo** → odpre se checkout.stripe.com.
 2. Test: kartica 4242 4242 4242 4242. Live: pravo plačilo najmanjšega izdelka (10 €), nato vračilo v Stripe.
-3. Na e-mail pride »Vaša koda za projekt: NG-…«.
-4. moj.html → prijava (koda po e-mailu) → vnesi kodo NG-… → odpre se projekt.
+3. Na e-mail pride »Vaš projekt je odprt«.
+4. Gumb »Odpri projekt« (ali koda za prijavo iz istega e-maila na odprti strani) → odpre se vnos parcele.
 5. Stripe → Webhooks → dogodek mora imeti status **200**.
 
 ## 6. Strežnik za obdelavo parcel (Google Cloud Run)
