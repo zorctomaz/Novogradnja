@@ -87,15 +87,6 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
     } catch { return html; }
   }
 
-  // sosednje stavbe v že narejenih modelih: samo tlorisni obris
-  async function sosedje(html) {
-    try {
-      const r = await fetch("js/sosedje-tloris.js?v=20261225a");
-      if (r.ok) return vstaviNaKonec(html, `<script type="module">${brezKonca(await r.text())}<\/script>`);
-    } catch { /* ostanejo, kot jih je narisala stran */ }
-    return html;
-  }
-
   // html: 3D stran; vrt: {plants, guild, swales, stats} za vrt v prizoru objekta (ali null)
   async function slikaj3d(html, vrt, obStanju) {
     let stran = vstaviNaZacetek(html, `<script>${OHRANI}<\/script>`);
@@ -340,5 +331,5 @@ if (b) b.addEventListener("click", () => {
 
   const imeDatoteke = (naziv) => (String(naziv || "projekt").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "projekt") + ".html";
 
-  window.NGIzvoz = { sosedje, zOpremo, slikaj3d, dokument, rastline, imeDatoteke };
+  window.NGIzvoz = { zOpremo, slikaj3d, dokument, rastline, imeDatoteke };
 })();

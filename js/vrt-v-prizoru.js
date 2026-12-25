@@ -690,7 +690,7 @@ function dodaj(renderer, scene, camera) {
   if (obdobje) for (const t of ['input', 'change']) obdobje.addEventListener(t, () => { const d = danIzbirnika(obdobje), o = okol(d); if ((naCas(d, leto) && vrt.visible) || o) risi(); });
   // gumb za vklop in kartica z imenom rastline
   const c = document.createElement('div');
-  // podatki (kartica rastline, seznam cen) levo od desnih gumbov (Pregled projekta, Vodnik); gumba v desni skupini nad njimi
+  // podatki (kartica rastline, seznam cen) levo od desnih gumbov (Vodnik); gumba v desni skupini nad njimi
   c.style.cssText = 'position:fixed;right:48px;top:calc(50% - 60px);max-height:calc(50% + 40px);overflow:auto;z-index:2147483646;font:13px/1.35 system-ui,sans-serif;display:flex;flex-direction:column;gap:6px;align-items:flex-end;max-width:min(320px,70vw)';
   const st = plan.stats && plan.stats.count ? plan.stats.count : {};
   c.innerHTML = '<button type="button" aria-pressed="true" style="order:1;min-height:36px;padding:0 14px 0 12px;border-radius:999px 0 0 999px;border:0;box-shadow:0 3px 12px rgba(0,0,0,.3);background:#b35234;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer">Gozdni vrt</button>'

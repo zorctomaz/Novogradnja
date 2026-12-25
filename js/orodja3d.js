@@ -6,14 +6,13 @@
 (() => {
   // [ključ, napis, funkcije projekta (ena zadošča), razlaga]
   const PLOSCE = [
-    ["sadovnjak", "Sadovnjak", ["sadovnjak"], "Želje za gozdni vrt in zasnova vrta"],
-    ["iskalnik", "Iskalnik", ["iskalnik"], "Iskanje nepozidanih zemljišč v izbrani občini"],
+    ["iskalnik", "Iskalnik parcel", ["iskalnik"], "Iskanje nepozidanih zemljišč v izbrani občini"],
     ["opn", "OPN", ["opn"], "Pogoji občinskega prostorskega načrta"],
     ["zahteve", "Moje zahteve", null, "Vaše želje in popravki po datumu ter kaj je iz njih nastalo"],
-    ["verzije", "Verzije", null, "Vse obdelave; klik odpre verzijo. Tudi ime in izbira projekta, orodja ter zgodovina sprememb"],
+    ["verzije", "Verzije", null, "Vse obdelave; klik odpre verzijo. Tudi izbira projekta in zgodovina sprememb"],
     ["izvoz", "Izvoz", null, "Izvoz projekta v dokument za PDF"],
   ];
-  // plošče brez gumba v vrstici: vnos parcele odpreta prazen prostor (ogled.html) in plošča »Moje zahteve«
+  // plošče brez gumba v vrstici: vnos parcele, želje in gozdni vrt odpreta prazen prostor (ogled.html) in plošča »Moje zahteve«
   const BREZ_GUMBA = { parcela: "Parcela in želje" };
   const naslovPlosce = (pl) => BREZ_GUMBA[pl] || (PLOSCE.find((x) => x[0] === pl) || [])[1];
   // plošče, ki imajo smisel že pred 3D modelom; ostali gumbi so do takrat neaktivni
@@ -83,11 +82,11 @@
       const b = vr.querySelector(`[data-plosca="${odprta}"]`);
       oznaci(""); poslji({ ng: "skrito" }); if (b) b.focus();
     }
-    // gumbi: vsi v vrstici, tudi »Pregled projekta« in »Vodnik« iz ogled.html; vrt = projekt brez objekta, kjer je vrt izdelek
-    function model(ima, vrt) {
+    // gumbi: vsi v vrstici, tudi »Vodnik« iz ogled.html
+    function model(ima) {
       vr.querySelectorAll("button").forEach((b) => {
         const k = b.dataset.plosca;
-        if (b.id === "teCel" || BREZ_MODELA.includes(k) || (vrt && k === "sadovnjak")) { b.disabled = false; return; }
+        if (b.id === "teCel" || BREZ_MODELA.includes(k)) { b.disabled = false; return; }
         if (b.dataset.opis === undefined) b.dataset.opis = b.title;
         b.disabled = !ima; b.title = ima ? b.dataset.opis : "Na voljo, ko bo 3D model izdelan";
       });

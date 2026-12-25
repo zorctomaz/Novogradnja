@@ -332,15 +332,9 @@ for(const r of D.roads){const P=[]; for(let i=0;i<r.p.length-1;i++){const [x0,z0
  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals();
  const m=new THREE.Mesh(g,roadMat); m.material.side=THREE.DoubleSide; m.receiveShadow=true; scene.add(m);}
 
-// sosednje stavbe: samo tlorisni obris na terenu
-const nbLine=new THREE.MeshBasicMaterial({color:'#4a2f22',side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
-for(const b of D.bld){if(b.na_parceli) continue; const pos=[],idx=[],w=0.15;
- b.p.forEach(([ax,az],e)=>{const [bx,bz]=b.p[(e+1)%b.p.length], l=Math.hypot(bx-ax,bz-az); if(l<0.05) return; const ux=(bx-ax)/l, uz=(bz-az)/l, n=Math.max(1,Math.ceil(l/0.5));
-  for(let k=0;k<=n;k++){const d=-w+(l+2*w)*k/n; for(const s of [w,-w]){const x=ax+ux*d-uz*s, z=az+uz*d+ux*s; pos.push(x,hNat(x,z)+0.12,z);} if(k){const q=pos.length/3-4; idx.push(q,q+1,q+2,q+1,q+3,q+2);}}});
- const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); const m=new THREE.Mesh(g,nbLine); m.name='sosed-tloris'; scene.add(m);}
-// obstoječe stavbe na sami parceli (3D)
+// sosednje stavbe (DTM)
 const nbMat=new THREE.MeshStandardMaterial({color:'#e9e4da',roughness:0.85}), nbRoof=new THREE.MeshStandardMaterial({color:'#9a4b32',roughness:0.8,side:THREE.DoubleSide});
-for(const b of D.bld){if(!b.na_parceli) continue; const p=b.p.slice(0,4); const base=Math.min(...p.map(q=>hNat(q[0],q[1])))-0.5;
+for(const b of D.bld){const p=b.p.slice(0,4); const base=Math.min(...p.map(q=>hNat(q[0],q[1])))-0.5;
  const sh=new THREE.Shape(p.map(q=>new THREE.Vector2(q[0],-q[1]))); const g=new THREE.ExtrudeGeometry(sh,{depth:Math.max(1,b.kap-base),bevelEnabled:false});
  const m=new THREE.Mesh(g,nbMat); m.rotation.x=-Math.PI/2; m.position.y=base; m.castShadow=m.receiveShadow=true; scene.add(m);
  const e01=Math.hypot(p[1][0]-p[0][0],p[1][1]-p[0][1]), e12=Math.hypot(p[2][0]-p[1][0],p[2][1]-p[1][1]); const o=e01>=e12?[0,1,2,3]:[1,2,3,0];

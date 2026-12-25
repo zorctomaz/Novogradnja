@@ -2,7 +2,7 @@
 // ne pokaže, Eko sklad, pasti in odločitve z roki. Vir znanja je docs/znanje-aplikacija.md
 // (anonimizirano, brez imen, lokacij in financ lastnikov). Vsebina se prilagodi vrsti objekta,
 // meram, etažnosti, naklonu parcele in ocenam iz analize OPN.
-// Uporabljajo ga moj.html (kartica 3D modela), ogled.html (pas »Pregled projekta« ob 3D modelu)
+// Uporabljajo ga moj.html (kartica 3D modela), ogled.html (gumb »Vodnik« nad 3D modelom)
 // in js/izvoz.js (poglavje v izvoženem dokumentu za PDF).
 //   NGVodnik.podatki(ctx) → {vrsta, etape, ocena, skriti, eko, pasti, odlocitve, opombe}
 //   NGVodnik.html(ctx)    → HTML za stran (zložljivi razdelki)
