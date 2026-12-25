@@ -55,6 +55,9 @@
       if (moznosti.projekt) q.set("projekt", moznosti.projekt);
       if (moznosti.opn) q.set("opn", moznosti.opn);
       okvir.addEventListener("load", () => { nalozen = true; if (odprta) poslji({ ng: "plosca", plosca: odprta }); });
+      // GitHub Pages dovoli brskalniku 10 minut stare strani; osvežitev konfiguratorja okvirja ne preveri znova,
+      // zato bi po objavi še kazal prejšnjo različico. Vsako odprtje ima svoj naslov.
+      q.set("t", Date.now());
       okvir.src = "moj.html?" + q;
       pas.append(okvir);
     }
