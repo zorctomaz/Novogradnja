@@ -42,8 +42,8 @@
 <script src="js/vodnik.js?v=20261223a"></script>
 <script src="js/verzije.js?v=20261225a"></script>
 <script src="js/popravki.js?v=20261225b"></script>
-<script src="js/orodja3d.js?v=20261225k"></script>
-<script src="js/telefon.js?v=20261222a"></script>
+<script src="js/orodja3d.js?v=20261225l"></script>
+<script src="js/telefon.js?v=20261225a"></script>
 <script src="js/namembnost.js?v=20261223x"></script>
 <script src="js/potrdi-obdelavo.js?v=20261223a"></script>
 <script>
@@ -248,13 +248,14 @@ const vodnik = (() => {
   addEventListener("keydown", (e) => { if (e.key === "Escape") zapri(); });
   return { zapri: () => oznaci(false), osvezi: () => { if (odprt) nalozi(); } };
 })();
-window.NGTelefon.pripravi(orodja.vrstica);
+window.NGTelefon.pripravi(orodja.vrstica, orodja.ime);
 osveziGumbe();
 
 {
   const pot = qs.get("pot") || "", vrt = qs.get("vrt") || "";
   if (POT.test(pot)) { stanje.projekt = pot.split("/")[0]; prikazi(pot, vrt); }
-  else { obvestilo("Nalagam projekt …"); orodja.nalozi(qs.get("plosca")); }
+  else obvestilo("Nalagam projekt …");
+  orodja.nalozi(qs.get("plosca"));  // tudi ob izbrani verziji: od tu pride ime projekta
   if (qs.get("plosca")) orodja.odpri(qs.get("plosca"));
 }
 </script>

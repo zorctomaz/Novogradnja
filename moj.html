@@ -262,14 +262,14 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/zaledje.js?v=20261225f"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
-<script src="js/izvoz.js?v=20261225e"></script>
+<script src="js/izvoz.js?v=20261225g"></script>
 <script src="js/izvoz-cad.js?v=20261225a"></script>
 <script src="js/izvoz-pdf.js?v=20261225a"></script>
-<script src="js/izvoz-izbira.js?v=20261225b"></script>
+<script src="js/izvoz-izbira.js?v=20261225c"></script>
 <script src="js/katastrske-obcine-seznam.js?v=20261225a"></script>
 <script src="js/katastrske-obcine.js?v=20261225a"></script>
 <script src="js/verzije.js?v=20261225a"></script>
-<script src="js/zahteve.js?v=20261223v"></script>
+<script src="js/zahteve.js?v=20261225a"></script>
 <script src="js/namembnost.js?v=20261223x"></script>
 <script src="js/vrt-nastavitve.js?v=20261225a"></script>
 <script src="js/iskalnik.js?v=20261225d"></script>
@@ -721,6 +721,22 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     }));
   }
 
+  // ime projekta, prepisano na vrhu konfiguratorja: zapiše samo ime, vnos na ploščah ostane, kakršen je
+  function preimenuj(id, ime) {
+    const p = projekti.find((x) => x.id === id), naziv = ime.trim().slice(0, 120);
+    if (!p || !naziv) return;
+    shranjevanje = shranjevanje.then(async () => {
+      let napaka = "";
+      try {
+        p.naziv = (await NG.shraniProjekt(p.id, { naziv })).naziv;
+        const b = document.querySelector(`#projekti button[data-id="${p.id}"]`); if (b) b.textContent = p.naziv;
+        if (izbran === p) { osnova = zapis({ ...JSON.parse(osnova), naziv: p.naziv }); oznaciSpremembo(); naloziZgodovino(); }
+      } catch (e) { napaka = e.message || "neznana napaka"; }
+      javi("ime", { projekt: p.id, naziv: p.naziv, poslano: ime, napaka });
+      return "";
+    });
+  }
+
   function izberiProjekt(p) {
     izbran = p; opnVerzija = null;
     $("#kartIzvoz").hidden = !p;
@@ -1056,7 +1072,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       const z = html3d && (i.zelja.slike || i.zelja.modeli) ? await NGIzvoz.zajemi3d(html3d, i.zelja.slike ? vrtPrizor : null, i.zelja, stanje) : { slike: [], paket: null };
       const podatki = { projekt: p, opn, z3d: demo ? (v.model ? {} : null) : z3d0, vrt: v.plan ? { rezultat: demo ? null : vrt0, plan: v.plan } : null, slike: z.slike, deli: i.deli, primer: demo };
       const ime = NGIzvoz.imeDatoteke(p.naziv);
-      const { dat, napake } = await NGIzbira.datoteke({ ime, naslov: p.naziv, oblike: i.oblike, slike: z.slike, paket: z.paket, obStanju: stanje,
+      const { dat, napake } = await NGIzbira.datoteke({ ime, naslov: p.naziv, oblike: i.oblike, slike: z.slike, paket: z.paket, napakaModela: z.napaka, obStanju: stanje,
         pdf: () => NGIzvozPdf.sestavi(podatki), html: () => NGIzvoz.dokument({ ...podatki, modelHtml: html3d }) });
       if (i.zelja.slike && !z.slike.length) napake.unshift("Slik 3D pogledov ni bilo mogoče narediti");
       if (!dat.length) throw new Error(napake.join("; ") || "Izvoz ni uspel.");
@@ -1238,6 +1254,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       if (e.source !== parent || e.origin !== location.origin || !e.data) return;
       if (e.data.ng === "plosca") pokaziPlosco(String(e.data.plosca));
       if (e.data.ng === "skrito") shraniVnos();
+      if (e.data.ng === "preimenuj") preimenuj(String(e.data.projekt), String(e.data.naziv));
       if (e.data.ng === "obdelaj") posljiLokalno(e.data.potrjeno);
       // nekaj je bilo poslano v obdelavo mimo teh kartic (npr. popravek iz 3D pogleda)
       if (e.data.ng === "osvezi" && izbran) { osveziLokalno(izbran); osveziVerzije(); prevzemiZelje(); }

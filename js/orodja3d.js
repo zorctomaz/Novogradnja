@@ -1,8 +1,8 @@
 // Konfigurator: vrstica z gumbi nad 3D pogledom (ogled.html) in stranska plošča z nastavitvami projekta.
 // Nastavitve in obdelave so v moj.html; tu jo vdelamo enkrat (?vdelano=1) in ji povemo, katero ploščo
 // naj pokaže. Tako vnosi in tekoče obdelave preživijo preklop med gumbi.
-// Sporočila (samo isti izvor): moj.html → { ng: projekt | rezultat | obdelava | odpri | plosca | zapri | prijava | brezProjekta | iskanje },
-// sem → { ng: plosca | skrito | obdelaj | osvezi }.
+// Sporočila (samo isti izvor): moj.html → { ng: projekt | rezultat | obdelava | odpri | plosca | zapri | prijava | brezProjekta | iskanje | ime },
+// sem → { ng: plosca | skrito | obdelaj | osvezi | preimenuj }.
 (() => {
   // [ključ, napis, funkcije projekta (ena zadošča), razlaga]
   const PLOSCE = [
@@ -28,6 +28,14 @@
   #orVrstica button[aria-expanded=true]{background:#b35234;color:#fff}
   #orVrstica :focus-visible{outline:3px solid #4a2f22;outline-offset:-3px}
   #orVrstica i{flex:none;width:1px;height:24px;background:#cfb48c;margin:0 4px}
+  #orIme{flex:none;position:relative;display:flex;align-items:center;gap:8px;color:#4a2f22;font:600 14px system-ui,sans-serif}
+  #orIme[hidden]{display:none}
+  #orIme input{box-sizing:border-box;width:220px;height:40px;padding:0 12px;border:1px solid #cfb48c;border-radius:10px;background:#fffaf1;color:#4a2f22;font:700 15px system-ui,sans-serif;text-overflow:ellipsis}
+  @supports(field-sizing:content){#orIme input{field-sizing:content;width:auto;min-width:120px;max-width:280px}}
+  #orIme input:hover{background:#fff}
+  #orIme input[aria-invalid=true]{border:2px solid #a3271a}
+  #orImeNapaka{position:fixed;top:calc(var(--or-v) + 6px);left:12px;max-width:min(360px,calc(100vw - 24px));box-sizing:border-box;padding:8px 12px;border-radius:8px;background:#a3271a;color:#fff;font:14px/1.4 system-ui,sans-serif}
+  #orImeNapaka:empty{display:none}
   #orPas{position:fixed;top:var(--or-v);right:0;bottom:0;width:min(480px,100vw);z-index:2147483646;background:#fffaf1;color-scheme:light;box-shadow:-8px 0 30px rgba(74,47,34,.25);transform:translateX(105%);visibility:hidden;transition:transform .2s ease;display:flex;flex-direction:column}
   #orPas.siroko{width:min(1240px,100vw)}
   #orPas.polno{width:100vw}
@@ -38,6 +46,48 @@
   #orPas iframe{flex:1;width:100%;height:auto;border:0;background:transparent}
   @media(prefers-reduced-motion:reduce){#orPas,#pgPas{transition:none!important}}`;
 
+  // Ime projekta na vrhu kot besedilno polje: shrani se ob Enter ali izhodu iz polja, Esc vrne prejšnje ime.
+  // shrani(projekt, naziv) ime pošlje v moj.html; odgovor { projekt, naziv, napaka } dobi shranjeno().
+  function imeProjekta(shrani) {
+    const el = document.createElement("div");
+    el.id = "orIme"; el.hidden = true;
+    el.innerHTML = '<label for="orImeVnos">Projekt</label><input id="orImeVnos" type="text" maxlength="120" autocomplete="off" enterkeyhint="done"><div id="orImeNapaka" role="alert"></div>';
+    const vnos = el.querySelector("input"), napaka = el.querySelector("#orImeNapaka");
+    let projekt = "", naziv = "", caka = null;  // caka: poslano ime, ki še ni potrjeno
+    const izpisi = (v) => { vnos.value = v; vnos.title = v + " (kliknite in prepišite ime projekta)"; };
+    const javiNapako = (t) => { napaka.textContent = t; vnos.setAttribute("aria-invalid", String(!!t)); };
+    function potrdi() {
+      const v = vnos.value.trim();
+      if (!projekt || v === (caka ?? naziv)) { if (vnos.value !== v) izpisi(v); return; }
+      if (!v) { izpisi(caka ?? naziv); javiNapako(""); return; }  // projekt brez imena ne more biti
+      caka = v; izpisi(v); javiNapako(""); shrani(projekt, v);
+    }
+    vnos.addEventListener("blur", potrdi);
+    vnos.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing) vnos.blur();
+      else if (e.key === "Escape") { e.stopPropagation(); izpisi(caka ?? naziv); javiNapako(""); vnos.blur(); }
+    });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) potrdi(); });
+    return {
+      el,
+      pokazi(id, n) {
+        const drug = id !== projekt;
+        projekt = id; naziv = n || ""; el.hidden = !id;
+        if (drug) { caka = null; javiNapako(""); }
+        // med pisanjem, shranjevanjem in po neuspelem shranjevanju vpisano ostane
+        if (drug || (caka === null && document.activeElement !== vnos && !napaka.textContent)) izpisi(naziv);
+      },
+      shranjeno(d) {
+        if (d.projekt !== projekt) return;
+        naziv = d.naziv;
+        if (d.poslano !== caka) return;  // medtem je bilo poslano novejše ime
+        caka = null;
+        if (d.napaka) javiNapako("Ime ni shranjeno: " + d.napaka);
+        else if (document.activeElement !== vnos) izpisi(naziv);
+      },
+    };
+  }
+
   // moznosti: { projekt, plosca, opn, obSporocilu(podatki), obOdpiranju() }
   function pripravi(moznosti) {
     const st = document.createElement("style"); st.textContent = slog; document.head.append(st);
@@ -45,6 +95,8 @@
     vr.id = "orVrstica"; vr.setAttribute("role", "toolbar"); vr.setAttribute("aria-label", "Orodja projekta");
     vr.innerHTML = '<a href="moj.html" title="Seznam verzij obdelav">← Moj projekt</a><i></i>'
       + PLOSCE.map(([k, n, , o]) => `<button type="button" data-plosca="${k}" title="${o}" aria-expanded="false" aria-controls="orPas">${n}</button>`).join("") + "<i></i>";
+    const ime = imeProjekta((projekt, naziv) => poslji({ ng: "preimenuj", projekt, naziv }));
+    vr.querySelector("i").before(ime.el);
     const pas = document.createElement("aside");
     pas.id = "orPas"; pas.setAttribute("aria-labelledby", "orNaslov");
     pas.innerHTML = '<header><h2 id="orNaslov"></h2><button type="button">Zapri</button></header>';
@@ -103,6 +155,9 @@
       const d = e.data;
       if (d.ng === "zapri") return zapri();
       if (d.ng === "plosca") return odpri(d.plosca);
+      if (d.ng === "ime") return ime.shranjeno(d);
+      if (d.ng === "projekt") ime.pokazi(d.projekt, d.naziv);
+      if (d.ng === "prijava" || d.ng === "brezProjekta") ime.pokazi("", "");
       if (d.ng === "iskanje") return pas.classList.toggle("siroko", !!d.odprto);
       if (d.ng === "projekt") vr.querySelector("a").textContent = d.vec ? "← Moji projekti" : "← Moj projekt";
       if (d.ng === "projekt") vr.querySelectorAll("[data-plosca]").forEach((b) => {
@@ -112,7 +167,7 @@
       });
       moznosti.obSporocilu(d);
     });
-    return { vrstica: vr, model, odpri, zapri, nalozi, obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
+    return { vrstica: vr, ime: ime.el, model, odpri, zapri, nalozi, obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
   }
   window.NGOrodja = { pripravi };
 })();
