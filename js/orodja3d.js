@@ -20,7 +20,9 @@
   const BREZ_MODELA = ["iskalnik", "vrt", "zahteve", "verzije"];
   const slog = `
   :root{--or-v:52px}
-  #orVrstica{position:fixed;inset:0 0 auto;height:var(--or-v);z-index:2147483647;display:flex;align-items:center;gap:6px;padding:0 10px;box-sizing:border-box;background:#f1e4cf;border-bottom:1px solid #e2d0b3;overflow-x:auto;scrollbar-width:thin}
+  #orVrstica{position:fixed;inset:0 0 auto;height:var(--or-v);z-index:2147483647;display:flex;align-items:center;gap:6px;padding:0 0 0 10px;box-sizing:border-box;background:#f1e4cf;border-bottom:1px solid #e2d0b3;overflow-x:auto;scroll-padding-right:300px;scrollbar-width:thin}
+  /* projekt in njegovo ime: vedno na desnem robu, tudi ko se gumbi na ožjem zaslonu pomikajo */
+  #orProjekt{flex:none;position:sticky;right:0;z-index:1;display:flex;align-items:center;gap:6px;height:100%;margin-left:auto;padding:0 10px 0 6px;box-sizing:border-box;background:#f1e4cf}
   #orVrstica a,#orVrstica button{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:#fffaf1;color:#4a2f22;font:600 14px system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
   #orVrstica a{background:none;color:#6b4f3f;padding:0 8px}
   #orVrstica button:hover,#orVrstica a:hover{background:#fff}
@@ -32,9 +34,10 @@
   #orIme[hidden]{display:none}
   #orIme input{box-sizing:border-box;width:220px;height:40px;padding:0 12px;border:1px solid #cfb48c;border-radius:10px;background:#fffaf1;color:#4a2f22;font:700 15px system-ui,sans-serif;text-overflow:ellipsis}
   @supports(field-sizing:content){#orIme input{field-sizing:content;width:auto;min-width:120px;max-width:280px}}
+  @media(max-width:1100px){#orIme label{display:none}#orIme input{width:160px;max-width:160px}}
   #orIme input:hover{background:#fff}
   #orIme input[aria-invalid=true]{border:2px solid #a3271a}
-  #orImeNapaka{position:fixed;top:calc(var(--or-v) + 6px);left:12px;max-width:min(360px,calc(100vw - 24px));box-sizing:border-box;padding:8px 12px;border-radius:8px;background:#a3271a;color:#fff;font:14px/1.4 system-ui,sans-serif}
+  #orImeNapaka{position:fixed;top:calc(var(--or-v) + 6px);right:12px;max-width:min(360px,calc(100vw - 24px));box-sizing:border-box;padding:8px 12px;border-radius:8px;background:#a3271a;color:#fff;font:14px/1.4 system-ui,sans-serif}
   #orImeNapaka:empty{display:none}
   #orPas{position:fixed;top:var(--or-v);right:0;bottom:0;width:min(480px,100vw);z-index:2147483646;background:#fffaf1;color-scheme:light;box-shadow:-8px 0 30px rgba(74,47,34,.25);transform:translateX(105%);visibility:hidden;transition:transform .2s ease;display:flex;flex-direction:column}
   #orPas.siroko{width:min(1240px,100vw)}
@@ -93,10 +96,11 @@
     const st = document.createElement("style"); st.textContent = slog; document.head.append(st);
     const vr = document.createElement("div");
     vr.id = "orVrstica"; vr.setAttribute("role", "toolbar"); vr.setAttribute("aria-label", "Orodja projekta");
-    vr.innerHTML = '<a href="moj.html" title="Seznam verzij obdelav">← Moj projekt</a><i></i>'
-      + PLOSCE.map(([k, n, , o]) => `<button type="button" data-plosca="${k}" title="${o}" aria-expanded="false" aria-controls="orPas">${n}</button>`).join("") + "<i></i>";
+    vr.innerHTML = PLOSCE.map(([k, n, , o]) => `<button type="button" data-plosca="${k}" title="${o}" aria-expanded="false" aria-controls="orPas">${n}</button>`).join("")
+      + '<i></i><div id="orProjekt"><a href="moj.html" title="Seznam verzij obdelav">← Moj projekt</a></div>';
     const ime = imeProjekta((projekt, naziv) => poslji({ ng: "preimenuj", projekt, naziv }));
-    vr.querySelector("i").before(ime.el);
+    const desno = vr.querySelector("#orProjekt");
+    desno.append(ime.el);
     const pas = document.createElement("aside");
     pas.id = "orPas"; pas.setAttribute("aria-labelledby", "orNaslov");
     pas.innerHTML = '<header><h2 id="orNaslov"></h2><button type="button">Zapri</button></header>';
@@ -167,7 +171,7 @@
       });
       moznosti.obSporocilu(d);
     });
-    return { vrstica: vr, ime: ime.el, model, odpri, zapri, nalozi, obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
+    return { vrstica: vr, desno, ime: ime.el, model, odpri, zapri, nalozi, obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
   }
   window.NGOrodja = { pripravi };
 })();
