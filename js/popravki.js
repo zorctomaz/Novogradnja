@@ -83,9 +83,10 @@
     // popravek o vrtu gre delu »Gozdni vrt« (rastline s seznamom in cenami), če uporabnik dela ni izbral sam
     let izbral = false;
     for (const r of o.querySelectorAll("[name=ppDel]")) r.addEventListener("change", () => { izbral = true; });
+    const oVrtu = (t) => /gozdn\S*\s+(vrt|sadovnjak)|sadovnjak|zasadi|sadik/i.test(t);
     const izberiDel = () => {
       if (izbral || !deli.sadovnjak || !deli.zgradi) return;
-      const del = /gozdn\S*\s+(vrt|sadovnjak)|sadovnjak|zasadi|sadik/i.test(besedilo.value) ? "sadovnjak" : "zgradi";
+      const del = oVrtu(besedilo.value) ? "sadovnjak" : "zgradi";
       o.querySelector(`[name=ppDel][value=${del}]`).checked = true;
     };
     const odpri = (da) => {
@@ -121,12 +122,14 @@
       const t = besedilo.value.trim(), b = $("ppPoslji");
       $("ppNapaka").textContent = "";
       if (!t) { $("ppNapaka").textContent = "Najprej napišite ali povejte popravek."; besedilo.focus(); return; }
-      const vrste = Object.keys(deli), del = vrste.length > 1 ? o.querySelector("[name=ppDel]:checked").value : vrste[0];
+      const vrste = Object.keys(deli);
+      // vrta v tej verziji še ni: želja o sadovnjaku ga zasnuje na novo, ker ga popravek 3D modela ne riše
+      const novVrt = !deli.sadovnjak && oVrtu(t), del = novVrt ? "sadovnjak" : vrste.length > 1 ? o.querySelector("[name=ppDel]:checked").value : vrste[0];
       b.disabled = true; $("ppStanje").textContent = "Pošiljam …"; clearTimeout(tik);
       try {
         const n = del === "zgradi" && opozorjeno !== t ? await neskladje(deli[del], t) : "";
         if (n) { opozorjeno = t; $("ppStanje").textContent = ""; $("ppNapaka").textContent = `⚠ ${n} Če želite popravek vseeno, znova kliknite »Pošlji v obdelavo«.`; return; }
-        const l = await NG.posljiPopravek(projekt, del, deli[del], t, govorjeno);
+        const l = await NG.posljiPopravek(projekt, del, novVrt ? deli.zgradi : deli[del], t, govorjeno, novVrt);
         besedilo.value = ""; govorjeno = izbral = false; moznosti.obPoslano();
         await spremljaj(l.id);
       } catch (e) { $("ppStanje").textContent = ""; $("ppNapaka").textContent = (e && e.message) || "Popravka ni bilo mogoče poslati."; }

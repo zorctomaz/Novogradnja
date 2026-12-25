@@ -113,8 +113,9 @@ def nacrtuj(vhodi: dict, prejsnje: list[dict], poslano: str | None = None) -> di
 
 
 class Zadeva(BaseModel):
-    zgradi: bool = Field(description="sprememba vpliva na 3D model objekta, notranjost, teren ali okolico")
-    sadovnjak: bool = Field(description="sprememba vpliva na izbor rastlin gozdnega vrta")
+    zgradi: bool = Field(description="sprememba vpliva na 3D model objekta, notranjost, teren ali okolico; "
+                                     "sadovnjak, gozdni vrt in sajenje rastlin niso del tega modela")
+    sadovnjak: bool = Field(description="sprememba vpliva na sadovnjak ali gozdni vrt: izbor ali postavitev rastlin")
 
 
 def izloci_nezadete(claude, nacrti: dict[str, Nacrt], *, model: str) -> None:
@@ -127,7 +128,7 @@ def izloci_nezadete(claude, nacrti: dict[str, Nacrt], *, model: str) -> None:
         odg = claude.beta.messages.parse(
             model=model, max_tokens=1000, output_format=Zadeva, output_config={"effort": "low"},
             system="Projekt ima dva dela: »zgradi« (3D model objekta na parceli) in »sadovnjak« (gozdni vrt: izbor "
-                   "rastlin). Presodi, na katera dela vplivajo naštete spremembe. V dvomu odgovori true.",
+                   "rastlin in njihova postavitev na parceli). Presodi, na katera dela vplivajo naštete spremembe. V dvomu odgovori true.",
             messages=[{"role": "user", "content": json.dumps({k: n.spremembe for k, n in odprti.items()}, ensure_ascii=False)}])
         z = odg.parsed_output
     except NapakaObdelave:

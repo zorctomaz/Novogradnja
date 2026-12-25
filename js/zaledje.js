@@ -151,10 +151,16 @@
       // Popravek odprte verzije (gumb »Posodobi« v ogled.html) kot opravilo za lokalno gradnjo. Vhod vsebuje le
       // popravljeni del (vrsta zgradi ali sadovnjak): kopijo vhoda verzije, popravek na koncu želja in
       // popravek = { osnova: <id verzije v obdelave>, popravki: [besedilo, …] }.
-      async posljiPopravek(projektId, vrsta, verzija, besedilo, glas) {
+      // novVrt: vrta za to parcelo še ni, zato ga opravilo zasnuje v celoti; verzija je takrat verzija 3D modela.
+      async posljiPopravek(projektId, vrsta, verzija, besedilo, glas, novVrt = false) {
         const db = await c();
+        if (novVrt) {
+          const { data: pr, error } = await db.from("projekti").select("funkcije").eq("id", projektId).single();
+          if (error) throw new Napaka(prevod(error));
+          if (!(pr.funkcije || []).includes("sadovnjak")) throw new Napaka("Ta projekt gozdnega vrta ne vključuje, zato ga ni mogoče zasnovati.");
+        }
         const [osn, lok] = await Promise.all([
-          db.from("obdelave").select("vhod").eq("id", verzija).eq("projekt_id", projektId).eq("vrsta", vrsta).single(),
+          db.from("obdelave").select("vhod").eq("id", verzija).eq("projekt_id", projektId).eq("vrsta", novVrt ? "zgradi" : vrsta).single(),
           db.from("lokalna_opravila").select("stanje,vhod").eq("projekt_id", projektId)
             .in("stanje", ["cakajoce", "v_teku"]).order("ustvarjeno", { ascending: false }).limit(50),
         ]);
@@ -169,6 +175,9 @@
         const deli = caka ? Object.fromEntries(Object.entries(prej).filter(([, v]) => enaka(v))) : {};
         if (caka && isti && !isti.popravek) {
           deli[vrsta] = { ...isti, zelje: [...(isti.zelje || []), besedilo].slice(-40) };  // čaka polna gradnja: popravek gre zraven
+        } else if (novVrt) {
+          const { objekt, ...projekt } = vhod.projekt || {};  // mere objekta doda delavec
+          deli[vrsta] = { ko: vhod.ko, st: vhod.st, zelje: [...(vhod.zelje || []), besedilo].slice(-40), projekt };
         } else {
           const popravki = [...((isti && isti.popravek && isti.popravek.popravki) || []), besedilo];
           deli[vrsta] = { ...vhod, zelje: [...(vhod.zelje || []), ...popravki].slice(-40), popravek: { osnova: verzija, popravki } };
