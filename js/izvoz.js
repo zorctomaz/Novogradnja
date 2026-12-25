@@ -78,7 +78,6 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
   };
   const brezKonca = (s) => s.replace(/<\/script/gi, "<\\/script");
 
-<<<<<<< HEAD
   // oprema ne sme zapirati vrat (js/oprema.js), enako kot v ogledu
   async function zOpremo(html) {
     if (!html.includes("userData.furn")) return html;
@@ -88,17 +87,6 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
     } catch { return html; }
   }
 
-  // sosednje stavbe v že narejenih modelih: samo tlorisni obris
-  async function sosedje(html) {
-    try {
-      const r = await fetch("js/sosedje-tloris.js?v=20261225a");
-      if (r.ok) return vstaviNaKonec(html, `<script type="module">${brezKonca(await r.text())}<\/script>`);
-    } catch { /* ostanejo, kot jih je narisala stran */ }
-    return html;
-  }
-
-=======
->>>>>>> parent of 5b045be (Merge pull request #88 from zorctomaz/claude/project-thread-8yz2jz)
   // html: 3D stran; vrt: {plants, guild, swales, stats} za vrt v prizoru objekta (ali null)
   async function slikaj3d(html, vrt, obStanju) {
     let stran = vstaviNaZacetek(html, `<script>${OHRANI}<\/script>`);
@@ -343,9 +331,5 @@ if (b) b.addEventListener("click", () => {
 
   const imeDatoteke = (naziv) => (String(naziv || "projekt").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "projekt") + ".html";
 
-<<<<<<< HEAD
-  window.NGIzvoz = { sosedje, zOpremo, slikaj3d, dokument, rastline, imeDatoteke };
-=======
-  window.NGIzvoz = { slikaj3d, dokument, rastline, imeDatoteke };
->>>>>>> parent of 5b045be (Merge pull request #88 from zorctomaz/claude/project-thread-8yz2jz)
+  window.NGIzvoz = { zOpremo, slikaj3d, dokument, rastline, imeDatoteke };
 })();
