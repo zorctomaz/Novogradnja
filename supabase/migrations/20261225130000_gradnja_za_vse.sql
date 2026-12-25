@@ -21,3 +21,11 @@ begin
   values (p_projekt, auth.uid(), p_vhod) returning * into o;
   return o;
 end $$;
+
+-- slike primera nalaga vsak lastnik v svoj projekt (prej le računi s seznama)
+drop policy if exists "lastnik nalaga slike primera" on storage.objects;
+create policy "lastnik nalaga slike primera" on storage.objects
+  for insert to authenticated with check (
+    bucket_id = 'vzori'
+    and exists (select 1 from public.projekti p
+                where p.id::text = (storage.foldername(name))[1] and p.lastnik = (select auth.uid())));

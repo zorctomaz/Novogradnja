@@ -28,7 +28,7 @@
 
   // pot in vrt sta poti datotek odprtega ogleda: <projekt>/<obdelava>/<datoteka>
   // moznosti (upošteva se prvi klic): { obOdpiranju(), obPoslano(), odpriVerzijo(href) }
-  function pripravi(pot, vrt, moznosti) {
+  async function pripravi(pot, vrt, moznosti) {
     const [p, verzija, stran] = pot.split("/"), objekt = stran === "model.html";
     projekt = p; deli = objekt ? { zgradi: verzija } : { sadovnjak: verzija };
     if (objekt && vrt) deli.sadovnjak = vrt.split("/")[1];
