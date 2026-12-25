@@ -1,8 +1,8 @@
 // Konfigurator: vrstica z gumbi nad 3D pogledom (ogled.html) in stranska plošča z nastavitvami projekta.
 // Nastavitve in obdelave so v moj.html; tu jo vdelamo enkrat (?vdelano=1) in ji povemo, katero ploščo
-// naj pokaže. Tako neshranjeni vnosi in tekoče obdelave preživijo preklop med gumbi.
+// naj pokaže. Tako vnosi in tekoče obdelave preživijo preklop med gumbi.
 // Sporočila (samo isti izvor): moj.html → { ng: projekt | rezultat | obdelava | odpri | plosca | zapri | prijava | brezProjekta },
-// sem → { ng: plosca | obdelaj | osvezi }.
+// sem → { ng: plosca | skrito | obdelaj | osvezi }.
 (() => {
   // [ključ, napis, funkcije projekta (ena zadošča), razlaga]
   const PLOSCE = [
@@ -72,7 +72,7 @@
     function zapri() {
       if (!odprta) return;
       const b = vr.querySelector(`[data-plosca="${odprta}"]`);
-      oznaci(""); if (b) b.focus();
+      oznaci(""); poslji({ ng: "skrito" }); if (b) b.focus();
     }
     vr.addEventListener("click", (e) => {
       const b = e.target.closest("[data-plosca]"); if (!b) return;
