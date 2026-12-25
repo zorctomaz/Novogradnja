@@ -85,7 +85,10 @@
         (await c()).auth.onAuthStateChange((_d, s) => setTimeout(() => cb(uporabnikIz(s && s.user)), 0));
       },
       async prijavaPonudnik(ponudnik, nazaj) {
-        const { error } = await (await c()).auth.signInWithOAuth({ provider: ponudnik, options: { redirectTo: nazaj } });
+        const options = { redirectTo: nazaj };
+        // Google naj vedno ponudi izbiro računa, sicer se tiho prijavi z zadnjim (morda napačnim)
+        if (ponudnik === "google") options.queryParams = { prompt: "select_account" };
+        const { error } = await (await c()).auth.signInWithOAuth({ provider: ponudnik, options });
         if (error) throw new Napaka(prevod(error));
       },
       async posljiPrijavnoKodo(email) {
