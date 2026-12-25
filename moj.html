@@ -40,31 +40,8 @@
   .zh ul{margin:6px 0 0;padding-left:20px}.zh .zh-s{border:0;padding:0;margin:6px 0 0}.zh .zh-s summary{cursor:pointer;color:var(--mut);padding:0;font-size:14px;font-weight:400}
   .zh-g{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
   .zh-v{border-radius:999px;background:var(--soft);padding:2px 10px;font-size:13px;font-weight:600}.zh-n{color:var(--err)}
-  /* izbira parcele iz iskalnika */
-  .isk-d{width:min(1100px,96vw);max-height:94vh;border:0;border-radius:18px;padding:0;background:var(--card);color:var(--ink)}
-  .isk-d::backdrop{background:rgba(0,0,0,.5)}
-  .isk-g{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;padding:18px}
-  .isk-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px 0}
-  .isk-hd h2{margin:0;font-size:20px}
-  .isk-map{position:relative;background:light-dark(#f8f0e2,#1a120d);border-radius:14px;overflow:hidden;aspect-ratio:4856/3797}
-  .isk-map svg{display:block;width:100%;height:100%;touch-action:pan-y}
-  .isk-map .bl{fill:light-dark(#f3d5bd,#3a2621)}.isk-map .oth{fill:light-dark(#eadfcc,#2f231a)}.isk-map .pc{fill:light-dark(#cdbba3,#5e4a3b)}.isk-map .bu{fill:light-dark(#8a7260,#a48d7a)}
-  .isk-map .cd{fill:var(--brick);stroke:#fff;stroke-width:.6;vector-effect:non-scaling-stroke;cursor:pointer}
-  .isk-map .dot{fill:var(--brick);stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:pointer;fill-opacity:.85}
-  .isk-map .off{display:none}.isk-map .sel{fill:#4a7fd4;stroke:var(--char);stroke-width:2}
-  .isk-map text{font:600 54px Inter,sans-serif;fill:light-dark(#6b4f3f,#c7b09b);paint-order:stroke;stroke:light-dark(#f8f0e2,#1a120d);stroke-width:10px;pointer-events:none}
-  .isk-zb{position:absolute;right:10px;top:10px;display:grid;gap:6px}
-  .isk-zb button{width:40px;height:40px;border-radius:10px;border:0;background:rgba(74,47,34,.88);color:#fff;font:700 18px Inter,sans-serif;cursor:pointer}
-  .isk-f{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-bottom:10px}
-  .isk-f label{display:grid;gap:2px;font-size:13.5px;color:var(--mut)}
-  .isk-f input{font:500 15px Inter,sans-serif;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
-  .isk-l{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:52vh;overflow:auto}
-  .isk-l button{width:100%;text-align:left;background:var(--soft);border:2px solid transparent;border-radius:12px;padding:10px 12px;cursor:pointer;color:var(--ink);font:inherit;display:grid;gap:3px}
-  .isk-l button[aria-pressed=true]{border-color:#4a7fd4}
-  .isk-l b{display:flex;justify-content:space-between;gap:8px}
-  .isk-l small{color:var(--mut);font-size:13px}
+  /* gumb iskalnika (okno in slog sta v js/iskalnik.js) */
   .isk-izb{margin-top:6px}
-  @media(max-width:760px){.isk-g{grid-template-columns:minmax(0,1fr)}.isk-l{max-height:none}}
   /* vdelano v konfigurator (ogled.html): vidna je le vsebina izbrane plošče */
   .vd-skrij{display:none!important}
   .vd body{background:var(--bg);min-height:0}
@@ -280,27 +257,6 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   </section>
 </main>
 
-<dialog class="isk-d" id="dIsk" aria-labelledby="hIsk">
-  <div class="isk-hd"><h2 id="hIsk">Izberite parcelo iz iskalnika</h2><button class="btn g sm" type="button" id="iskZapri">Zapri</button></div>
-  <div class="isk-g">
-    <div>
-      <div class="isk-map"><svg id="iskSvg" viewBox="0 0 4856 3797" role="img" aria-label="Zemljevid Trebnja z okolico z nepozidanimi stavbnimi parcelami"></svg>
-        <div class="isk-zb"><button type="button" data-z=".5" aria-label="Približaj">+</button><button type="button" data-z="2" aria-label="Oddalji">−</button><button type="button" data-z="0" aria-label="Pokaži vse" style="font-size:12px">vse</button></div></div>
-      <p class="mut small" style="margin-top:8px">Vzorec: nepozidane stavbne parcele v Trebnjem z okolico (GURS, OPN Trebnje, december 2026). Tapnite parcelo na karti ali na seznamu.</p>
-    </div>
-    <div>
-      <div class="isk-f">
-        <label>Išči (k. o., naselje, št.)<input type="search" id="iskQ" placeholder="npr. 906 ali Studenec"></label>
-        <label>Najmanj m²<input type="number" id="iskA" min="0" step="50" value="400" inputmode="numeric"></label>
-        <label>Največji naklon %<input type="number" id="iskSl" min="0" max="60" step="1" value="30" inputmode="numeric"></label>
-        <label>Največ do ceste m<input type="number" id="iskR" min="0" step="5" value="150" inputmode="numeric"></label>
-      </div>
-      <p class="small" role="status"><b id="iskN">–</b> <span class="mut">parcel</span></p>
-      <ul class="isk-l" id="iskL"></ul>
-    </div>
-  </div>
-</dialog>
-
 <footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
 
 <script src="js/nastavitve.js?v=20261217c"></script>
@@ -312,6 +268,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/verzije.js?v=20261222g"></script>
 <script src="js/zahteve.js?v=20261223v"></script>
 <script src="js/namembnost.js?v=20261223x"></script>
+<script src="js/iskalnik.js?v=20261225b"></script>
 <script src="js/potrdi-obdelavo.js?v=20261223a"></script>
 <script>
 (async () => {
@@ -378,12 +335,12 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       ["jarki", "Jarki za vodo (swale)", "check", {}],
       ["meja", "Živa meja ob robu", "check", {}],
     ]],
-    ["iskalnik", "Iskalnik parcel", "Kje iščete parcelo. Rezultat dobite kot seznam in na karti.", "iskalnik", [
+    ["iskalnik", "Iskalnik parcel", "Vpišite občino in pogoje, nato pritisnite gumb. Rezultat dobite kot seznam in na karti.", "iskalnik", [
       ["obcina", "Občina", "text", { ph: "npr. Trebnje" }],
-      ["lega", "Lega", "select", { m: ["vseeno", "prisojna (J, JV, JZ)", "ravnina", "razgled"] }],
+      ["lega", "Lega", "select", { m: ["vseeno", "prisojna (J, JV, JZ)", "ravnina"] }],
       ["naklonMax", "Največji naklon (%)", "number", { min: 0, max: 100, step: 5 }],
       ["povrsinaMin", "Najmanjša površina (m²)", "number", { min: 0, max: 100000, step: 50 }],
-      ["cestaMax", "Največ do ceste (m)", "number", { min: 0, max: 5000, step: 10 }],
+      ["cestaMax", "Največ do ceste (m)", "number", { min: 0, max: 300, step: 10 }],
     ]],
   ];
 
@@ -590,10 +547,10 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       if (!p.funkcije.includes(f)) continue;
       if (gradnja && sk === "parcela") {
         // nov projekt gradnje: najprej samo k. o. in številka parcele, nato želje
-        html += `<fieldset class="sk" data-pl="parcela"><legend>Parcela</legend><p class="mut small">Vpišite katastrsko občino in številko parcele. Vse ostalo (občino, mejo, teren, pogoje OPN) poiščemo sami.</p><div class="polja">${S[4].filter((x) => x[0] !== "obcina").map((x) => polje(sk, x, (n[sk] || {})[x[0]])).join("")}</div>${ISKALNIK_GUMB}</fieldset>`;
+        html += `<fieldset class="sk" data-pl="parcela"><legend>Parcela</legend><p class="mut small">Vpišite katastrsko občino in številko parcele. Vse ostalo (občino, mejo, teren, pogoje OPN) poiščemo sami.</p><div class="polja">${S[4].filter((x) => x[0] !== "obcina").map((x) => polje(sk, x, (n[sk] || {})[x[0]])).join("")}</div>${p.funkcije.includes("iskalnik") ? ISKALNIK_GUMB("če parcele še nimate") : ""}</fieldset>`;
       } else if (gradnja && sk === "objekt") {
 html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz vaših želja in pogojev OPN.");
-      } else if (sk === "parcela") html += sklop(S).replace(/<\/fieldset>$/, ISKALNIK_GUMB + "</fieldset>");
+      } else if (sk === "iskalnik") html += sklop(S).replace(/<\/fieldset>$/, ISKALNIK_GUMB("v izbrani občini, iz javnih podatkov") + "</fieldset>");
       else html += sklop(S);
     }
     // želje z glasom ali besedilom: pri vseh projektih
@@ -1182,78 +1139,20 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     plosca = qs.get("plosca") || "projekt";
   }
 
-  // ------------------------------------------------ izbira parcele iz iskalnika (vzorec Trebnje)
-  const ISKALNIK_GUMB = `<div class="vrsta isk-izb"><button class="btn g sm" type="button" id="bIsk">Izberi na karti iskalnika</button><span class="mut small">ali vpišite ročno</span></div>`;
-  const ISK_KO = { 1419: "Ponikve", 1420: "Češnjevek", 1421: "Medvedje selo", 1422: "Trebnje", 1423: "Vrhtrebnje", 1424: "Štefan" };
-  const ISK = { d: null, vb: [0, 0, 4856, 3797], sel: null };
-  function iskVB(v) {
-    const W = 4856, H = 3797; v[2] = Math.min(W, Math.max(250, v[2])); v[3] = v[2] * H / W;
-    v[0] = Math.max(0, Math.min(W - v[2], v[0])); v[1] = Math.max(0, Math.min(H - v[3], v[1])); ISK.vb = v;
-    const svg = $("#iskSvg"); svg.setAttribute("viewBox", v.map(Math.round).join(" "));
-    svg.querySelectorAll("text").forEach((t) => (t.style.fontSize = Math.max(14, 54 * v[2] / W) + "px"));
-    svg.querySelectorAll(".dot").forEach((c) => c.setAttribute("r", Math.max(4, 22 * v[2] / W)));
-  }
-  function iskOk(c) {
-    const q = $("#iskQ").value.trim().toLowerCase();
-    if (c.a < (+$("#iskA").value || 0) || c.sl > (+$("#iskSl").value || 99) || c.dR > (+$("#iskR").value || 1e9)) return false;
-    return !q || `${c.ko} ${ISK_KO[c.ko] || ""} ${c.n || ""} ${c.st}`.toLowerCase().includes(q);
-  }
-  function iskIzrisi() {
-    if (!ISK.d) return;
-    const L = ISK.d.cand.filter(iskOk).sort((x, y) => x.dC - y.dC), on = new Set(L.map((c) => c.id));
-    $("#iskSvg").querySelectorAll(".cd,.dot").forEach((e) => e.classList.toggle("off", !on.has(e.dataset.id)));
-    $("#iskN").textContent = L.length;
-    $("#iskL").innerHTML = L.slice(0, 60).map((c) => `<li><button type="button" data-id="${esc(c.id)}" aria-pressed="${c.id === ISK.sel}"><b><span>${esc(c.ko)} ${esc(ISK_KO[c.ko] || "")}, parc. ${esc(c.st)}</span><span>${c.a.toLocaleString("sl-SI")} m²</span></b><small>${esc(c.n || "")} · naklon ${c.asp ? String(c.sl).replace(".", ",") + " %" : "&lt; 5 %"} · ${c.asp ? "lega " + esc(c.asp) : "ravno"} · ${c.dR ? c.dR + " m do ceste" : "ob cesti"}${c.op ? " · potreben OPPN" : ""}</small></button></li>`).join("") + (L.length > 60 ? `<li class="mut small">Še ${L.length - 60} … zožite iskanje ali tapnite na karti.</li>` : "");
-  }
-  function iskOznaci(id, fly) {
-    ISK.sel = id;
-    $("#iskSvg").querySelectorAll(".cd,.dot").forEach((e) => e.classList.toggle("sel", e.dataset.id === id));
-    $("#iskL").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.id === id)));
-    const c = ISK.d.cand.find((x) => x.id === id);
-    if (fly && c) iskVB([c.c[0] - 300, c.c[1] - 234, 600, 0]);
-  }
-  function iskIzberi(id) {
-    const c = ISK.d && ISK.d.cand.find((x) => x.id === id);
-    if (!c) return;
-    const ko = $("#f-parcela-ko"), st = $("#f-parcela-st"), ob = $("#f-parcela-obcina");
-    if (ko) ko.value = `${c.ko} ${ISK_KO[c.ko] || ""}`.trim();
-    if (st) st.value = c.st;
-    if (ob && !ob.value) ob.value = "Trebnje";
-    $("#dIsk").close();
+  // ------------------------------------------------ iskalnik nepozidanih zemljišč (js/iskalnik.js)
+  const ISKALNIK_GUMB = (opis) => `<div class="vrsta isk-izb"><button class="btn g sm" type="button" data-iskalnik>Išči nepozidana zemljišča</button><span class="mut small">${opis}</span></div>`;
+  function prevzemiParcelo(c) {
+    for (const k of ["ko", "st", "obcina"]) { const el = $(`#f-parcela-${k}`); if (el) el.value = c[k]; }
     oznaciSpremembo();
+    if (VD && plosca !== "parcela") javi("plosca", { plosca: "parcela" });
     $("#shranjeno").textContent = `Izbrana parcela ${c.st}, k. o. ${c.ko}. Shranite projekt.`;
-    if (st) st.focus();
   }
-  async function iskOdpri() {
-    const dl = $("#dIsk");
-    dl.showModal();
-    if (ISK.d) { iskIzrisi(); return; }
-    $("#iskN").textContent = "nalagam …";
-    try {
-      const d = await fetch("iskalnik-trebnje.json").then((r) => { if (!r.ok) throw new Error(); return r.json(); });
-      const NS = "http://www.w3.org/2000/svg", svg = $("#iskSvg");
-      const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
-      [["oth", d.oth], ["bl", d.bl], ["pc", d.pc], ["bu", d.bu]].forEach(([c, p]) => svg.append(el("path", { class: c, d: p, "fill-rule": "evenodd" })));
-      d.cand.forEach((c) => svg.append(el("path", { class: "cd", "data-id": c.id, d: c.p })));
-      d.cand.forEach((c) => svg.append(el("circle", { class: "dot", "data-id": c.id, cx: c.c[0], cy: c.c[1], r: 22 })));
-      d.lab.forEach((l) => { const t = el("text", { x: l[1], y: l[2], "text-anchor": "middle" }); t.textContent = l[0]; svg.append(t); });
-      ISK.d = d; iskVB(ISK.vb); iskIzrisi();
-    } catch { $("#iskN").textContent = "–"; $("#iskL").innerHTML = '<li class="mut">Podatkov iskalnika ni bilo mogoče naložiti. Vpišite parcelo ročno.</li>'; }
-  }
-  $("#polja").addEventListener("click", (e) => { if (e.target.closest("#bIsk")) iskOdpri(); });
-  $("#iskZapri").addEventListener("click", () => $("#dIsk").close());
-  ["#iskQ", "#iskA", "#iskSl", "#iskR"].forEach((i) => $(i).addEventListener("input", iskIzrisi));
-  $("#iskL").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (!b) return; if (ISK.sel === b.dataset.id) iskIzberi(b.dataset.id); else { iskOznaci(b.dataset.id, true); iskIzberi(b.dataset.id); } });
-  $("#iskSvg").addEventListener("click", (e) => { const t = e.target.closest(".cd,.dot"); if (t) iskIzberi(t.dataset.id); });
-  $("#dIsk").querySelector(".isk-zb").addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-z]"); if (!b) return; const f = +b.dataset.z, v = ISK.vb;
-    if (!f) return iskVB([0, 0, 4856, 0]);
-    const w = v[2] * f; iskVB([v[0] + v[2] / 2 - w / 2, v[1] + v[3] / 2 - w * 3797 / 4856 / 2, w, 0]);
+  $("#polja").addEventListener("click", (e) => {
+    if (!e.target.closest("[data-iskalnik]")) return;
+    // brez vnosa parcele (samostojen iskalnik) je rezultat seznam, izbire v projekt ni
+    NGIskalnik.odpri({ zacetno: preberiObrazec().iskalnik || {}, izberi: $("#f-parcela-st") ? prevzemiParcelo : null, obZaprtju: () => javi("iskanje", { odprto: false }) });
+    javi("iskanje", { odprto: true });  // konfigurator razširi ploščo, da je karta ob seznamu
   });
-  { let d = null; const svg = $("#iskSvg");
-    svg.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") d = { x: e.clientX, y: e.clientY, v: ISK.vb.slice() }; });
-    addEventListener("pointerup", () => (d = null));
-    addEventListener("pointermove", (e) => { if (!d) return; const k = d.v[2] / svg.clientWidth; iskVB([d.v[0] - (e.clientX - d.x) * k, d.v[1] - (e.clientY - d.y) * k, d.v[2], 0]); }); }
 
   uporabnik = await NG.uporabnik();
   let napakaZetona = false;

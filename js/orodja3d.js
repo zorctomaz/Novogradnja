@@ -1,7 +1,7 @@
 // Konfigurator: vrstica z gumbi nad 3D pogledom (ogled.html) in stranska plošča z nastavitvami projekta.
 // Nastavitve in obdelave so v moj.html; tu jo vdelamo enkrat (?vdelano=1) in ji povemo, katero ploščo
 // naj pokaže. Tako neshranjeni vnosi in tekoče obdelave preživijo preklop med gumbi.
-// Sporočila (samo isti izvor): moj.html → { ng: projekt | rezultat | obdelava | odpri | plosca | zapri | prijava | brezProjekta },
+// Sporočila (samo isti izvor): moj.html → { ng: projekt | rezultat | obdelava | odpri | plosca | zapri | prijava | brezProjekta | iskanje },
 // sem → { ng: plosca | obdelaj | osvezi }.
 (() => {
   // [ključ, napis, funkcije projekta (ena zadošča), razlaga]
@@ -10,7 +10,7 @@
     ["parcela", "Parcela", ["parcela"], "Katastrska občina, številka parcele, vaše želje in obdelava"],
     ["objekt", "Objekt", ["model3d"], "Vrsta, mere, etaže in streha objekta"],
     ["sadovnjak", "Sadovnjak", ["sadovnjak"], "Želje za gozdni vrt in zasnova vrta"],
-    ["iskalnik", "Iskalnik", ["iskalnik"], "Pogoji za iskanje parcele"],
+    ["iskalnik", "Iskalnik", ["iskalnik"], "Iskanje nepozidanih zemljišč v izbrani občini"],
     ["opn", "OPN", ["opn"], "Pogoji občinskega prostorskega načrta"],
     ["zahteve", "Moje zahteve", null, "Vaše želje in popravki po datumu ter kaj je iz njih nastalo"],
     ["verzije", "Verzije", null, "Vse obdelave; klik odpre verzijo"],
@@ -26,6 +26,7 @@
   #orVrstica :focus-visible{outline:3px solid #4a2f22;outline-offset:-3px}
   #orVrstica i{flex:none;width:1px;height:24px;background:#cfb48c;margin:0 4px}
   #orPas{position:fixed;top:var(--or-v);right:0;bottom:0;width:min(480px,100vw);z-index:2147483646;background:#fffaf1;color-scheme:light;box-shadow:-8px 0 30px rgba(74,47,34,.25);transform:translateX(105%);visibility:hidden;transition:transform .2s ease;display:flex;flex-direction:column}
+  #orPas.siroko{width:min(1240px,100vw)}
   #orPas.on{transform:none;visibility:visible}
   #orPas header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;color:#4a2f22}
   #orPas h2{font:700 18px system-ui,sans-serif;margin:0}
@@ -85,6 +86,7 @@
       const d = e.data;
       if (d.ng === "zapri") return zapri();
       if (d.ng === "plosca") return odpri(d.plosca);
+      if (d.ng === "iskanje") return pas.classList.toggle("siroko", !!d.odprto);
       if (d.ng === "projekt") vr.querySelector("a").textContent = d.vec ? "← Moji projekti" : "← Moj projekt";
       if (d.ng === "projekt") vr.querySelectorAll("[data-plosca]").forEach((b) => {
         const f = PLOSCE.find((x) => x[0] === b.dataset.plosca)[2];
