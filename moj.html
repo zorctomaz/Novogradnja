@@ -40,6 +40,7 @@
   .zh ul{margin:6px 0 0;padding-left:20px}.zh .zh-s{border:0;padding:0;margin:6px 0 0}.zh .zh-s summary{cursor:pointer;color:var(--mut);padding:0;font-size:14px;font-weight:400}
   .zh-g{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
   .zh-v{border-radius:999px;background:var(--soft);padding:2px 10px;font-size:13px;font-weight:600}.zh-n{color:var(--err)}
+  #polja details.podr{padding:12px 16px}
   /* gumb iskalnika (okno in slog sta v js/iskalnik.js) */
   .isk-izb{margin-top:6px}
   /* vdelano v konfigurator (ogled.html): vidna je le vsebina izbrane plošče */
@@ -166,7 +167,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 
     <div class="grid2">
       <!-- urejanje projekta -->
-      <form id="urejevalnik" class="card" data-pl="projekt parcela objekt sadovnjak iskalnik" hidden novalidate>
+      <form id="urejevalnik" class="card" data-pl="projekt parcela sadovnjak" hidden novalidate>
         <label class="f" data-pl="projekt">Ime projekta<input type="text" id="pNaziv" maxlength="120" required></label>
         <div class="stanje" id="stanje" data-pl="projekt" aria-label="Stanje priprave"></div>
         <p class="mut small" id="stanjeOpis" data-pl="projekt" style="margin-top:8px"></p>
@@ -188,7 +189,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     </div>
 
     <!-- ===================== obdelava: gradnja na uporabnikovem računalniku (/zgradi_web) ===================== -->
-    <section class="card" id="kartPaket" data-pl="parcela objekt sadovnjak" hidden aria-label="Obdelava">
+    <section class="card" id="kartPaket" data-pl="parcela sadovnjak" hidden aria-label="Obdelava">
       <div class="vrsta">
         <button class="btn p" type="button" id="bLokPoslji">Obdelaj</button>
         <button class="btn g" type="button" id="bLokPrikazi" disabled>Prikaži zadnjo gradnjo</button>
@@ -268,7 +269,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/verzije.js?v=20261225a"></script>
 <script src="js/zahteve.js?v=20261223v"></script>
 <script src="js/namembnost.js?v=20261223x"></script>
-<script src="js/iskalnik.js?v=20261225b"></script>
+<script src="js/iskalnik.js?v=20261225d"></script>
 <script src="js/potrdi-obdelavo.js?v=20261223a"></script>
 <script>
 (async () => {
@@ -335,7 +336,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       ["jarki", "Jarki za vodo (swale)", "check", {}],
       ["meja", "Živa meja ob robu", "check", {}],
     ]],
-    ["iskalnik", "Iskalnik parcel", "Vpišite občino in pogoje, nato pritisnite gumb. Rezultat dobite kot seznam in na karti.", "iskalnik", [
+    ["iskalnik", "Iskalnik parcel", "Polja se ne prikažejo: pogoje zadnjega iskanja vanje zapiše zemljevid (js/iskalnik.js).", "iskalnik", [
       ["obcina", "Občina", "text", { ph: "npr. Trebnje" }],
       ["lega", "Lega", "select", { m: ["vseeno", "prisojna (J, JV, JZ)", "ravnina"] }],
       ["naklonMax", "Največji naklon (%)", "number", { min: 0, max: 100, step: 5 }],
@@ -412,6 +413,8 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     plosca = pl;
     document.querySelectorAll("[data-pl]").forEach((el) => el.classList.toggle("vd-skrij", !el.dataset.pl.split(" ").includes(pl)));
     if (pl === "zahteve") osveziZahteve();
+    // zavihek Iskalnik je kar zemljevid čez celo ploščo
+    if (pl === "iskalnik" && izbran && izbran.funkcije.includes("iskalnik")) odpriIskalnik(true); else NGIskalnik.zapri();
   }
   function odpriProjekt(id) {
     const p = privzetiProjekt(id || (izbran && izbran.id));
@@ -550,12 +553,13 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
         // nov projekt gradnje: najprej samo k. o. in številka parcele, nato želje
         html += `<fieldset class="sk" data-pl="parcela"><legend>Parcela</legend><p class="mut small">Katastrsko občino izberite s seznama in vpišite številko parcele. Vse ostalo (občino, mejo, teren, pogoje OPN) poiščemo sami.</p><div class="polja">${S[4].filter((x) => x[0] !== "obcina").map((x) => polje(sk, x, (n[sk] || {})[x[0]])).join("")}</div>${p.funkcije.includes("iskalnik") ? ISKALNIK_GUMB("če parcele še nimate") : ""}</fieldset>`;
       } else if (gradnja && sk === "objekt") {
-html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz vaših želja in pogojev OPN.");
-      } else if (sk === "iskalnik") html += sklop(S).replace(/<\/fieldset>$/, ISKALNIK_GUMB("v izbrani občini, iz javnih podatkov") + "</fieldset>");
+        // objekt nima svoje plošče: neobvezna polja so zložena pod parcelo
+        html += `<details class="podr" data-pl="parcela"><summary>Vrsta in mere objekta (neobvezno)</summary>${sklop(S).replace('data-pl="objekt"', 'data-pl="parcela"').replace("<legend>Objekt</legend>", "").replace(S[2], "Mere in obliko sicer predlagamo iz vaših želja in pogojev OPN.")}</details>`;
+      }
       else html += sklop(S);
     }
     // želje z glasom ali besedilom: pri vseh projektih
-    html += `<fieldset class="sk" data-pl="parcela objekt sadovnjak"><legend>${gradnja ? "Vaše želje" : "Želje in popravki"}</legend>
+    html += `<fieldset class="sk" data-pl="parcela sadovnjak"><legend>${gradnja ? "Vaše želje" : "Želje in popravki"}</legend>
       <p class="mut small">${gradnja ? "Pritisnite »Govori« in povejte, kaj želite graditi, ali napišite: »zidanica s kletjo in teraso na jug«, »dve spalnici v mansardi«, »vhod s ceste«." : "Povejte v mikrofon ali napišite, kaj želite: »vhod na južni strani«, »teraso nad kletjo«, »več češenj ob poti«. Upoštevamo jih pri zasnovi."}</p>
       <div class="vrsta"><button class="btn g mic" type="button" id="bMic" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Govori</span></button>
       <input type="text" id="zeljaVnos" placeholder="ali napišite željo in pritisnite Enter" style="flex:1 1 220px" maxlength="300" aria-label="Nova želja"></div>
@@ -1194,7 +1198,7 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
       if (h.startsWith("ogled.html?")) { e.preventDefault(); odpriOgled(h); }
       else if (!a.download && !h.startsWith("#")) { a.target = "_blank"; a.rel = "noopener"; }
     });
-    addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("dialog[open]")) javi("zapri"); });
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("dialog:modal")) javi("zapri"); });
     addEventListener("message", (e) => {
       if (e.source !== parent || e.origin !== location.origin || !e.data) return;
       if (e.data.ng === "plosca") pokaziPlosco(String(e.data.plosca));
@@ -1216,12 +1220,19 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     obVnosu();
     if (plosca !== "parcela") javi("plosca", { plosca: "parcela" });
   }
-  $("#polja").addEventListener("click", (e) => {
-    if (!e.target.closest("[data-iskalnik]")) return;
-    // brez vnosa parcele (samostojen iskalnik) je rezultat seznam, izbire v projekt ni
-    NGIskalnik.odpri({ zacetno: preberiObrazec().iskalnik || {}, izberi: $("#f-parcela-st") ? prevzemiParcelo : null, obZaprtju: () => javi("iskanje", { odprto: false }) });
-    javi("iskanje", { odprto: true });  // konfigurator razširi ploščo, da je karta ob seznamu
-  });
+  function odpriIskalnik(polno) {
+    const n = preberiObrazec(), ko = n.parcela && n.parcela.ko ? NGKo.najdi(n.parcela.ko).ko : null;
+    if (!polno) javi("iskanje", { odprto: true });  // konfigurator razširi ploščo, da je karta ob seznamu
+    NGIskalnik.odpri({
+      kljuc: izbran.id, polno, zacetno: n.iskalnik || {}, predlog: ko ? ko.obcina : "",
+      // brez vnosa parcele (samostojen iskalnik) je rezultat seznam, izbire v projekt ni
+      izberi: $("#f-parcela-st") ? prevzemiParcelo : null,
+      // pogoje hranijo skrita polja obrazca, da se shranijo s projektom
+      obIskanju: (p) => { for (const [k, v] of Object.entries(p)) { const el = $(`#f-iskalnik-${k}`); if (el) el.value = v; } obVnosu(); },
+      obZaprtju: polno ? null : () => javi("iskanje", { odprto: false }),
+    });
+  }
+  $("#polja").addEventListener("click", (e) => { if (e.target.closest("[data-iskalnik]")) odpriIskalnik(false); });
 
   uporabnik = await NG.uporabnik();
   let napakaZetona = false;

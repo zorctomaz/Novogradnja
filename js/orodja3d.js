@@ -7,8 +7,7 @@
   // [ključ, napis, funkcije projekta (ena zadošča), razlaga]
   const PLOSCE = [
     ["projekt", "Projekt", null, "Ime in izbira projekta, orodja, zgodovina sprememb"],
-    ["parcela", "Parcela", ["parcela"], "Katastrska občina, številka parcele, vaše želje in obdelava"],
-    ["objekt", "Objekt", ["model3d"], "Vrsta, mere, etaže in streha objekta"],
+    ["parcela", "Parcela", ["parcela"], "Katastrska občina, številka parcele, mere objekta, vaše želje in obdelava"],
     ["sadovnjak", "Sadovnjak", ["sadovnjak"], "Želje za gozdni vrt in zasnova vrta"],
     ["iskalnik", "Iskalnik", ["iskalnik"], "Iskanje nepozidanih zemljišč v izbrani občini"],
     ["opn", "OPN", ["opn"], "Pogoji občinskega prostorskega načrta"],
@@ -27,6 +26,7 @@
   #orVrstica i{flex:none;width:1px;height:24px;background:#cfb48c;margin:0 4px}
   #orPas{position:fixed;top:var(--or-v);right:0;bottom:0;width:min(480px,100vw);z-index:2147483646;background:#fffaf1;color-scheme:light;box-shadow:-8px 0 30px rgba(74,47,34,.25);transform:translateX(105%);visibility:hidden;transition:transform .2s ease;display:flex;flex-direction:column}
   #orPas.siroko{width:min(1240px,100vw)}
+  #orPas.polno{width:100vw}
   #orPas.on{transform:none;visibility:visible}
   #orPas header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;color:#4a2f22}
   #orPas h2{font:700 18px system-ui,sans-serif;margin:0}
@@ -66,6 +66,7 @@
       odprta = pl;
       vr.querySelectorAll("[data-plosca]").forEach((b) => b.setAttribute("aria-expanded", String(b.dataset.plosca === pl)));
       pas.classList.toggle("on", !!pl);
+      if (pl) pas.classList.toggle("polno", pl === "iskalnik");  // zemljevid takoj čez celo širino
       if (pl) pas.querySelector("h2").textContent = PLOSCE.find((x) => x[0] === pl)[1];
     }
     function odpri(pl) {
