@@ -1,4 +1,4 @@
-// Gumb »Izkop« prestavi v desno skupino gumbov (desno, nad gumbom »Pregled projekta« na sredini),
+// Gumb »Izkop« prestavi v desno skupino gumbov (desno),
 // kjer sta tudi »Gozdni vrt« in »Rastline in cene« (js/vrt-v-prizoru.js). Tako ne stoji zgoraj za
 // besedilom in se ne prekriva s ploščami na levi. Vstavi ga ogled.html; deluje tudi v model.html.
 (() => {

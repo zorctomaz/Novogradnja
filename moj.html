@@ -168,19 +168,12 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     <div class="grid2">
       <!-- urejanje projekta -->
       <form id="urejevalnik" class="card" data-pl="verzije parcela" hidden novalidate>
-        <label class="f" data-pl="verzije">Ime projekta<input type="text" id="pNaziv" maxlength="120" required></label>
         <div class="stanje" id="stanje" data-pl="verzije" aria-label="Stanje priprave"></div>
         <p class="mut small" id="stanjeOpis" data-pl="verzije" style="margin-top:8px"></p>
         <div id="polja"></div>
       </form>
 
       <div>
-        <section class="card" id="kartFunkcije" data-pl="verzije" hidden aria-labelledby="hFun">
-          <h2 id="hFun">Orodja</h2>
-          <p class="mut small" style="margin-top:6px">Ko podatke za vašo parcelo pripravimo, se orodja odprejo za vaš projekt. Do takrat lahko pogledate primer.</p>
-          <ul class="funkcije" id="funkcije"></ul>
-        </section>
-
         <section class="card" id="kartZgod" data-pl="verzije" hidden aria-labelledby="hZg">
           <h2 id="hZg">Zgodovina sprememb</h2>
           <ul class="zgod" id="zgod"></ul>
@@ -268,7 +261,6 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/izvoz-cad.js?v=20261225a"></script>
 <script src="js/izvoz-pdf.js?v=20261225a"></script>
 <script src="js/izvoz-izbira.js?v=20261225b"></script>
-<script src="js/pregled.js?v=20261222a"></script>
 <script src="js/katastrske-obcine-seznam.js?v=20261225a"></script>
 <script src="js/katastrske-obcine.js?v=20261225a"></script>
 <script src="js/verzije.js?v=20261225a"></script>
@@ -297,19 +289,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   if (izEmaila.has("prijava") || izEmaila.has("email")) history.replaceState(null, "", location.pathname + location.search);
   const cakajocaKoda = () => localStorage.getItem("ng-koda");
 
-  // ------------------------------------------------ opis funkcij in polj
-  const FUNKCIJE = [
-    ["parcela", "Preveritev parcele", "model.html", "meja, LiDAR teren, naklon"],
-    ["opn", "Skladnost z OPN", "podrobnosti.html#primer", "namenska raba, odmiki, višine"],
-    ["model3d", "3D model z notranjostjo", "model.html", "etaže, prerez, sprehod, sonce"],
-    ["izkop", "Izkop in nasip", "model.html", "m³, globina, prikaz v 3D"],
-    ["sadovnjak", "Gozdni sadovnjak", "sadovnjak.html", "zasaditev po pasovih"],
-    ["iskalnik", "Iskalnik parcel", "podrobnosti.html#iskalnik", "nepozidane stavbne parcele"],
-    ["izvoz", "Izvoz za projektanta", "podrobnosti.html#izvoz", "PDF, slike, DAE, OBJ, glTF, DXF, IFC"],
-    ["vodnik", "Vodnik skozi gradnjo", "podrobnosti.html#vodnik", "etape, stroški, pasti"],
-    ["plosca", "Pregledna plošča", "podrobnosti.html#vodnik", "odločitve, opozorila, stroški"],
-    ["glas", "Popravki z glasom", "podrobnosti.html#glas", "želje poveste v mikrofon"],
-  ];
+  // ------------------------------------------------ stanja projekta in opis polj
   const STANJA = [["prejeto", "Prejeto"], ["v_pripravi", "V pripravi"], ["pripravljeno", "Pripravljeno"]];
   const STANJE_OPIS = {
     prejeto: "Projekt je odprt. Vpišite parcelo in kaj želite graditi, nato kliknite »Obdelaj«. Spremembe lahko delate kadarkoli.",
@@ -683,7 +663,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   }
   // ključe uredimo, ker jih baza (jsonb) vrne v drugem vrstnem redu
   const zapis = (x) => JSON.stringify(x, (_, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v);
-  const vnos = () => ({ naziv: $("#pNaziv").value.trim(), nastavitve: preberiObrazec() });
+  const vnos = () => ({ naziv: izbran.naziv, nastavitve: preberiObrazec() });
   const trenutno = () => zapis(vnos());
 
   // ------------------------------------------------ samodejno shranjevanje
@@ -703,7 +683,6 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     let o = null;
     try { o = JSON.parse(localStorage.getItem(kljucOsnutka(p)) || "null"); } catch { o = null; }
     if (!o || o.osnova !== izBaze(p)) { localStorage.removeItem(kljucOsnutka(p)); return; }
-    $("#pNaziv").value = o.naziv || p.naziv;
     izrisiPolja({ ...p, nastavitve: o.nastavitve });
     $("#zeljaVnos").value = o.zelja || "";
     shraniVnos();
@@ -728,7 +707,6 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     if (!p) return Promise.resolve("");
     return (shranjevanje = shranjevanje.then(async () => {
       if (izbran !== p) return "";
-      if (!$("#pNaziv").value.trim()) $("#pNaziv").value = p.naziv;  // projekt brez imena ne more biti
       const poslano = trenutno();
       if (poslano === osnova) return "";
       const prej = zapis(parcelaProjekta(p));
@@ -738,7 +716,6 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       } catch (e) { return e.message || "neznana napaka"; }
       if (izbran !== p) { localStorage.removeItem(kljucOsnutka(p)); return ""; }
       osnova = poslano; oznaciSpremembo();
-      document.querySelectorAll("#projekti button").forEach((b) => { if (b.dataset.id === p.id) b.textContent = p.naziv; });
       javiProjekt(p); naloziZgodovino();
       if (zapis(parcelaProjekta(p)) !== prej) { if (!opnVerzija) izrisiOpn(opnSeje(p)); naloziRezultate(p); }
       return "";
@@ -749,20 +726,13 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     izbran = p; opnVerzija = null;
     $("#kartIzvoz").hidden = !p;
     $("#kartPaket").hidden = true;
-    $("#urejevalnik").hidden = !p; $("#kartFunkcije").hidden = !p; $("#kartZgod").hidden = !p; $("#kartOpn").hidden = !p;
+    $("#urejevalnik").hidden = !p; $("#kartZgod").hidden = !p; $("#kartOpn").hidden = !p;
     document.querySelectorAll("#projekti button").forEach((b) => b.setAttribute("aria-pressed", String(!!p && b.dataset.id === p.id)));
     if (!p) return;
-    $("#pNaziv").value = p.naziv;
     const i = STANJA.findIndex(([k]) => k === p.stanje);
     $("#stanje").innerHTML = STANJA.map(([, o], j) => `<span class="${j <= i ? "da" : ""}">${o}</span>`).join("");
     $("#stanjeOpis").textContent = STANJE_OPIS[p.stanje] || "";
     izrisiPolja(p);
-    $("#funkcije").innerHTML = FUNKCIJE.map(([k, o, url, op]) => {
-      const ima = p.funkcije.includes(k);
-      return ima
-        ? `<li><span aria-hidden="true">✓</span><span><b>${o}</b><br><span class="mut small">${op}</span></span><a href="${url}">${p.stanje === "pripravljeno" ? "Odpri" : "Primer"}</a></li>`
-        : `<li class="zak"><span aria-hidden="true">🔒</span><span>${o}<br><span class="small">ni v tem naročilu</span></span><a href="narocilo.html?izdelek=paket">Paket</a></li>`;
-    }).join("");
     $("#kartOpn").hidden = !p.funkcije.includes("opn");
     $("#bUrediParcelo").hidden = !p.funkcije.includes("parcela");
     pripraviPaket(p);
@@ -1206,7 +1176,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   $("#bPonastavi").addEventListener("click", () => NG.ponastavi());
   $("#bLokPoslji").addEventListener("click", () => posljiLokalno());
   $("#bLokPrikazi").addEventListener("click", () => { if (lokHref) odpriOgled(lokHref); });
-  { const st = document.createElement("style"); st.textContent = NGPregled.css; document.head.appendChild(st); }
+  { const st = document.createElement("style"); st.textContent = NGVodnik.css; document.head.appendChild(st); }
   $("#bIzvoz").addEventListener("click", izvoziProjekt);
   document.addEventListener("visibilitychange", () => { if (document.hidden) shraniVnos(); });
 
