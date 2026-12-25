@@ -63,7 +63,7 @@ Primer vsebuje tudi nalaganje prek `?teren=` za vzorec 861; tega v tvoji strani 
      črtkan obris malo nad terenom z napisom v prostoru »Odstranjena obstoječa stavba, N m²«. Na strani naj bo viden
      zapirljiv trak: »Opozorilo: za to lego je treba odstraniti obstoječo stavbo (N m²). V modelu je že
      odstranjena.« Trak naj ne prekriva gumbov, levi in desni rob na sredini višine pusti prosta. Isto napiši v
-     legendi. Vse druge stavbe iz `bld` nariši.
+     legendi. Druge stavbe z `na_parceli: true` nariši v 3D.
    - Če seznama ni, ker parcela nima zone, objekt postavi v sredino parcele in to napiši v legendi. Če je seznam
      prazen, naredi najmanjši smiselni objekt v zone in v legendi napiši, da odmikov ni mogoče izpolniti.
 3. Iz padca terena čez tloris določi etažnost (npr. vkopana klet na pobočju) in tla najnižje etaže
@@ -149,7 +149,7 @@ v legendi povej, da je za podobnost potrebna naložena slika.
   `BufferGeometry` iz mreže; pozor na obrnjeno os: trikotnike indeksiraj `(a, b, c, b, d, c)`.
   Zazidljivi del obarvaj rumenkasto, mejo parcele nariši kot rdečo črto na višini
   `max(urejen, naraven) + 0,08 m`.
-- Okolica za merilo: VEDNO nariši okoliške stavbe iz `bld` (razen odstranjenih, glej Zasnova, točka 2) in ceste iz `roads` (kot v primeru), nasadi samo znotraj parcele in le, če ustrezajo rabi
+- Okolica za merilo: VEDNO nariši sosednje stavbe iz `bld` (`na_parceli: false`) SAMO kot tlorisni obris: črta na terenu kot v primeru, brez sten, višine in strehe. V 3D so le stavbe na sami parceli (razen odstranjenih, glej Zasnova, točka 2). Nariši tudi ceste iz `roads` (kot v primeru), nasadi samo znotraj parcele in le, če ustrezajo rabi
   (vinograd pri zidanici, sicer trata ali sadovnjak), drevesa zunaj parcele, človek (kapsula 1,8 m).
   Mreže nasada (vinograd ipd.) shrani v `window.__vine = [...]` kot v primeru: ko projekt dobi gozdni vrt,
   ga ogled pokaže namesto nasada. Gozdnega vrta (sadno drevje, grmi, zelišča) sam ne riši, tudi če je med

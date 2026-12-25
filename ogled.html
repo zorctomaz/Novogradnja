@@ -123,6 +123,11 @@ async function prikazi(pot, vrt) {
       const k = await fetch("js/zum3d.js?v=20261222a").then((r) => { if (!r.ok) throw new Error(); return r.text(); });
       html = vstavi(html, `<script type="module">${k.replace(/<\/script/gi, "<\\/script")}<\/script>`);
     } catch { /* ostane zum strani */ }
+    // sosednje stavbe v že narejenih modelih: samo tlorisni obris
+    try {
+      const k = await fetch("js/sosedje-tloris.js?v=20261225a").then((r) => { if (!r.ok) throw new Error(); return r.text(); });
+      html = vstavi(html, `<script type="module">${k.replace(/<\/script/gi, "<\\/script")}<\/script>`);
+    } catch { /* ostanejo, kot jih je narisala stran */ }
     // gozdni vrt v istem prizoru kot 3D objekt
     if (/model\.html$/.test(pot) && VRT.test(vrt)) {
       try {
