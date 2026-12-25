@@ -9,10 +9,10 @@
   const tece = (o) => o.stanje === "cakajoce" || o.stanje === "v_teku";
   const datoteka = (o, ime) => ((o && o.datoteke) || []).find((d) => d.endsWith("/" + ime));
 
-  // Uporabnik vpiše »1432 Korita«, »1432« ali »Korita«, strežnik v rezultat zapiše šifro k. o.
+  // Projekt ima k. o. s seznama (»1432 Korita«, »2 Suhi Vrh (Moravske Toplice)«), starejši tudi »1432« ali »Korita«, strežnik v rezultat zapiše šifro k. o.
   // Ime brez šifre razrešimo iz končanih obdelav z enakim vpisom.
   function sifraKo(ko, seznam) {
-    const m = /\d{3,4}/.exec(niz(ko));
+    const m = /^\d{1,4}(?!\d)|\d{3,4}/.exec(niz(ko));
     if (m) return m[0];
     const z = seznam.find((o) => o.sifra_ko && niz(o.ko) === niz(ko));
     return z ? String(z.sifra_ko) : niz(ko);
