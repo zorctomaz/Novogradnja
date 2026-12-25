@@ -79,6 +79,7 @@ def pregled(seja, zdaj: datetime) -> dict:
                           "izdelki(naziv),aktivacijske_kode(poslano,napaka_posiljanja,porabljeno)")
     smejo = {d["email"] for d in seja.beri("dovoljeni_generatorji?select=email")}
     obdelave = _obdelave(seja)
+    danes = seja.rpc("dnevna_poraba")[0]  # isto štetje, kot ga za omejitev uporablja poslji_lokalno
 
     skupno, po_lastniku = _stevci(), {u["id"]: _stevci() for u in racuni}
     zadnja: dict[str, str] = {}
@@ -116,7 +117,7 @@ def pregled(seja, zdaj: datetime) -> dict:
         "dni": AKTIVEN.days, "aktivnih": sum(u["aktiven"] for u in uporabniki), "uporabniki": uporabniki,
         "placila": placila[:NAJVEC_PLACIL], "placil": len(placila), "prihodek": dict(prihodek),
         "kode_neposlane": sum(p["koda"] == "ni poslana" for p in placila),
-        "projektov": len(projekti), "obdelave": skupno,
+        "projektov": len(projekti), "obdelave": skupno, "danes": danes,
         "napak_7_dni": sum(o["stanje"] == "napaka" and zdaj - _cas(o["konec"] or o["ustvarjeno"]) <= timedelta(days=7)
                            for o in obdelave),
         "vrsta": {"caka": len(cakajoce), "dela": len(v_teku), "najstarejse": min(cakajoce, key=_cas, default=None),

@@ -109,6 +109,13 @@ zasebni bazi aplikacije (`gradnja/admin`), ki jo bere samo lastnik.
 - **Obdelava** je eno poslano opravilo; pri starejših gradnjah prek strežnika je vsak del svoja obdelava. Preklicane ne štejejo.
 - **Prihodek** so le prava plačila Stripe. Simulacije in preizkusni način Stripe so prikazani ločeno.
 
+## Dnevna omejitev
+
+Vsi uporabniki skupaj lahko na dan oddajo največ 10 novih obdelav (»Obdelaj«) in 100 popravkov (»Posodobi«). Dan se začne ob
+polnoči po ljubljanskem času. Omejitev preveri baza v `poslji_lokalno`, kupec ob preseženju dobi sporočilo, naj poskusi jutri.
+Šteje tudi neuspela gradnja, čakajoče opravilo, ki ga nadomesti novo, pa ne. »Obdelaj« na že zgrajeni parceli šteje kot nova
+obdelava. Številki sta v funkciji `dnevna_poraba()`, ki daje tudi današnje stanje zavihku »Administrator« (polje `danes`).
+
 ## Prvič
 
 - Potrebno: Claude Code (prijavljen), git, Python 3.12+. Knjižnice se namestijo same v `lokalno/.venv`.
