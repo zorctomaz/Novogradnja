@@ -12,9 +12,10 @@ import math
 import time
 from collections import Counter
 from pathlib import Path
+from typing import Annotated
 
 import numpy as np
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
 
 from ..napake import NapakaObdelave
 from ..opn.branje import strosek_usd
@@ -48,7 +49,9 @@ class Izbor(BaseModel):
     ziva_meja: list[str] = Field(min_length=1, max_length=6)
     zacimbe_vlazne: list[str] = Field(min_length=1, max_length=6, description="nad jarki")
     zacimbe_suhe: list[str] = Field(min_length=1, max_length=6, description="suhe sončne vrzeli")
-    opombe: list[str] = Field(default_factory=list, max_length=5, description="predpostavke, kaj preveriti")
+    # preveč opomb ni razlog, da bi zavrnili že plačan izbor: odvečne izpustimo
+    opombe: Annotated[list[str], BeforeValidator(lambda v: v[:5] if isinstance(v, list) else v)] = Field(
+        default_factory=list, max_length=5, description="predpostavke, kaj preveriti")
 
 
 PRIVZETO = Izbor(

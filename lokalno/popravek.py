@@ -14,6 +14,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from types import SimpleNamespace as NS
+from typing import Annotated
 
 from pydantic import BaseModel, Field, create_model
 
@@ -226,9 +227,10 @@ def _zetoni(poraba: dict) -> int:
 
 # ---------------------------------------------------------------- gozdni vrt
 
-# ista polja kot Izbor, vsa neobvezna: odgovor vsebuje le spremenjena
+# ista polja in omejitve kot Izbor, vsa neobvezna: odgovor vsebuje le spremenjena. Omejitve morajo biti že tu, da jih
+# Claude vidi in da se napačen odgovor ponovi, ne pa zavrne šele ob združitvi s prejšnjim izborom.
 PopravekIzbora = create_model("PopravekIzbora", **{
-    k: (f.annotation | None, None) for k, f in sadovnjak.Izbor.model_fields.items()})
+    k: (Annotated[f.annotation, *f.metadata, Field(description=f.description)] | None, None) for k, f in sadovnjak.Izbor.model_fields.items()})
 
 
 class ClaudeZaVrt:
