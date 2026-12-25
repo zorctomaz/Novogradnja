@@ -78,6 +78,15 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
   };
   const brezKonca = (s) => s.replace(/<\/script/gi, "<\\/script");
 
+  // oprema ne sme zapirati vrat (js/oprema.js), enako kot v ogledu
+  async function zOpremo(html) {
+    if (!html.includes("userData.furn")) return html;
+    try {
+      const r = await fetch("js/oprema.js?v=20261225a");
+      return r.ok ? vstaviNaKonec(html, `<script type="module">${brezKonca(await r.text())}<\/script>`) : html;
+    } catch { return html; }
+  }
+
   // html: 3D stran; vrt: {plants, guild, swales, stats} za vrt v prizoru objekta (ali null)
   async function slikaj3d(html, vrt, obStanju) {
     let stran = vstaviNaZacetek(html, `<script>${OHRANI}<\/script>`);
@@ -322,5 +331,5 @@ if (b) b.addEventListener("click", () => {
 
   const imeDatoteke = (naziv) => (String(naziv || "projekt").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "projekt") + ".html";
 
-  window.NGIzvoz = { slikaj3d, dokument, rastline, imeDatoteke };
+  window.NGIzvoz = { zOpremo, slikaj3d, dokument, rastline, imeDatoteke };
 })();

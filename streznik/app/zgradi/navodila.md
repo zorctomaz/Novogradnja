@@ -141,6 +141,13 @@ v legendi povej, da je za podobnost potrebna naložena slika.
 - Notranjost po etažah: vsaka etaža svoja `THREE.Group` s ploščo, zunanjimi in predelnimi stenami z vrati
   (preklada 2,1 m), tlemi prostorov v barvah po namenu, stopnicami in osnovno opremo za merilo
   (postelja, kuhinjski niz, miza, sedežna, kad, WC, sodi …).
+- Oprema NIKOLI ne zapira vrat, prehodov, stopnic in oken. Preden postaviš kos, za vsaka vrata in prehod izračunaj prosto
+  cono: širina odprtine × 0,9 m na OBEH straneh stene, in noben kos je ne sme sekati. Najprej določi vrata, nato opremo.
+  - Postelja stoji z vzglavjem ob polni steni, nikoli v osi vrat tik pred njimi (tudi v ozki mansardi pod slemenom: tam
+    zamakni vrata ali posteljo). Ob vsaj eni dolgi strani, bolje ob obeh, ostane 0,6 m prostora.
+  - Med vsemi vrati sobe ostane prehod, širok vsaj 0,7 m. Omare in regali ne stojijo pred okni.
+  - Vsak kos naredi z `item`, `cabinet` ali `table` (`userData.furn`) in s slovenskim imenom, vrata z `door`
+    (`userData.door`), prehode brez krila s `k:'none'`: po teh oznakah stran po gradnji preveri opremo in jo po potrebi prestavi.
 - Izbirnik etaže (»Vse«, »Klet«, »Pritličje«, …): pokaže izbrano etažo in nižje, skrije višje in streho,
   na izbrani pokaže napise prostorov (ime, površina).
 - »Notranjost«: kamera v izbranem prostoru na višini oči 1,6 m, seznam prostorov za skok.
