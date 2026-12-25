@@ -87,3 +87,43 @@ def test_vrt_na_okoliski_parceli():
     for p in plan["plants"]:
         x, _, z = p["p"]
         assert not (-5 <= x <= 5 and -4 <= z <= 4) and not (15 <= x <= 22 and -10 <= z <= -4) and abs(z - 14) >= 2.5
+
+
+def _zazidljiva(**kw):
+    """Parcela 27 × 27 m, v celoti stavbno zemljišče (kot 3061, k. o. 1451)."""
+    p = [[-13.5, -13.5], [13.5, -13.5], [13.5, 13.5], [-13.5, 13.5]]
+    return T | {"area": 729.0, "parcel": p, "zone": p, "zone_m2": 729.0} | kw
+
+
+def test_vrt_okoli_hise_na_zazidljivi_parceli():
+    osnova = _zazidljiva(roads=[{"p": [[-30, 17], [30, 17]], "w": 4.0}])
+    with pytest.raises(sadovnjak.NapakaSadovnjaka, match="ni prostora"):
+        sadovnjak.razporedi(osnova, sadovnjak.PRIVZETO)
+    Z = sadovnjak.okoli_hise(osnova, {"dolzina": 10, "sirina": 8})
+    plan = sadovnjak.razporedi(Z, sadovnjak.PRIVZETO)
+    c = plan["stats"]["count"]
+    assert plan["okoli_hise"] and Z["dovoz"] and c["low"] + c["canopy"] >= 3 and c["shrub"] and c["hedge"]
+    for p in plan["plants"]:
+        x, _, z = p["p"]
+        assert not (abs(x) < 5 and abs(z) < 5) and max(abs(x), abs(z)) < 13.5
+        assert not (abs(x) < 2 and z > 5) or not Z["dovoz"] or abs(x - Z["roads"][-1]["p"][0][0]) >= 2.4
+
+
+def test_okoli_hise_le_kadar_drugje_ni_prostora():
+    assert sadovnjak.okoli_hise(T) is T and "okoli_hise" not in sadovnjak.razporedi(T, sadovnjak.PRIVZETO)
+    majhna = _zazidljiva(area=80.0)
+    assert sadovnjak.okoli_hise(majhna) is majhna
+    assert not sadovnjak.okoli_hise(_zazidljiva())["dovoz"]
+
+
+def test_brez_prostora_ne_klice_claude(monkeypatch):
+    from app.vrste import sadovnjak as vrsta
+    p = [[-5, -4], [5, -4], [5, 4], [-5, 4]]
+    monkeypatch.setattr(vrsta, "teren_parcele", lambda *a, **k: T | {"area": 80.0, "parcel": p, "zone": p})
+    c, n = LazniClaude(sadovnjak.PRIVZETO), SimpleNamespace(sadovnjak_model="claude-opus-5-5", sadovnjak_napor="low")
+    with pytest.raises(sadovnjak.NapakaSadovnjaka, match="ni prostora"):
+        vrsta.obdelaj(vrsta.Vhod(ko="1", st="1"), nastavitve=n, claude=c)
+    assert not c.klici
+    monkeypatch.setattr(vrsta, "teren_parcele", lambda *a, **k: _zazidljiva())
+    r = vrsta.obdelaj(vrsta.Vhod(ko="1", st="1", projekt={"objekt": {"dolzina": 9}}), nastavitve=n, claude=c)
+    assert len(c.klici) == 1 and r.povzetek["stevilo"]["hedge"] and "okoli hiše" in r.povzetek["izbor"]["opombe"][0]

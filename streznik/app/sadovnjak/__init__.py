@@ -15,17 +15,27 @@ from pathlib import Path
 from typing import Annotated
 
 import numpy as np
+from shapely import union_all
+from shapely.affinity import rotate
+from shapely.geometry import LineString, Polygon, box
+from shapely.ops import nearest_points
+from shapely.validation import make_valid
 from pydantic import BaseModel, BeforeValidator, Field
 
 from ..napake import NapakaObdelave
 from ..opn.branje import strosek_usd
 from ..opn.viri import sestej_porabo
+from ..gis.teren import GRADBENA_M2, NAJMANJSI_VRT_M2
+from ..zgradi.lega import najdi_lege
 
 MAPA = Path(__file__).parent
 MESTO = "/*DATA*/null"
 NAJVEC_M2 = 20_000
 # ob spremembi pravil razporeditve povečaj: popravek starejšega vrta ga razporedi znova tudi z istimi vrstami
-RAZPOREDITEV = 2
+RAZPOREDITEV = 3
+# ovoj hiše (z napušči), kadar mer ni; dovoz pustimo prost, če je cesta ob parceli
+OVOJ_HISE = (12, 10)
+DOVOZ_M, CESTA_OB_PARCELI_M = 3.0, 15.0
 
 
 class NapakaSadovnjaka(NapakaObdelave):
@@ -201,6 +211,48 @@ def zemljisce_vrta(T: dict) -> dict:
                 "zone_m2": 0.0, "raba": []}
 
 
+def okoli_hise(T: dict, objekt: dict | None = None) -> dict:
+    """Teren za vrt okoli hiše, kadar je (skoraj) vsa parcela zazidljiva: namesto cele cone ostane prosto le mesto za hišo in dovoz.
+
+    Vrt in 3D model nastajata hkrati, zato je mesto hiše izračunano z isto kodo kot lege za 3D model (lega.py). Smer hiše
+    izbere šele Claude, zato zajame vse. Rastline, ki bi vseeno stale v hiši ali na terasi, izpusti prikaz (js/vrt-v-prizoru.js).
+    """
+    if T.get("vrt") or T.get("area", 0) < GRADBENA_M2 or len(T.get("zone") or []) < 3:
+        return T
+    parcela, cona = make_valid(Polygon(T["parcel"])), make_valid(Polygon(T["zone"]))
+    if parcela.difference(cona.buffer(3)).area >= NAJMANJSI_VRT_M2:
+        return T  # zunaj zazidljivega dela je prostora dovolj
+    o = objekt or {}
+    d, s = sorted((float(o.get(k) or 0) + 1 if o.get(k) else v for k, v in zip(("dolzina", "sirina"), OVOJ_HISE)), reverse=True)
+    smeri: dict[str, list[dict]] = {}
+    for x in (najdi_lege(T) or {}).get("lege", []):
+        smeri.setdefault(x["smer"], []).append(x)
+    hise = []
+    for lege in smeri.values():
+        # lege so od največje do najmanjše: najmanjša, v katero gre hiša, sicer največja
+        x = next((x for x in reversed(lege) if x["ovoj_m"][0] >= d and x["ovoj_m"][1] >= s), lege[0])
+        a, b = x["lokalna_x_m"] / 2, x["lokalna_z_m"] / 2
+        # z kaže proti jugu, zato je rotation.y v tej ravnini zasuk v nasprotno smer
+        hise.append(rotate(box(x["x"] - a, x["z"] - b, x["x"] + a, x["z"] + b), -x["rotation_y_stopinj"], origin=(x["x"], x["z"])))
+    if not hise:  # odmikov ni mogoče izpolniti: najmanjša hiša v sredini cone
+        c = cona.centroid
+        hise = [box(c.x - 4, c.y - 3, c.x + 4, c.y + 3)]
+    hisa = union_all(hise).convex_hull
+    ceste = [LineString(c["p"]) for c in T.get("roads", []) if len(c["p"]) >= 2]
+    cesta = min(ceste, key=parcela.distance, default=None)
+    dovoz = []
+    if cesta is not None and parcela.distance(cesta) <= CESTA_OB_PARCELI_M:
+        a, b = nearest_points(hisa, cesta)
+        dovoz = [{"p": [[round(q.x, 2), round(q.y, 2)] for q in (a, b)], "w": DOVOZ_M}]
+    return T | {"zone": [[round(x, 2), round(z, 2)] for x, z in list(hisa.exterior.coords)[:-1]],
+                "roads": [*T.get("roads", []), *dovoz], "okoli_hise": True, "dovoz": bool(dovoz)}
+
+
+def preveri_prostor(T: dict, stats: dict) -> None:
+    """Napaka, če na parceli ni prostora za nobeno rastlino. Lega rastlin ni odvisna od vrst, zato pred klicem Claude."""
+    razporedi(T, PRIVZETO, stats)
+
+
 def statistika(T: dict) -> dict:
     G = T["grid"]
     nx, ny, x0, z0, H, FL = G["nx"], G["ny"], G["x0"], G["z0"], G["h"], T["floor"]
@@ -248,6 +300,8 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None) -> dict:
     def xz(u, v):
         return (u * du[0] + v * dv[0], u * du[1] + v * dv[1])
 
+    okoli = bool(T.get("okoli_hise"))
+
     def izven_cone(x, z, m=3.0):
         return not Z or (not _inside(x, z, Z) and _bd(x, z, Z) >= m)
 
@@ -260,7 +314,7 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None) -> dict:
                 and not any(_segd(x, z, a_, b_) < s for s, p in ceste for a_, b_ in zip(p, p[1:])))
 
     def okb(x, z, m):
-        return _inside(x, z, P) and _bd(x, z, P) >= m and izven_cone(x, z) and prosto(x, z)
+        return _inside(x, z, P) and _bd(x, z, P) >= m and izven_cone(x, z, max(m, 1.5) if okoli else 3.0) and prosto(x, z)
 
     t1, t2 = stats["_t1"], stats["_t2"]
 
@@ -431,7 +485,7 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None) -> dict:
     st = {k: v for k, v in stats.items() if not k.startswith("_")}
     st |= dict(guild=len(gd), swales=len(sw),
                count={k: sum(v for (kk, _), v in C.items() if kk == k) for k in ["canopy", "low", "shrub", "hedge", "herb"]})
-    return dict(stats=st, plants=plants, guild=gd, swales=sw, obmocje=P)
+    return dict(stats=st, plants=plants, guild=gd, swales=sw, obmocje=P, **({"okoli_hise": True} if okoli else {}))
 
 
 # ---------------------------------------------------------------- stran

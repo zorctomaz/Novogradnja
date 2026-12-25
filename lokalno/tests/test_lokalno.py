@@ -327,6 +327,26 @@ def test_opravilo_z_enim_delom_prenese_ostale(lazni):
     assert g.nacrtaj() == "popravek" and g.preneseni == ["v2"] and c.klici == 0
 
 
+def test_nov_vrt_ob_obstojecem_modelu(lazni, monkeypatch):
+    """Opravilo samo za vrt: model se prenese v prikaz, vrt pa dobi mere objekta iz zadnjega modela iste parcele."""
+    dobil = []
+
+    def obdelaj(vhod, **_):
+        dobil.append(vhod.projekt)
+        return Rezultat({"stroski": {"vhod": 1, "izhod": 1}}, {"plan.json": (b"{}", "application/json")})
+
+    class S(LaznaSeja):
+        def koncane(self, _):
+            return [_obd("x", "zgradi", st="9", objekt={"dolzina": 30}), _obd("m", "zgradi", objekt={"dolzina": 11})]
+    v = delavec.VRSTE["sadovnjak"]
+    monkeypatch.setitem(delavec.VRSTE, "sadovnjak", type(v)(v.vhod, obdelaj, None))
+    c, _ = lazni()
+    s = S()
+    g = delavec.Gradnja(s, {"id": "o", "projekt_id": "p", "vhod": {"sadovnjak": {"ko": "1432", "st": "1"}}}, c)
+    assert g.nacrtaj() == "polna" and g.zazeni() is True
+    assert dobil == [{"objekt": {"dolzina": 11}}] and [t["p_obdelava"] for i, t in s.klici if i == "prenesi_lokalno"] == ["m"]
+
+
 # ---------------------------------------------------------------- več opravil hkrati
 def _vrsta(monkeypatch, tmp_path, obdelaj):
     v = delavec.VRSTE["zgradi"]
