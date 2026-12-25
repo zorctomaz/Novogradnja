@@ -142,11 +142,6 @@
         if (error) throw new Napaka(prevod(error));
         return data;
       },
-      // ali sme ta račun sprožiti generiranje (seznam public.dovoljeni_generatorji); ob napaki »ne«
-      async smemGenerirati() {
-        const { data, error } = await (await c()).rpc("smem_generirati");
-        return !error && data === true;
-      },
       // gradnja na uporabnikovem računalniku (ukaz /zgradi_web): zapiše opravilo, računalnik ga prevzame
       async posljiLokalno(projektId, vhod) {
         const { data, error } = await (await c()).rpc("poslji_lokalno", { p_projekt: projektId, p_vhod: vhod });
@@ -396,7 +391,6 @@
         if (!window.NG_PRIMER_OPN) await nalozi("js/primer-opn.js");
         return window.NG_PRIMER_OPN;
       },
-      async smemGenerirati() { return true; },
       async posljiLokalno() { throw new Napaka("V predstavitvenem načinu lokalna gradnja ni na voljo."); },
       async posljiPopravek() { throw new Napaka("V predstavitvenem načinu lokalna gradnja ni na voljo."); },
       async lokalnoOpravilo() { return null; },

@@ -122,10 +122,10 @@ modele ob zavrnitvi). Oba modela podpirata `thinking: adaptive`, `effort` in `fa
 4. `model.html` in `teren.json` gresta v vedro `rezultati/<projekt>/<obdelava>/`. »Odpri 3D model« odpre
    `ogled.html?pot=…`, ki datoteko prenese s prijavo lastnika in jo pokaže v izoliranem okvirju (`sandbox`).
 
-Generiranje le za dovoljene račune: `POST /opravila` sprejme opravilo samo, če prijavljeni račun vrne `true` iz
+Generiranje na strežniku (plačljiv Claude API, stran ga ne kliče več; gumb »Obdelaj« gre v lokalno gradnjo, ki je odprta vsem) le za dovoljene račune: `POST /opravila` sprejme opravilo samo, če prijavljeni račun vrne `true` iz
 funkcije `public.smem_generirati()` (e-mail iz žetona Supabase, seznam v tabeli `public.dovoljeni_generatorji`, ki je
-prek API-ja nihče ne bere). Sicer vrne 403 `ni_dovoljeno` (»Generiranje je trenutno omogočeno le testnemu računu.«),
-`moj.html` isto sporočilo pokaže že vnaprej. Če preverba ne uspe, je generiranje zaprto. E-maili niso v repozitoriju.
+prek API-ja nihče ne bere). Sicer vrne 403 `ni_dovoljeno` (»Generiranje je trenutno omogočeno le testnemu računu.«).
+Če preverba ne uspe, je generiranje zaprto. E-maili niso v repozitoriju.
 Račun dodaš v Supabase → SQL Editor: `insert into public.dovoljeni_generatorji (email, opomba) values ('ime@primer.si', 'opomba');`,
 vsem odpreš z `values ('*', 'vsi')`, odstraniš z `delete from public.dovoljeni_generatorji where email = '…';`.
 

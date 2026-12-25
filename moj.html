@@ -304,7 +304,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
 
 <script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261225b"></script>
+<script src="js/zaledje.js?v=20261225c"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
 <script src="js/izvoz.js?v=20261224a"></script>
@@ -319,19 +319,6 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   const NG = window.NG;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const obvesti = (el, besedilo, vrsta = "err") => { el.className = "obv " + vrsta; el.textContent = besedilo; el.hidden = !besedilo; };
-  // generiranje (obdelave s Claude API) je zaenkrat le za račune s seznama v bazi; baza to preveri sama,
-  // tu le vnaprej pokažemo sporočilo. null = še ne vemo, true/false = odgovor baze
-  const NI_GEN = "Generiranje je trenutno omogočeno le testnemu računu.";
-  let smeGen = null;
-  const genZaklenjeno = (el) => { if (smeGen !== false) return false; obvesti(el, NI_GEN, "info"); return true; };
-  function oznaciZaklep() {
-    {
-      const kart = $("#kartPaket");
-      let el = kart.querySelector("[data-zaklep]");
-      if (!el) { el = document.createElement("p"); el.dataset.zaklep = ""; el.style.marginBottom = "10px"; kart.prepend(el); }
-      obvesti(el, smeGen === false ? NI_GEN : "", "info");
-    }
-  }
   if (NG.nacin === "demo") $("#demoZnak").hidden = false;
 
   // ------------------------------------------------ koda iz povezave v e-mailu
@@ -507,7 +494,6 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   async function prikazi() {
     $("#nalagam").hidden = true;
     nabiralnik();
-    smeGen = null;  // drug račun: dovoljenje za generiranje preverimo znova
     verzije = []; vseVerzije = false; clearTimeout(tikVerzij); $("#kartVerzije").hidden = true;
     if (!uporabnik) {
       javi("prijava");
@@ -746,9 +732,6 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     javi("projekt", { projekt: p.id, vec: projekti.length > 1, naziv: p.naziv, funkcije: p.funkcije, parcela: parcelaProjekta(p), objekt: (p.nastavitve || {}).objekt || {},
       zelje: ((p.nastavitve || {}).zelje || []).map((z) => z.besedilo) });
     naloziZgodovino();
-    if (NG.nacin !== "demo" && smeGen === null)
-      NG.smemGenerirati().then((v) => { smeGen = v; oznaciZaklep(); }).catch(() => {});
-    else oznaciZaklep();
   }
 
   // ------------------------------------------------ verzije obdelav (js/verzije.js)
@@ -946,7 +929,6 @@ html += sklop(S).replace(S[2], "Neobvezno: mere in obliko sicer predlagamo iz va
     if (!izbran || b.disabled) return;
     const napaka = (t, vrsta) => { obvesti(el, t, vrsta); javiObdelavo(t); };
     obvesti(el, "");
-    if (smeGen === false) { napaka(NI_GEN, "info"); return; }
     b.disabled = true;
     try {
       const par0 = preberiObrazec().parcela || {};
