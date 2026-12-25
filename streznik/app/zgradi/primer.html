@@ -385,7 +385,7 @@ function wall(par,axis,c,a0,a1,y0,y1,t,ops,mOut,mIn,out){
  const seg=(s0,s1,ya,yb)=>axis=='x'?box(par,s0,s1,ya,yb,c-t/2,c+t/2,mm):box(par,c-t/2,c+t/2,ya,yb,s0,s1,mm);
  let cur=a0; for(const o of ops.slice().sort((p,q)=>p.c-q.c)){const l=o.c-o.w/2, r=o.c+o.w/2; seg(cur,l,y0,y1); if(o.s>0) seg(l,r,y0,y0+o.s); if(y0+o.t<y1) seg(l,r,y0+o.t,y1); cur=r;
   const fw=0.06; const ins=(s0,s1,ya,yb,dt,m)=>axis=='x'?box(par,s0,s1,ya,yb,c-dt/2,c+dt/2,m,true):box(par,c-dt/2,c+dt/2,ya,yb,s0,s1,m,true);
-  if(o.k=='none'){}
+  if(o.k=='none'){(window.__odprtine??=[]).push({par,axis,c,l,r,y:y0});}
   else if(o.k=='door'||o.k=='gdoor'){door(par,axis,c,l,r,y0,y0+o.t,out,o.k=='gdoor',o.flip);}
   else {ins(l,r,y0+o.s,y0+o.t,0.02,mGlass); ins(l,r,y0+o.s,y0+o.s+fw,t*0.6,mFrame); ins(l,r,y0+o.t-fw,y0+o.t,t*0.6,mFrame); ins(l,l+fw,y0+o.s,y0+o.t,t*0.6,mFrame); ins(r-fw,r,y0+o.s,y0+o.t,t*0.6,mFrame); if(o.w>0.8) ins(o.c-fw/2,o.c+fw/2,y0+o.s,y0+o.t,t*0.4,mFrame);}}
  seg(cur,a1,y0,y1);}
@@ -483,7 +483,7 @@ function stenaPod(par,axis,c,a0,a1,y0,vrh,t,ops,mOut,mIn,out,lom=[]){const f=typ
  const rob=(L,s)=>{let ar=0; for(let i=0;i<L.length;i++){const p=L[i],q=L[(i+1)%L.length]; ar+=p.x*q.y-q.x*p.y;} const K=(ar>0)==s?L:L.slice().reverse(); for(let i=0;i<K.length;i++){const p=K[i],q=K[(i+1)%K.length],h=t/2; if(Math.hypot(p.x-q.x,p.y-q.y)<1e-6) continue; const A=W(p.x,p.y,h),B_=W(q.x,q.y,h),C=W(q.x,q.y,-h),E=W(p.x,p.y,-h); dodaj(A,C,B_,0); dodaj(A,E,C,0);}};
  rob(sh.getPoints(),true); for(const h of sh.holes) rob(h.getPoints(),false);
  const o3=mreza(par,tri,[mOut,mIn]);
- for(const [o,pts] of okna){if(o.k=='none') continue; if(o.k=='door'||o.k=='gdoor'){door(par,axis,c,o.c-o.w/2,o.c+o.w/2,y0+0.02,y0+o.t,out,o.k=='gdoor',o.flip); continue;} steklo(par,axis,c,pts,o.deli);}
+ for(const [o,pts] of okna){if(o.k=='none'){(window.__odprtine??=[]).push({par,axis,c,l:Math.min(...pts.map(p=>p[0])),r:Math.max(...pts.map(p=>p[0])),y:y0}); continue;} if(o.k=='door'||o.k=='gdoor'){door(par,axis,c,o.c-o.w/2,o.c+o.w/2,y0+0.02,y0+o.t,out,o.k=='gdoor',o.flip); continue;} steklo(par,axis,c,pts,o.deli);}
  return o3;}
 // steklo s tankim okvirjem v poljubnem konveksnem poligonu [[a,y],...]; deli: število navpičnih polj (velika stekla ≈ 1 polje na 1,5 m)
 function steklo(par,axis,c,pts,deli){const W=(a,y,d)=>axis=='x'?new THREE.Vector3(a,y,c+d):new THREE.Vector3(c+d,y,a), t=[]; for(let i=1;i<pts.length-1;i++){t.push([W(...pts[0],0),W(...pts[i],0),W(...pts[i+1],0),0],[W(...pts[0],0),W(...pts[i+1],0),W(...pts[i],0),0]);} const g=mreza(par,t,[mGlass]); g.castShadow=false;
@@ -581,7 +581,7 @@ lamp(gE,0.3,y0+2.45,2.85,'pendant',7);
 cabinet(gE,'Omara',-0.62,-0.08,y0,y0+2.1,-3.75,-2.3,'x+',2,mCabF);
 box(item(gE,'Preproga',0,0,0),-2.6,-0.9,y0+0.03,y0+0.045,-1.75,-0.95,mRug);
 // vhod: klop in obešalnik
-{const g=item(gE,'Klop in obešalnik',0,0,0); box(g,0.3,1.4,y0+0.42,y0+0.46,-1.88,-1.55,mOak); for(const a of [0.34,1.36]) box(g,a-0.03,a+0.03,y0,y0+0.42,-1.86,-1.58,mOak); box(g,0.3,1.4,y0+1.65,y0+1.75,-1.88,-1.86,mOak); for(let x=0.45;x<1.4;x+=0.22) cyl(g,0.012,0.012,0.08,x,y0+1.7,-1.83,mSteel,8,Math.PI/2);}
+{const g=item(gE,'Klop in obešalnik',0,0,0); box(g,0.3,1.05,y0+0.42,y0+0.46,-1.88,-1.55,mOak); for(const a of [0.34,1.01]) box(g,a-0.03,a+0.03,y0,y0+0.42,-1.86,-1.58,mOak); box(g,0.3,1.05,y0+1.65,y0+1.75,-1.88,-1.86,mOak); for(let x=0.45;x<1.03;x+=0.22) cyl(g,0.012,0.012,0.08,x,y0+1.7,-1.83,mSteel,8,Math.PI/2);}
 lamp(gE,2.0,y0+2.0,-1.93,'wall',3,5);
 // kopalnica
 {const g=item(gE,'Tuš',0,0,0); box(g,2.15,2.78,y0,y0+0.06,-3.78,-2.95,mWhite); box(g,2.1,2.12,y0+0.06,y0+2.0,-3.78,-2.95,mGlass); cyl(g,0.1,0.1,0.015,2.5,y0+2.05,-3.4,mSteel,20); cyl(g,0.01,0.01,0.35,2.5,y0+2.2,-3.6,mSteel,8,Math.PI/3);}

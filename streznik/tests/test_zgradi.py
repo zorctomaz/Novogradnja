@@ -153,4 +153,6 @@ def test_primer_je_usklajen_z_gradniki():
     from primer_zgradi import sestavi
     html = sestavi((koren / "model.html").read_text(encoding="utf-8"), (zgradi.MAPA / "gradniki.js").read_text(encoding="utf-8"))
     assert html == zgradi.primer(), "poženi python3 streznik/orodja/primer_zgradi.py"
+    # po teh oznakah js/oprema.js najde opremo, vrata in prehode
+    assert "userData.furn=true" in html and "userData.door=true" in html and html.count("window.__odprtine") == 2
     assert 'src="js/' not in html and "np-cta" not in html

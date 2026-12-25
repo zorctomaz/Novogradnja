@@ -46,7 +46,7 @@ function stenaPod(par,axis,c,a0,a1,y0,vrh,t,ops,mOut,mIn,out,lom=[]){const f=typ
  const rob=(L,s)=>{let ar=0; for(let i=0;i<L.length;i++){const p=L[i],q=L[(i+1)%L.length]; ar+=p.x*q.y-q.x*p.y;} const K=(ar>0)==s?L:L.slice().reverse(); for(let i=0;i<K.length;i++){const p=K[i],q=K[(i+1)%K.length],h=t/2; if(Math.hypot(p.x-q.x,p.y-q.y)<1e-6) continue; const A=W(p.x,p.y,h),B_=W(q.x,q.y,h),C=W(q.x,q.y,-h),E=W(p.x,p.y,-h); dodaj(A,C,B_,0); dodaj(A,E,C,0);}};
  rob(sh.getPoints(),true); for(const h of sh.holes) rob(h.getPoints(),false);
  const o3=mreza(par,tri,[mOut,mIn]);
- for(const [o,pts] of okna){if(o.k=='none') continue; if(o.k=='door'||o.k=='gdoor'){door(par,axis,c,o.c-o.w/2,o.c+o.w/2,y0+0.02,y0+o.t,out,o.k=='gdoor',o.flip); continue;} steklo(par,axis,c,pts,o.deli);}
+ for(const [o,pts] of okna){if(o.k=='none'){(window.__odprtine??=[]).push({par,axis,c,l:Math.min(...pts.map(p=>p[0])),r:Math.max(...pts.map(p=>p[0])),y:y0}); continue;} if(o.k=='door'||o.k=='gdoor'){door(par,axis,c,o.c-o.w/2,o.c+o.w/2,y0+0.02,y0+o.t,out,o.k=='gdoor',o.flip); continue;} steklo(par,axis,c,pts,o.deli);}
  return o3;}
 // steklo s tankim okvirjem v poljubnem konveksnem poligonu [[a,y],...]; deli: število navpičnih polj (velika stekla ≈ 1 polje na 1,5 m)
 function steklo(par,axis,c,pts,deli){const W=(a,y,d)=>axis=='x'?new THREE.Vector3(a,y,c+d):new THREE.Vector3(c+d,y,a), t=[]; for(let i=1;i<pts.length-1;i++){t.push([W(...pts[0],0),W(...pts[i],0),W(...pts[i+1],0),0],[W(...pts[0],0),W(...pts[i+1],0),W(...pts[i],0),0]);} const g=mreza(par,t,[mGlass]); g.castShadow=false;

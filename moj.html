@@ -263,7 +263,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/zaledje.js?v=20261225d"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
-<script src="js/izvoz.js?v=20261225a"></script>
+<script src="js/izvoz.js?v=20261225b"></script>
 <script src="js/pregled.js?v=20261222a"></script>
 <script src="js/katastrske-obcine-seznam.js?v=20261225a"></script>
 <script src="js/katastrske-obcine.js?v=20261225a"></script>
@@ -1025,6 +1025,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       let slike = [], html3d = modelHtml;
       if (!html3d && potVrt) html3d = await besedilo(potVrt).catch(() => null);
       if (html3d) html3d = await NGIzvoz.sosedje(html3d);
+      if (html3d) html3d = await NGIzvoz.zOpremo(html3d);
       if (html3d) slike = await NGIzvoz.slikaj3d(html3d, modelHtml && !demo ? vrtPrizor : null, (t) => { st.textContent = t; });
       st.textContent = "Sestavljam dokument …";
       const html = NGIzvoz.dokument({ projekt: p, opn, z3d: demo ? (modelHtml ? {} : null) : zadnji3d, modelHtml: html3d,

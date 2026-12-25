@@ -146,6 +146,7 @@ tega neposredno odvisno (mere, površine, napisi, legenda, tabela skladnosti z O
 Če bi sprememba kršila pogoje OPN iz tabele na strani, naredi najbližjo skladno različico in to napiši v legendi.
 Če sprememba premakne ali zasuka objekt, zasukaj celo hišo in ne le strehe, cel tloris z balkonom in teraso pa mora
 ostati v zazidljivem delu (zone). Obstoječo stavbo, ki bi bila napoti, odstrani in na to opozori na 3D modelu in v legendi.
+Oprema ne sme zapirati vrat, prehodov in oken: pred vrati ostane na obeh straneh vsaj 0,9 m prostora.
 Mesto `/*TEREN*/null` pusti pri miru: tja koda vstavi teren.
 
 Odgovori samo z zamenjavami, brez razlage in brez oznak ```. Vsaka ima natanko to obliko:
