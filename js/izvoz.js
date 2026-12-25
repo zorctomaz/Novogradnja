@@ -1,11 +1,12 @@
-// Izvoz projekta: vse podatke (parcela, pogoji OPN, zasnova objekta, gozdni vrt, rastline s cenami,
-// slike 3D pogledov) zapakira v en samostojen HTML dokument s tiskalnim slogom (@media print),
-// ki ga brskalnik shrani kot PDF (Natisni → Shrani kot PDF). Uporablja ga moj.html (gumb »Izvozi projekt«).
-//   NGIzvoz.slikaj3d(html, vrtPlan?) → [{naslov, src}]   slike pogledov iz 3D strani (model.html ali sadovnjak.html)
-//   NGIzvoz.dokument({...})          → besedilo HTML dokumenta (z vodnikom za gradnjo iz js/vodnik.js, če je naložen)
+// Izvoz projekta: slike 3D pogledov, 3D model in samostojen HTML dokument (parcela, pogoji OPN, zasnova, vrt, cene).
+// Izbiro vsebine in formatov ter zapis datotek vodi js/izvoz-izbira.js, PDF sestavi js/izvoz-pdf.js, DXF in IFC js/izvoz-cad.js.
+//   NGIzvoz.pogledi(html)                → kaj 3D stran ponuja (pogledi, etaže, notranjost, prerez …), prebrano iz njenih gumbov
+//   NGIzvoz.zajemi3d(html, vrt, zelja)   → {slike: [{id, vrsta, naslov, src, png?}], paket: ArrayBuffer | null}
+//   NGIzvoz.dokument({...})              → besedilo HTML dokumenta (z vodnikom za gradnjo iz js/vodnik.js, če je naložen)
 // Slike naredimo v izoliranem okvirju (sandbox brez dostopa do prijave): vanj vstavimo kratek modul,
-// ki prestreže renderer strani (kot js/vrt-v-prizoru.js), kamero zavrti okoli točke, v katero gleda,
-// in vrne posnetke platna. Če stran ne uporablja Three.js prek uvoza 'three', vrnemo vsaj privzeti pogled.
+// ki prestreže renderer strani (kot js/vrt-v-prizoru.js), klika gumbe strani (Pogled, Etaža, Notranjost, Prerez …)
+// in vrne posnetke platna. Če stran teh gumbov nima, kamero zavrti okoli točke, v katero gleda; če ne uporablja
+// Three.js prek uvoza 'three', vrnemo vsaj privzeti pogled. 3D formate naredi izvoz v sami strani (window.__zidanicaExport).
 (() => {
   "use strict";
   // cenik: okvirne cene na kos (vir streznik/app/sadovnjak/cenik.json, kopijo tu osveži src/cenik.py)
@@ -20,53 +21,164 @@
   const SLOJ = { canopy: "Visoka drevesa", low: "Nizka drevesa in dušikovci", shrub: "Grmovnice", herb: "Začimbnice", hedge: "Živa meja", guild: "Gilde pod drevesi" };
 
   // ------------------------------------------------ slike 3D pogledov
-  // modul v okvirju: zabeleži zadnje risanje na zaslon (renderer, prizor, kamera), nato naredi poglede
+  // modul v okvirju: zabeleži zadnje risanje na zaslon (renderer, prizor, kamera), nato naredi izbrane poglede
   const ZAJEM = `
 import * as THREE from 'three';
 const zad = {};
 const prej = THREE.Scene.prototype.onBeforeRender;
 THREE.Scene.prototype.onBeforeRender = function (r, s, c) {
-  if (c && !r.getRenderTarget()) { zad.r = r; zad.s = s; zad.c = c; zad.t = performance.now(); }
+  if (c && c.isPerspectiveCamera && !r.getRenderTarget()) { zad.r = r; zad.s = s; zad.c = c; }
   return prej.apply(this, arguments);
 };
-window.__NG_ZAJEM = () => {
+const cakaj = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const el = (q) => document.querySelector(q);
+const klik = (e) => { if (e) e.click(); return !!e; };
+const vklopljen = (e) => !!e && e.getAttribute('aria-pressed') === 'true';
+const W = 1800, H = 1200;
+window.__NG_ZAJEM = async (zelja, napredek, poslji) => {
+  for (let i = 0; i < 80 && !zad.r; i++) await cakaj(250);  // počasna naprava: počakamo na prvo risanje
   const { r, s, c } = zad;
   if (!r) return null;
   const cv = r.domElement, slike = [];
-  const posnemi = (naslov) => { try { r.render(s, c); slike.push({ naslov, src: cv.toDataURL('image/jpeg', 0.86) }); } catch (e) { console.warn('zajem', e); } };
-  const pos = c.position.clone(), q = c.quaternion.clone(), up = c.up.clone();
+  const velikost = (w, h) => { r.setPixelRatio(1); r.setSize(w, h, false); c.aspect = w / h; c.updateProjectionMatrix(); };
+  const mirno = () => velikost(300, 200);  // med pogledi stran riše majhno sliko, da počasna naprava ne zastaja
+  const slika = (id, vrsta, naslov, platno) => {
+    const o = { id, vrsta, naslov, src: platno.toDataURL('image/jpeg', 0.88), w: platno.width, h: platno.height };
+    if (zelja.png) o.png = platno.toDataURL('image/png');
+    slike.push(naslov); poslji(o); napredek(naslov);
+  };
+  const posnemi = (id, vrsta, naslov) => { try { velikost(W, H); r.render(s, c); slika(id, vrsta, naslov, cv); } catch (e) { console.warn('zajem', e); } mirno(); };
+  // kamera se po kliku premakne mehko; počakamo, da obmiruje
+  const umiri = async () => { const p = new THREE.Vector3(); for (let i = 0; i < 30; i++) { p.copy(c.position); await cakaj(100); if (i && p.distanceTo(c.position) < 1e-3) break; } };
   // točka, v katero gleda kamera: presečišče žarka iz sredine z vidnimi mrežami
-  const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(0, 0), c);
-  const mreze = []; s.traverse((o) => { if (o.isMesh && o.visible && o.geometry && !o.isInstancedMesh) mreze.push(o); });
-  let cilj = null;
-  try { const h = ray.intersectObjects(mreze, false)[0]; if (h && h.distance < 5000) cilj = h.point.clone(); } catch { /* brez presečišča */ }
-  if (!cilj) cilj = pos.clone().add(new THREE.Vector3(0, 0, -1).applyQuaternion(q).multiplyScalar(40));
-  const odmik = pos.clone().sub(cilj), d = Math.max(5, odmik.length());
-  posnemi('Privzeti pogled');
-  const pogled = (naslov, p, gor = [0, 1, 0]) => { c.position.copy(p); c.up.set(...gor); c.lookAt(cilj); c.updateMatrixWorld(); posnemi(naslov); };
-  const vod = Math.hypot(odmik.x, odmik.z) || d * 0.8, vis = Math.max(odmik.y, d * 0.35), kot0 = Math.atan2(odmik.x, odmik.z);
-  for (const [naslov, k] of [['Pogled z nasprotne strani', Math.PI], ['Pogled s strani (levo)', Math.PI / 2], ['Pogled s strani (desno)', -Math.PI / 2]])
-    pogled(naslov, new THREE.Vector3(cilj.x + Math.sin(kot0 + k) * vod, cilj.y + vis, cilj.z + Math.cos(kot0 + k) * vod));
-  pogled('Tloris (pogled od zgoraj, sever zgoraj)', new THREE.Vector3(cilj.x, cilj.y + d * 1.25, cilj.z), [0, 0, -1]);
-  c.position.copy(pos); c.quaternion.copy(q); c.up.copy(up); c.updateMatrixWorld();
-  try { r.render(s, c); } catch { /* naslednja slika */ }
-  return slike;
-};`;
-  // klasični skript na začetku strani: platna WebGL ohranijo sliko, da jo lahko preberemo tudi brez Three.js
+  const cilj = () => {
+    const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(0, 0), c);
+    const mreze = []; s.traverse((o) => { if (o.isMesh && o.visible && o.geometry && !o.isInstancedMesh) mreze.push(o); });
+    try { const h = ray.intersectObjects(mreze, false)[0]; if (h && h.distance < 5000) return h.point.clone(); } catch { /* brez presečišča */ }
+    return c.position.clone().add(new THREE.Vector3(0, 0, -1).applyQuaternion(c.quaternion).multiplyScalar(40));
+  };
+  const pogledi = zelja.pogledi || [];
+  if (vklopljen(el('#bIso'))) klik(el('#bIso'));  // slike brez plastnic
+
+  for (const v of pogledi.filter((x) => x.startsWith('v:'))) {
+    const b = [...document.querySelectorAll('[data-v]')].find((x) => x.dataset.v === v.slice(2));
+    if (!klik(b)) continue;
+    await umiri(); posnemi(v, 'pogled', b.textContent.trim());
+  }
+  const splosni = pogledi.filter((x) => x.startsWith('g:'));
+  if (splosni.length) {
+    const pos = c.position.clone(), q = c.quaternion.clone(), up = c.up.clone(), t = cilj(), odmik = pos.clone().sub(t), d = Math.max(5, odmik.length());
+    const vod = Math.hypot(odmik.x, odmik.z) || d * 0.8, vis = Math.max(odmik.y, d * 0.35), kot0 = Math.atan2(odmik.x, odmik.z);
+    const okoli = (k) => new THREE.Vector3(t.x + Math.sin(kot0 + k) * vod, t.y + vis, t.z + Math.cos(kot0 + k) * vod);
+    const kam = { 'g:0': ['Privzeti pogled'], 'g:1': ['Z nasprotne strani', okoli(Math.PI)], 'g:2': ['S strani', okoli(Math.PI / 2)], 'g:3': ['Od zgoraj', new THREE.Vector3(t.x, t.y + d * 1.25, t.z), [0, 0, -1]] };
+    for (const id of splosni) {
+      const [naslov, p, gor] = kam[id] || []; if (!naslov) continue;
+      if (p) { c.position.copy(p); c.up.set(...(gor || [0, 1, 0])); c.lookAt(t); c.updateMatrixWorld(); }
+      posnemi(id, 'pogled', naslov);
+      c.position.copy(pos); c.quaternion.copy(q); c.up.copy(up); c.updateMatrixWorld();
+    }
+  }
+
+  // tlorisi: izbrana etaža brez zgornjih in strehe, vzporedna projekcija od zgoraj, poravnana z objektom
+  if (zelja.etaze) {
+    const etaze = [...document.querySelectorAll('[data-f]')].filter((b) => b.dataset.f !== 'all');
+    klik(el('[data-f="all"]')); await umiri();
+    const vidno = new Set(); s.traverse((o) => { if (o.visible) vidno.add(o); });
+    let okvir = null;
+    for (const b of etaze) {
+      klik(b); await umiri();
+      if (!okvir) {  // obseg objekta: deli, ki jih je izbira etaže skrila (streha, zgornje etaže)
+        s.updateMatrixWorld(true);
+        const skrito = []; s.traverse((o) => { if (vidno.has(o) && !o.visible && !o.isSprite && !skrito.some((x) => x.getObjectById(o.id))) skrito.push(o); });
+        const os = new THREE.Vector3(1, 0, 0); if (skrito[0]) os.transformDirection(skrito[0].matrixWorld).setY(0).normalize();
+        const naz = new THREE.Vector3(-os.z, 0, os.x), v = new THREE.Vector3(), m = [1e9, -1e9, 1e9, -1e9, -1e9];
+        for (const g of skrito) g.traverse((o) => {
+          if (!o.isMesh || o.isInstancedMesh || !o.geometry) return;
+          o.geometry.computeBoundingBox(); const k = o.geometry.boundingBox;
+          for (let i = 0; i < 8; i++) { v.set(i & 1 ? k.max.x : k.min.x, i & 2 ? k.max.y : k.min.y, i & 4 ? k.max.z : k.min.z).applyMatrix4(o.matrixWorld);
+            const a = v.dot(os), z = v.dot(naz); m[0] = Math.min(m[0], a); m[1] = Math.max(m[1], a); m[2] = Math.min(m[2], z); m[3] = Math.max(m[3], z); m[4] = Math.max(m[4], v.y); }
+        });
+        if (m[0] > m[1]) { const t = cilj(); m[0] = t.x - 9; m[1] = t.x + 9; m[2] = t.z - 9; m[3] = t.z + 9; m[4] = t.y + 10; }
+        okvir = { os, naz, m };
+      }
+      const { os, naz, m } = okvir, rob = 1.4, sx = m[1] - m[0] + 2 * rob, sz = m[3] - m[2] + 2 * rob;
+      const w = W, h = Math.round(W * Math.min(1.2, Math.max(0.55, sz / sx))), pol = Math.max(sx / w, sz / h) / 2;
+      const k = new THREE.OrthographicCamera(-w * pol, w * pol, h * pol, -h * pol, 0.1, 400);
+      k.position.copy(os.clone().multiplyScalar((m[0] + m[1]) / 2)).add(naz.clone().multiplyScalar((m[2] + m[3]) / 2)); k.position.y = m[4] + 60;
+      k.up.copy(naz).negate(); k.lookAt(k.position.x, 0, k.position.z); k.updateMatrixWorld();
+      const nasadi = []; s.children.forEach((o) => { if (o.isInstancedMesh && o.visible) { nasadi.push(o); o.visible = false; } });
+      try {
+        velikost(w, h); r.render(s, k);
+        const p = document.createElement('canvas'); p.width = w; p.height = h; const x = p.getContext('2d'); x.drawImage(cv, 0, 0);
+        // merilo in smer severa
+        const px = 1 / (2 * pol), dol = [10, 5, 2, 1].find((d) => d * px < w * 0.3) || 1;
+        x.fillStyle = 'rgba(255,250,241,.92)'; x.fillRect(30, h - 104, dol * px + 60, 74); x.fillStyle = '#4a2f22'; x.fillRect(60, h - 58, dol * px, 8); x.fillRect(60, h - 68, 4, 28); x.fillRect(56 + dol * px, h - 68, 4, 28);
+        x.font = '600 28px Inter,system-ui,sans-serif'; x.textAlign = 'center'; x.fillText(dol + ' m', 60 + dol * px / 2, h - 72);
+        x.translate(w - 100, 100); x.fillStyle = 'rgba(255,250,241,.92)'; x.beginPath(); x.arc(0, 0, 66, 0, 7); x.fill();
+        x.rotate(Math.atan2(-os.z, naz.z)); x.fillStyle = '#b35234'; x.beginPath(); x.moveTo(0, -32); x.lineTo(17, 34); x.lineTo(0, 22); x.lineTo(-17, 34); x.fill();
+        x.fillStyle = '#4a2f22'; x.font = '700 24px Inter,system-ui,sans-serif'; x.fillText('S', 0, -38);
+        slika('f:' + b.dataset.f, 'tloris', 'Tloris: ' + b.textContent.trim(), p);
+      } catch (e) { console.warn('tloris', e); }
+      nasadi.forEach((o) => { o.visible = true; }); mirno();
+    }
+    klik(el('[data-f="all"]')); await umiri();
+  }
+  if (zelja.prerez && klik(el('#bCut'))) { await umiri(); posnemi('prerez', 'prerez', 'Prerez'); klik(el('#bCut')); await umiri(); }
+  if (zelja.izkop && klik(el('#bDig'))) { await umiri(); posnemi('izkop', 'izkop', 'Izkop (rdeče) in nasip (modro)'); klik(el('#bDig')); await umiri(); }
+  if (zelja.prostori && klik(el('#bIn'))) {
+    await umiri();
+    const n = Math.min(14, document.querySelectorAll('#rooms button').length);
+    for (let i = 0; i < n; i++) {  // stran seznam prostorov ob kliku nariše znova
+      const b = document.querySelectorAll('#rooms button')[i]; if (!b) break;
+      const ime = b.textContent.trim(); klik(b); await umiri(); posnemi('r:' + i, 'notranjost', ime);
+    }
+    if (vklopljen(el('#bIn'))) klik(el('#bIn'));
+  }
+  return slike.length;
+};
+// izvoz modela ne potrebuje risanja
+window.__NG_USTAVI = () => { if (zad.r) zad.r.setAnimationLoop(null); };`;
+  // klasični skript na začetku strani: platna WebGL ohranijo sliko, da jo lahko preberemo tudi brez Three.js;
+  // »manj gibanja« pomeni, da kamera strani takoj skoči na izbrani pogled
   const OHRANI = `(() => { const g = HTMLCanvasElement.prototype.getContext;
 HTMLCanvasElement.prototype.getContext = function (t, o) { if (/webgl/i.test(t)) o = Object.assign({}, o, { preserveDrawingBuffer: true }); return g.call(this, t, o); };
-window.addEventListener('message', (e) => {
+const mm = window.matchMedia.bind(window);
+window.matchMedia = (q) => /prefers-reduced-motion/.test(q) ? { matches: /reduce/.test(q), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : mm(q);
+window.addEventListener('message', async (e) => {
   if (!e.data || e.data.ng !== 'zajemi') return;
-  let slike = null;
-  try { slike = window.__NG_ZAJEM ? window.__NG_ZAJEM() : null; } catch (x) { console.warn('zajem', x); }
-  if (!slike || !slike.length) {
-    const cv = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
-    slike = cv ? [{ naslov: 'Pogled', src: cv.toDataURL('image/jpeg', 0.86) }] : [];
+  const zelja = e.data.zelja || {}, napredek = (t) => parent.postMessage({ ng: 'napredek', t }, '*');
+  const poslji = (slika) => parent.postMessage({ ng: 'slika', slika }, '*');
+  const utrip = setInterval(() => napredek(''), 5000);
+  let paket = null, napaka = '';
+  if (zelja.slike) {
+    let n = 0;
+    try { n = window.__NG_ZAJEM ? await window.__NG_ZAJEM(zelja, napredek, poslji) : 0; } catch (x) { console.warn('zajem', x); n = 1; }
+    if (!n) {
+      const cv = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+      if (cv) poslji({ id: 'g:0', vrsta: 'pogled', naslov: 'Pogled', src: cv.toDataURL('image/jpeg', 0.88), png: zelja.png ? cv.toDataURL('image/png') : undefined, w: cv.width, h: cv.height });
+    }
   }
-  parent.postMessage({ ng: 'slike', slike }, '*');
+  if (zelja.modeli) {
+    napredek('3D model');
+    try { if (window.__NG_USTAVI) window.__NG_USTAVI(); paket = await (await window.__zidanicaExport({ terr: zelja.modeli.teren, furn: zelja.modeli.oprema })).blob.arrayBuffer(); } catch (x) { console.warn('model', x); napaka = String(x && x.message || x); }
+  }
+  clearInterval(utrip);
+  parent.postMessage({ ng: 'konec', paket, napaka }, '*', paket ? [paket] : []);
 });
 for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { window.dispatchEvent(new Event(t)); document.dispatchEvent(new Event(t)); } catch {} }, 300);
 })();`;
+
+  // kaj je v 3D strani mogoče izbrati: gumbi so zapisani v njenem HTML, zato strani ni treba zagnati
+  function pogledi(html) {
+    const d = new DOMParser().parseFromString(html, "text/html"), ime = (b) => b.textContent.trim();
+    const v = [...d.querySelectorAll("[data-v]")].map((b) => ["v:" + b.dataset.v, ime(b)]).filter((x) => x[1]);
+    return {
+      pogledi: v.length ? v : [["g:0", "Privzeti pogled"], ["g:1", "Z nasprotne strani"], ["g:2", "S strani"], ["g:3", "Od zgoraj"]],
+      etaze: [...d.querySelectorAll("[data-f]")].filter((b) => b.dataset.f !== "all").map(ime),
+      prostori: !!d.querySelector("#bIn"), prerez: !!d.querySelector("#bCut"), izkop: !!d.querySelector("#bDig"),
+      modeli: html.includes("window.__zidanicaExport"),
+    };
+  }
 
   const vstaviNaKonec = (html, kos) => {
     const i = html.toLowerCase().lastIndexOf("</body>");
@@ -87,8 +199,9 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
     } catch { return html; }
   }
 
-  // html: 3D stran; vrt: {plants, guild, swales, stats} za vrt v prizoru objekta (ali null)
-  async function slikaj3d(html, vrt, obStanju) {
+  // html: 3D stran; vrt: {plants, guild, swales, stats} za vrt v prizoru objekta (ali null);
+  // zelja: {slike, png, pogledi: [id], etaze, prostori, prerez, izkop, modeli: {teren, oprema} | null}
+  async function zajemi3d(html, vrt, zelja, obStanju) {
     let stran = vstaviNaZacetek(html, `<script>${OHRANI}<\/script>`);
     let kos = `<script type="module">${brezKonca(ZAJEM)}<\/script>`;  // pred vrtom, da vrt ohrani naš prestreznik
     if (vrt) {
@@ -102,7 +215,7 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
     const sloj = document.createElement("div");
     sloj.setAttribute("role", "status");
     sloj.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(74,47,34,.92);color:#f3efe8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:16px/1.4 Inter,system-ui,sans-serif;padding:20px;text-align:center";
-    const nap = document.createElement("p"); nap.style.margin = "0"; nap.textContent = "Pripravljam slike 3D pogledov …";
+    const nap = document.createElement("p"); nap.style.margin = "0"; nap.textContent = "Odpiram 3D model …";
     const okv = document.createElement("div"); okv.style.cssText = "width:min(92vw,640px);aspect-ratio:3/2;overflow:hidden;border-radius:12px;background:#4a2f22";
     const f = document.createElement("iframe");
     f.setAttribute("sandbox", "allow-scripts");
@@ -110,23 +223,32 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
     okv.appendChild(f); sloj.append(nap, okv); document.body.appendChild(sloj);
     const prilagodi = () => { f.style.transform = `scale(${okv.clientWidth / 1200})`; };
     prilagodi();
-    if (obStanju) obStanju("Pripravljam slike 3D pogledov …");
+    if (obStanju) obStanju("Odpiram 3D model …");
     try {
       return await new Promise((ok) => {
-        let konec = false;
-        const zakljuci = (v) => { if (konec) return; konec = true; window.removeEventListener("message", sp); clearTimeout(t); ok(v); };
-        const sp = (e) => { if (e.source === f.contentWindow && e.data && e.data.ng === "slike") zakljuci(Array.isArray(e.data.slike) ? e.data.slike.filter((s) => /^data:image\/jpeg;base64,/.test(s.src)) : []); };
+        let konec = false, t = 0; const slike = [];
+        const zakljuci = (paket, napaka) => { if (konec) return; konec = true; window.removeEventListener("message", sp); clearTimeout(t); ok({ slike, paket, napaka }); };
+        // brez odziva 90 s: nadaljujemo s slikami, ki jih že imamo
+        const straza = () => { clearTimeout(t); t = setTimeout(() => zakljuci(null, "3D model se ni odzval."), 90000); };
+        const sp = (e) => {
+          if (e.source !== f.contentWindow || !e.data) return;
+          const d = e.data, s = d.slika; straza();
+          if (d.ng === "napredek" && d.t) { nap.textContent = "Pripravljam: " + String(d.t).slice(0, 80) + " …"; if (obStanju) obStanju(nap.textContent); }
+          if (d.ng === "slika" && s && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s.src) && s.w > 0 && s.h > 0) slike.push({ ...s, naslov: String(s.naslov) });
+          if (d.ng === "konec") zakljuci(d.paket instanceof ArrayBuffer ? d.paket : null, String(d.napaka || ""));
+        };
         window.addEventListener("message", sp);
-        const t = setTimeout(() => zakljuci([]), 45000);
+        straza();
         // stran pustimo nekaj sekund, da naloži knjižnice, teren in vrt, nato prosimo za posnetke
-        f.addEventListener("load", () => setTimeout(() => { if (!konec) f.contentWindow.postMessage({ ng: "zajemi" }, "*"); }, vrt ? 9000 : 6000));
+        f.addEventListener("load", () => setTimeout(() => { if (!konec) f.contentWindow.postMessage({ ng: "zajemi", zelja }, "*"); }, !zelja.slike ? 2500 : vrt ? 9000 : 6000));
         f.srcdoc = stran;
       });
     } finally { sloj.remove(); }
   }
 
   // ------------------------------------------------ deli dokumenta
-  function delParcela(n, opn, z3d, vrt) {
+  // [[oznaka, vrednost]] za parcelo; isto tabelo uporabi tudi PDF
+  function podatkiParcele(n, opn, z3d, vrt) {
     const p = n.parcela || {}, o = opn && opn.parcela, t = (z3d && z3d.parcela) || (vrt && vrt.rezultat && vrt.rezultat.parcela) || {};
     const s = (vrt && vrt.plan && vrt.plan.stats) || {};
     const vr = [];
@@ -142,7 +264,10 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
     const nak = s.slope ?? t.naklon, az = s.az ?? t.az;
     if (nak != null) vr.push(["Povprečni naklon", `${st(nak)} %${s.deg != null ? ` (${st(s.deg)}°)` : ""}`]);
     if (az != null) vr.push(["Lega (smer padanja)", `${smer(az)} (${st(az)}°)`]);
-    const vrst = vr.filter(([, v]) => v !== undefined && v !== null && v !== "").map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("");
+    return vr.filter(([, v]) => v !== undefined && v !== null && v !== "");
+  }
+  function delParcela(n, opn, z3d, vrt) {
+    const vrst = podatkiParcele(n, opn, z3d, vrt).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("");
     return `<section><h2>1. Parcela</h2><table class="kv">${vrst || '<tr><td class="mut">Parcela ni vpisana.</td></tr>'}</table>
       <p class="mut small">Viri: meja in kataster GURS, namenska raba PIS (OPN), teren LiDAR DMR 1 m (ARSO).</p></section>`;
   }
@@ -170,9 +295,13 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
   }
 
   const OBJEKT = [["vrsta", "Vrsta objekta"], ["dolzina", "Dolžina", " m"], ["sirina", "Širina", " m"], ["etaze", "Etaže"], ["streha", "Streha"], ["naklon", "Naklon strehe", "°"], ["kritina", "Kritina"], ["sleme", "Sleme"]];
+  function podatkiObjekta(n) {
+    const o = n.objekt || {};
+    return OBJEKT.filter(([k]) => o[k] !== undefined && o[k] !== null && o[k] !== "").map(([k, oz, en]) => [oz, (typeof o[k] === "number" ? st(o[k], o[k] % 1 ? 1 : 0) : String(o[k])) + (en || "")]);
+  }
   function delObjekt(n, z3d) {
-    const o = n.objekt || {}, zelje = Array.isArray(n.zelje) ? n.zelje : [];
-    const vr = OBJEKT.filter(([k]) => o[k] !== undefined && o[k] !== "").map(([k, oz, en]) => `<tr><th>${esc(oz)}</th><td>${esc(typeof o[k] === "number" ? st(o[k], o[k] % 1 ? 1 : 0) : o[k])}${en || ""}</td></tr>`).join("");
+    const zelje = Array.isArray(n.zelje) ? n.zelje : [];
+    const vr = podatkiObjekta(n).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("");
     const kdaj = z3d && z3d._konec ? new Date(z3d._konec).toLocaleDateString("sl-SI") : "";
     return `<section><h2>3. Zasnova objekta</h2>
       ${vr ? `<table class="kv">${vr}</table>` : '<p class="mut">Mere in oblika objekta niso vpisane; zasnova jih predlaga iz želja in pogojev OPN.</p>'}
@@ -272,19 +401,22 @@ footer.noga{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);fo
   .kv th,.kv td{padding:4px 8px}
 }`;
 
+  const kjeJe = (par, o) => [(o && o.st) || par.st ? `parcela ${(o && o.st) || par.st}` : "", (o && o.ko) || par.ko ? `k. o. ${(o && o.ko) || par.ko}` : "", (o && o.obcina) || par.obcina ? `Občina ${(o && o.obcina) || par.obcina}` : ""].filter(Boolean).join(", ");
+
   // projekt: {naziv, nastavitve}; opn: rezultat opravila opn; z3d: rezultat »zgradi« (lahko null);
   // modelHtml: besedilo 3D strani za interaktivni ogled (lahko null); vrt: {rezultat, plan} ali null; slike: [{naslov, src}]
-  function dokument({ projekt, opn, z3d, modelHtml, vrt, slike, primer }) {
+  // deli: {parcela, opn, vrt}; česar uporabnik ni izbral (false), v dokumentu ni
+  function dokument({ projekt, opn, z3d, modelHtml, vrt, slike, primer, deli = {} }) {
     const n = (projekt && projekt.nastavitve) || {}, naziv = (projekt && projekt.naziv) || "Projekt";
     const dan = new Date().toLocaleDateString("sl-SI", { day: "numeric", month: "long", year: "numeric" });
     const par = n.parcela || {}, o = opn && opn.parcela;
-    const kje = [(o && o.st) || par.st ? `parcela ${(o && o.st) || par.st}` : "", (o && o.ko) || par.ko ? `k. o. ${(o && o.ko) || par.ko}` : "", (o && o.obcina) || par.obcina ? `Občina ${(o && o.obcina) || par.obcina}` : ""].filter(Boolean).join(", ");
+    const kje = kjeJe(par, o);
     const imaObjekt = (projekt && (projekt.funkcije || []).includes("model3d")) || z3d;
     const imaVrt = (projekt && (projekt.funkcije || []).includes("sadovnjak")) || vrt;
-    let telo = delParcela(n, opn, z3d, vrt) + delOpn(opn);
+    let telo = (deli.parcela === false ? "" : delParcela(n, opn, z3d, vrt)) + (deli.opn === false ? "" : delOpn(opn));
     if (imaObjekt) telo += delObjekt(n, z3d);
     telo += delSlike(slike);
-    if (imaVrt) telo += delVrt(vrt, slike && slike.length ? 5 : 4);
+    if (imaVrt && deli.vrt !== false) telo += delVrt(vrt, slike && slike.length ? 5 : 4);
     // vodnik za gradnjo, prilagojen objektu in parceli (js/vodnik.js)
     if (imaObjekt && window.NGVodnik) {
       const t = (z3d && z3d.parcela) || {}, s = (vrt && vrt.plan && vrt.plan.stats) || {};
@@ -329,7 +461,8 @@ if (b) b.addEventListener("click", () => {
 </html>`;
   }
 
-  const imeDatoteke = (naziv) => (String(naziv || "projekt").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "projekt") + ".html";
+  // osnova imen datotek, brez končnice
+  const imeDatoteke = (naziv) => String(naziv || "projekt").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "projekt";
 
-  window.NGIzvoz = { zOpremo, slikaj3d, dokument, rastline, imeDatoteke };
+  window.NGIzvoz = { zOpremo, pogledi, zajemi3d, dokument, rastline, podatkiParcele, podatkiObjekta, kjeJe, imeDatoteke, SLOJ, eur };
 })();

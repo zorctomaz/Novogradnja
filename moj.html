@@ -226,15 +226,16 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       <div id="vrtRezultat"></div>
     </section>
 
-    <!-- ===================== Izvoz projekta v en HTML dokument (za PDF) ===================== -->
+    <!-- ===================== Izvoz projekta: izbira vsebine in datotek (js/izvoz-izbira.js) ===================== -->
     <section class="card" id="kartIzvoz" data-pl="izvoz" hidden aria-labelledby="hIzvoz" style="margin-top:20px">
       <div class="glava" style="margin-bottom:0">
         <div>
           <h2 id="hIzvoz">Izvoz projekta</h2>
-          <p class="mut small" style="margin-top:6px">Vse na enem mestu: podatki o parceli, pogoji OPN, zasnova objekta, slike 3D pogledov, gozdni vrt in seznam rastlin s cenami. Dobite en HTML dokument, ki ga odprete v brskalniku in z »Natisni → Shrani kot PDF« shranite kot PDF.</p>
+          <p class="mut small" style="margin-top:6px">Označite, kaj želite, in prenesite z enim klikom.</p>
         </div>
-        <button class="btn p" type="button" id="bIzvoz">Izvozi projekt</button>
       </div>
+      <div id="izvozIzbira"></div>
+      <button class="btn p w" type="button" id="bIzvoz" style="margin-top:16px">Izvozi izbrano</button>
       <p id="izvozStanje" class="mut small" role="status" style="margin-top:10px"></p>
       <div id="izvozNapaka" class="obv err" role="alert" hidden></div>
     </section>
@@ -256,7 +257,10 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/zaledje.js?v=20261225d"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
-<script src="js/izvoz.js?v=20261225d"></script>
+<script src="js/izvoz.js?v=20261225e"></script>
+<script src="js/izvoz-cad.js?v=20261225a"></script>
+<script src="js/izvoz-pdf.js?v=20261225a"></script>
+<script src="js/izvoz-izbira.js?v=20261225b"></script>
 <script src="js/katastrske-obcine-seznam.js?v=20261225a"></script>
 <script src="js/katastrske-obcine.js?v=20261225a"></script>
 <script src="js/verzije.js?v=20261225a"></script>
@@ -394,6 +398,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     plosca = pl;
     document.querySelectorAll("[data-pl]").forEach((el) => el.classList.toggle("vd-skrij", !el.dataset.pl.split(" ").includes(pl)));
     if (pl === "zahteve") osveziZahteve();
+    if (pl === "izvoz") pripraviIzvoz();
     // zavihek »Iskalnik parcel« je kar zemljevid čez celo ploščo
     if (pl === "iskalnik" && izbran && izbran.funkcije.includes("iskalnik")) odpriIskalnik(true); else NGIskalnik.zapri();
   }
@@ -808,7 +813,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   }
   // kartice projekta pokažejo zadnje verzije za vpisano parcelo, nikoli rezultata druge parcele
   async function naloziRezultate(p) {
-    if (NG.nacin === "demo") { javiRezultat(); return; }
+    if (NG.nacin === "demo") { javiRezultat(); pripraviIzvoz(); return; }
     const par = parcelaProjekta(p), v = {};
     for (const k of ["opn", "zgradi", "sadovnjak"]) v[k] = NGVerzije.zadnja(verzije, p.id, k, par);
     let n;
@@ -817,6 +822,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     const { r } = n;
     izrisi3d(r.zgradi); izrisiVrt(r.sadovnjak); javiRezultat();
     if (r.opn) { sessionStorage.setItem("ng-opn-" + p.id, JSON.stringify(r.opn)); if (!opnVerzija) izrisiOpn(r.opn); }
+    pripraviIzvoz();
     const druga = (k) => !v[k] && par.st && verzije.some((o) => o.projekt_id === p.id && o.vrsta === k && o.stanje === "koncano");
     const ni = `<p class="mut small" style="margin-top:10px">Za parcelo ${esc(par.st)} te obdelave še ni. Verzije za druge parcele so na seznamu »Verzije obdelav«.</p>`;
     if (druga("sadovnjak")) $("#vrtRezultat").innerHTML = ni;
@@ -971,45 +977,69 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     finally { b.disabled = false; }
   }
 
-  // ------------------------------------------------ izvoz projekta (en HTML dokument za PDF, js/izvoz.js)
+  // ------------------------------------------------ izvoz projekta (izbira js/izvoz-izbira.js, slike in HTML js/izvoz.js, PDF js/izvoz-pdf.js)
+  // viri izvoza: 3D stran in načrt vrta zadnje obdelave; v predstavitvenem načinu primer parcele 861
+  let izvozPred = { kljuc: "", viri: null };
+  function izvozViri(p) {
+    const demo = NG.nacin === "demo", ima = (f) => p.funkcije.includes(f), najdi = (r, ime) => (r && (r._datoteke || []).find((d) => d.endsWith("/" + ime))) || null;
+    const pot = demo ? { model: ima("model3d") ? "model.html" : null, plan: ima("sadovnjak") ? "src/plan.json" : null, vrt: ima("sadovnjak") ? "sadovnjak.html" : null }
+      : { model: najdi(zadnji3d, "model.html"), plan: najdi(zadnjiVrt, "plan.json"), vrt: najdi(zadnjiVrt, "sadovnjak.html") };
+    const kljuc = p.id + JSON.stringify(pot);
+    if (izvozPred.kljuc === kljuc) return izvozPred.viri;
+    const besedilo = (x) => demo ? fetch(x).then((r) => { if (!r.ok) throw new Error(); return r.text(); }) : NG.datotekaRezultata(x);
+    const viri = (async () => {
+      let napaka = false; const beri = (x) => x ? besedilo(x).catch(() => { napaka = true; return null; }) : null;
+      const [model, plan] = await Promise.all([beri(pot.model), beri(pot.plan)]);
+      const html = model || await beri(pot.vrt);
+      if (napaka && izvozPred.kljuc === kljuc) izvozPred.kljuc = "";  // ob naslednjem odprtju poskusimo znova
+      return { model, html, plan: plan ? JSON.parse(plan) : null };
+    })();
+    izvozPred = { kljuc, viri };
+    return viri;
+  }
+  async function izvozOpn(p) {
+    let opn = null;
+    try { opn = JSON.parse(sessionStorage.getItem("ng-opn-" + p.id) || "null"); } catch { opn = null; }
+    if (!opn && NG.nacin === "demo" && p.funkcije.includes("opn")) opn = await NG.obdelava();
+    return opn;
+  }
+  async function pripraviIzvoz() {
+    const p = izbran; if (!p || (VD && plosca !== "izvoz")) return;
+    const el = $("#izvozIzbira"), b = $("#bIzvoz");
+    if (el.dataset.projekt !== p.id) { el.dataset.projekt = p.id; el.innerHTML = '<p class="mut small" style="margin-top:12px">Nalagam vsebino projekta …</p>'; b.disabled = true; }
+    const [v, opn] = await Promise.all([izvozViri(p).catch(() => ({ html: null, plan: null })), izvozOpn(p).catch(() => null)]);
+    if (izbran !== p) return;
+    NGIzbira.izrisi(el, { html: v.html, opn: !!opn, vrt: !!v.plan });
+    b.disabled = izvozTece;
+  }
+  let izvozTece = false;
   async function izvoziProjekt() {
-    const b = $("#bIzvoz"), st = $("#izvozStanje");
-    obvesti($("#izvozNapaka"), "");
-    b.disabled = true;
-    const napakaShr = await shraniVnos();
-    if (napakaShr) { obvesti($("#izvozNapaka"), "Sprememb ni bilo mogoče shraniti: " + napakaShr); b.disabled = false; return; }
+    const b = $("#bIzvoz"), st = $("#izvozStanje"), stanje = (t) => { st.textContent = t; };
+    obvesti($("#izvozNapaka"), ""); stanje("");
+    const i = NGIzbira.preberi($("#izvozIzbira"));
+    if (!i.oblike.length) { obvesti($("#izvozNapaka"), "Označite vsaj eno datoteko."); return; }
+    if (!i.izbraneSlike && i.oblike.every((o) => o === "jpg" || o === "png")) { obvesti($("#izvozNapaka"), "Za slike označite vsaj en pogled."); return; }
+    b.disabled = izvozTece = true;
     const p = izbran, demo = NG.nacin === "demo";
     try {
-      st.textContent = "Zbiram podatke projekta …";
-      let opn = null;
-      try { opn = JSON.parse(sessionStorage.getItem("ng-opn-" + p.id) || "null"); } catch { opn = null; }
-      if (!opn && demo && p.funkcije.includes("opn")) opn = await NG.obdelava();
-      const besedilo = (pot) => demo ? fetch(pot).then((r) => { if (!r.ok) throw new Error(); return r.text(); }) : NG.datotekaRezultata(pot);
-      const najdi = (r, ime) => r && (r._datoteke || []).find((d) => d.endsWith("/" + ime));
-      // v predstavitvenem načinu uporabimo primer parcele 861 (model.html, sadovnjak.html, src/plan.json)
-      const potModel = demo ? (p.funkcije.includes("model3d") ? "model.html" : null) : najdi(zadnji3d, "model.html");
-      const potPlan = demo ? (p.funkcije.includes("sadovnjak") ? "src/plan.json" : null) : najdi(zadnjiVrt, "plan.json");
-      const potVrt = demo ? (p.funkcije.includes("sadovnjak") ? "sadovnjak.html" : null) : najdi(zadnjiVrt, "sadovnjak.html");
-      const [modelHtml, plan] = await Promise.all([
-        potModel ? besedilo(potModel).catch(() => null) : null,
-        potPlan ? besedilo(potPlan).then(JSON.parse).catch(() => null) : null,
-      ]);
-      const vrtPrizor = plan ? { plants: plan.plants, guild: plan.guild, swales: plan.swales, stats: plan.stats } : null;
-      let slike = [], html3d = modelHtml;
-      if (!html3d && potVrt) html3d = await besedilo(potVrt).catch(() => null);
-      if (html3d) html3d = await NGIzvoz.zOpremo(html3d);
-      if (html3d) slike = await NGIzvoz.slikaj3d(html3d, modelHtml && !demo ? vrtPrizor : null, (t) => { st.textContent = t; });
-      st.textContent = "Sestavljam dokument …";
-      const html = NGIzvoz.dokument({ projekt: p, opn, z3d: demo ? (modelHtml ? {} : null) : zadnji3d, modelHtml: html3d,
-        vrt: plan ? { rezultat: demo ? null : zadnjiVrt, plan } : null, slike, primer: demo });
-      const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
-      const a = document.createElement("a"); a.href = url; a.download = NGIzvoz.imeDatoteke(p.naziv);
-      document.body.appendChild(a); a.click(); a.remove();
-      window.open(url, "_blank", "noopener");
-      setTimeout(() => URL.revokeObjectURL(url), 120000);
-      st.textContent = `Dokument je shranjen (${a.download}, ${Math.round(html.length / 1024).toLocaleString("sl-SI")} kB)${slike.length ? `, ${slike.length} slik 3D pogledov` : ""}. Odprite ga in izberite »Natisni ali shrani kot PDF«.`;
-    } catch (e) { st.textContent = ""; obvesti($("#izvozNapaka"), (e && e.message) || "Izvoz ni uspel."); }
-    finally { b.disabled = false; }
+      const napakaShr = await shraniVnos();
+      if (napakaShr) throw new Error("Sprememb ni bilo mogoče shraniti: " + napakaShr);
+      stanje("Zbiram podatke projekta …");
+      const z3d0 = zadnji3d, vrt0 = zadnjiVrt, [v, opn] = await Promise.all([izvozViri(p), izvozOpn(p)]);
+      const html3d = v.html ? await NGIzvoz.zOpremo(v.html) : null;
+      const vrtPrizor = v.model && v.plan && !demo ? { plants: v.plan.plants, guild: v.plan.guild, swales: v.plan.swales, stats: v.plan.stats } : null;
+      const z = html3d && (i.zelja.slike || i.zelja.modeli) ? await NGIzvoz.zajemi3d(html3d, i.zelja.slike ? vrtPrizor : null, i.zelja, stanje) : { slike: [], paket: null };
+      const podatki = { projekt: p, opn, z3d: demo ? (v.model ? {} : null) : z3d0, vrt: v.plan ? { rezultat: demo ? null : vrt0, plan: v.plan } : null, slike: z.slike, deli: i.deli, primer: demo };
+      const ime = NGIzvoz.imeDatoteke(p.naziv);
+      const { dat, napake } = await NGIzbira.datoteke({ ime, naslov: p.naziv, oblike: i.oblike, slike: z.slike, paket: z.paket, obStanju: stanje,
+        pdf: () => NGIzvozPdf.sestavi(podatki), html: () => NGIzvoz.dokument({ ...podatki, modelHtml: html3d }) });
+      if (i.zelja.slike && !z.slike.length) napake.unshift("Slik 3D pogledov ni bilo mogoče narediti");
+      if (!dat.length) throw new Error(napake.join("; ") || "Izvoz ni uspel.");
+      const vel = await NGIzbira.prenesi(dat, ime, i.zip);
+      stanje(`Preneseno: ${dat.length === 1 ? dat[0].ime.split("/").pop() : i.zip ? `${ime}.zip, datotek: ${dat.length}` : `datotek: ${dat.length}`} (${(vel / 1048576).toLocaleString("sl-SI", { maximumFractionDigits: 1 })} MB).`);
+      if (napake.length) obvesti($("#izvozNapaka"), napake.join("; ") + ".");
+    } catch (e) { stanje(""); obvesti($("#izvozNapaka"), (e && e.message) || "Izvoz ni uspel."); }
+    finally { izvozTece = false; b.disabled = false; }
   }
 
   // ------------------------------------------------ 3D model (vrsta »zgradi«)

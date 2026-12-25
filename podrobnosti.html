@@ -471,12 +471,12 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
 
 <section class="band xp" id="izvoz" aria-labelledby="h-xp"><div class="in">
   <div class="hd">
-    <span class="st">Izvoz za arhitekte</span>
+    <span class="st">Izvoz projekta</span>
     <h2 id="h-xp">Model odprete v programu, ki ga uporablja vaš projektant</h2>
-    <p>Zasnova ne ostane zaprta na spletni strani. Model z enim klikom izvozite v formate, ki jih uvozijo programi za arhitekturo, v merilu 1 : 1 in v metrih. Projektant tako nadaljuje iz vaše zasnove in je ne riše znova.</p>
+    <p>Zasnova ne ostane zaprta na spletni strani. S kljukicami izberete, kaj želite: PDF poročilo, slike pogledov in prostorov ter 3D model v formatih, ki jih uvozijo programi za arhitekturo, v merilu 1 : 1 in v metrih. Vse prenesete z enim klikom. Projektant tako nadaljuje iz vaše zasnove in je ne riše znova.</p>
   </div>
   <div class="xp-g" id="xpg"></div>
-  <p class="note">Izvoz za SketchUp je že v 3D modelu zgoraj (gumb »Izvoz SketchUp«). Paket vsebuje model s teksturami in, po izbiri, okoliški teren in opremo.</p>
+  <p class="note">Izbira je v vašem projektu na plošči »Izvoz«. Model je s teksturami in, po izbiri, z okoliškim terenom in opremo. Primer za SketchUp lahko prenesete iz 3D modela zgoraj (gumb »Izvoz SketchUp«).</p>
 </div></section>
 
 <section class="band fo" id="sadovnjak" aria-labelledby="h-fo"><div class="in">
@@ -589,7 +589,7 @@ document.getElementById('opn').innerHTML=opn.map(r=>`<tr><td>${r[0]}</td><td>${r
 const who=[['Samograditelji','Gradite prvič in želite vedeti, kaj je na parceli sploh mogoče, preden najamete projektanta.'],['Lastniki vinogradov','Zidanica ima posebne pogoje glede velikosti, odmikov in strehe. Preverimo jih na vaši parceli.'],['Parcele na pobočju','Strm teren spremeni vse: klet, dostop, oporne zidove. Z LiDAR podatki ga vidite takšnega, kot je.']];
 document.getElementById('who').innerHTML=who.map(w=>`<div><h3>${w[0]}</h3><p>${w[1]}</p></div>`).join('');
 
-const faq=[['Ali moram izpolniti dolg vprašalnik?','Ne. Povejte številko parcele in kaj želite graditi, vse ostalo dodajate sproti z glasom: pritisnete mikrofon in poveste popravek, na primer »naj bo klet globlja« ali »več oken na jug«. Pisati ni treba.'],['Kaj potrebujem za prvi pregled?','Katastrsko občino in številko parcele ter kratek opis, kaj želite graditi. Meje, teren in pogoje OPN poiščemo sami iz javnih virov.'],['Ali je zasnova že projekt za gradbeno dovoljenje?','Ne. Idejna zasnova pokaže, kaj je izvedljivo in kako bo objekt videti. Dokumentacijo za gradbeno dovoljenje pripravi pooblaščeni projektant, ki mu zasnova prihrani veliko usklajevanja.'],['Kako natančen je teren v 3D modelu?','Višine so iz državnega LiDAR posnetka z mrežo 1 m. Dostopne poti in podatki, ki niso izmerjeni, so v modelu označeni kot približni.'],['Ali si lahko ogledam notranjost?','Da. V modelu izberete etažo, skočite v posamezen prostor na višini oči, naredite prerez ali se sprehodite po objektu.'],['Koliko stane vse skupaj, ne samo objekt?','Ponudba za objekt je le del celote. Na strmem terenu se dodajo izkop in oporni zidovi, elektrika, voda in odpadne vode, dostop, projekti in nadzor ter rezerva 10–15 %. V vodniku je razčlenitev po skupinah za primer zidanice.'],['Ali lahko dobim denar Eko sklada?','Za stanovanjsko hišo sNES+ sta na voljo ugoden kredit in nepovratna spodbuda, če je hiša tako zasnovana že v projektu za gradbeno dovoljenje. Za zidanico ta ukrepa praviloma nista na voljo. Pogoje vedno preverite na ekosklad.si.'],['Lahko model odprem v svojem programu ali ga dam projektantu?','Da. Model izvozite v merilu 1 : 1 v formatih .dae, .obj in .glb za SketchUp, Revit, Blender, Twinmotion in druge programe, tloris pa v DXF za AutoCAD ali ArchiCAD. Na željo pripravimo tudi izvirno datoteko SketchUp (.skp). Izvoz v BIM format IFC je v pripravi.']];
+const faq=[['Ali moram izpolniti dolg vprašalnik?','Ne. Povejte številko parcele in kaj želite graditi, vse ostalo dodajate sproti z glasom: pritisnete mikrofon in poveste popravek, na primer »naj bo klet globlja« ali »več oken na jug«. Pisati ni treba.'],['Kaj potrebujem za prvi pregled?','Katastrsko občino in številko parcele ter kratek opis, kaj želite graditi. Meje, teren in pogoje OPN poiščemo sami iz javnih virov.'],['Ali je zasnova že projekt za gradbeno dovoljenje?','Ne. Idejna zasnova pokaže, kaj je izvedljivo in kako bo objekt videti. Dokumentacijo za gradbeno dovoljenje pripravi pooblaščeni projektant, ki mu zasnova prihrani veliko usklajevanja.'],['Kako natančen je teren v 3D modelu?','Višine so iz državnega LiDAR posnetka z mrežo 1 m. Dostopne poti in podatki, ki niso izmerjeni, so v modelu označeni kot približni.'],['Ali si lahko ogledam notranjost?','Da. V modelu izberete etažo, skočite v posamezen prostor na višini oči, naredite prerez ali se sprehodite po objektu.'],['Koliko stane vse skupaj, ne samo objekt?','Ponudba za objekt je le del celote. Na strmem terenu se dodajo izkop in oporni zidovi, elektrika, voda in odpadne vode, dostop, projekti in nadzor ter rezerva 10–15 %. V vodniku je razčlenitev po skupinah za primer zidanice.'],['Ali lahko dobim denar Eko sklada?','Za stanovanjsko hišo sNES+ sta na voljo ugoden kredit in nepovratna spodbuda, če je hiša tako zasnovana že v projektu za gradbeno dovoljenje. Za zidanico ta ukrepa praviloma nista na voljo. Pogoje vedno preverite na ekosklad.si.'],['Lahko model odprem v svojem programu ali ga dam projektantu?','Da. Model izvozite v merilu 1 : 1 v formatih .dae, .obj in .glb za SketchUp, Revit, Blender, Twinmotion in druge programe, tloris pa v DXF za AutoCAD ali ArchiCAD. Na željo pripravimo tudi izvirno datoteko SketchUp (.skp). Na voljo je tudi BIM format IFC.']];
 document.getElementById('faq').innerHTML=faq.map(f=>`<details><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join('');
 
 const chk=[['Katastrska občina in številka parcele','na primer k.o. Korita, parcela 861'],['Kaj želite graditi','hišo, zidanico, prizidek, okvirna velikost'],['Kako boste objekt uporabljali','število oseb, klet, delavnica, terasa'],['Okvirni proračun in rok','da zasnova ostane v mejah, ki jih lahko izpeljete']];
@@ -676,13 +676,15 @@ document.getElementById('dt').innerHTML=dt.map(r=>`<tr><td>${r[0]}</td><td>${r[1
 const bub=[['»Naj bo zidanica en meter daljša.«','tloris 6 × 9 m, OPN še vedno izpolnjen'],['»Vhod v klet daj na drugo stran.«','vrata premaknjena na zahodno fasado'],['»Raje opečna kritina, pa streha bolj strma.«','naklon 45°, bobrovec'],['»Pod okno v dnevnem prostoru dodaj klop.«','oprema dodana v 3D']];
 document.getElementById('bub').innerHTML=bub.map(b=>`<p>${b[0]}<small>${b[1]}</small></p>`).join('');
 
-const xp=[['.dae','COLLADA','Model s teksturami, ki ga SketchUp uvozi neposredno (File › Import).',['SketchUp','Blender','3ds Max'],'v modelu že danes'],
+const xp=[['.pdf','PDF poročilo','Parcela, skladnost z OPN, tlorisi, izbrani pogledi in gozdni vrt s cenami, pripravljeno za tisk.',['tisk','e-pošta','banka in projektant'],'v projektu že danes'],
+['.jpg .png','Slike','Pogledi od zunaj, tlorisi, prerez in vsak prostor posebej.',['predstavitev','telefon'],'v projektu že danes'],
+['.dae','COLLADA','Model s teksturami, ki ga SketchUp uvozi neposredno (File › Import).',['SketchUp','Blender','3ds Max'],'v projektu že danes'],
 ['.skp','SketchUp','Izvirna datoteka SketchUp, pripravljena za nadaljnje risanje.',['SketchUp'],'ob naročilu'],
-['.dxf','DXF','Tloris po etažah s sloji za stene, okna, vrata, prostore in kote.',['AutoCAD','ArchiCAD','BricsCAD','QCAD'],'ob naročilu'],
-['.obj','OBJ + MTL','Splošen 3D format z materiali, ki ga odpre skoraj vsak 3D program.',['Revit','Rhino','Blender','Lumion'],'v modelu že danes'],
-['.glb','glTF','Lahek 3D format za splet, vizualizacijo in ogled v obogateni resničnosti.',['Twinmotion','Enscape','spletni pregledovalniki'],'v modelu že danes'],
-['.ifc','IFC (BIM)','Odprt BIM format z elementi stavbe (stene, plošče, streha, okna).',['ArchiCAD','Revit','Allplan'],'v pripravi']];
-document.getElementById('xpg').innerHTML=xp.map(([e,n,d,pr,st])=>`<div class="xp-c"><span class="ext">${e}</span><b>${n}</b><p>${d}</p><span class="ok${st=='v modelu že danes'?'':' w'}">${st=='v modelu že danes'?'✓ ':''}${st}</span><div class="pr">${pr.map(x=>`<span>${x}</span>`).join('')}</div></div>`).join('');
+['.dxf','DXF','Tloris po etažah s sloji za stene, okna, vrata, opremo in zunanje mere.',['AutoCAD','ArchiCAD','BricsCAD','QCAD'],'v projektu že danes'],
+['.obj','OBJ + MTL','Splošen 3D format z materiali, ki ga odpre skoraj vsak 3D program.',['Revit','Rhino','Blender','Lumion'],'v projektu že danes'],
+['.glb','glTF','Lahek 3D format za splet, vizualizacijo in ogled v obogateni resničnosti.',['Twinmotion','Enscape','spletni pregledovalniki'],'v projektu že danes'],
+['.ifc','IFC (BIM)','Odprt BIM format z elementi stavbe (stene, plošče, streha, okna), razvrščenimi samodejno iz 3D modela.',['ArchiCAD','Revit','Allplan'],'v projektu že danes']];
+document.getElementById('xpg').innerHTML=xp.map(([e,n,d,pr,st])=>`<div class="xp-c"><span class="ext">${e}</span><b>${n}</b><p>${d}</p><span class="ok${st=='v projektu že danes'?'':' w'}">${st=='v projektu že danes'?'✓ ':''}${st}</span><div class="pr">${pr.map(x=>`<span>${x}</span>`).join('')}</div></div>`).join('');
 }
 </script>
 <script>

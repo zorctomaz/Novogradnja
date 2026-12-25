@@ -10,7 +10,7 @@
     ["opn", "OPN", ["opn"], "Pogoji občinskega prostorskega načrta"],
     ["zahteve", "Moje zahteve", null, "Vaše želje in popravki po datumu ter kaj je iz njih nastalo"],
     ["verzije", "Verzije", null, "Vse obdelave; klik odpre verzijo. Tudi izbira projekta in zgodovina sprememb"],
-    ["izvoz", "Izvoz", null, "Izvoz projekta v dokument za PDF"],
+    ["izvoz", "Izvoz", null, "Izberite in prenesite PDF, slike ter 3D in CAD datoteke"],
   ];
   // plošče brez gumba v vrstici: vnos parcele, želje in gozdni vrt odpreta prazen prostor (ogled.html) in plošča »Moje zahteve«
   const BREZ_GUMBA = { parcela: "Parcela in želje" };
