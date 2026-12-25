@@ -1,6 +1,6 @@
 """Seznam opravil in gradenj za namizno aplikacijo »novogradnja« (ukaz »seznam«); ničesar ne spremeni.
 
-Izpiše eno vrstico »SEZNAM {json}«: aktivna opravila in zgodovina, že pripravljeno za prikaz.
+Izpiše eno vrstico »SEZNAM {json}«: aktivna opravila, zgodovina in pregled za administratorja (admin.py).
 Izhodne kode kot delavec.py: 0 v redu, 1 napaka, 2 potreben ključ.
 """
 
@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import httpx  # noqa: E402
 
+import admin  # noqa: E402
 import seja as sj  # noqa: E402
 import vrsta as vr  # noqa: E402
 
@@ -122,10 +123,23 @@ def seznam(seja) -> dict:
     return {"cas": zdaj.isoformat(), "aktivni": [aktivno(o, obdelave, zdaj) for o in odprta], "zgodovina": zgodovina[:NAJVEC]}
 
 
+def za_administratorja(seja) -> dict:
+    """Napaka tega dela ne sme skriti seznama projektov."""
+    try:
+        return admin.pregled(seja, datetime.now(timezone.utc))
+    except sj.NiKljuca:
+        raise
+    except (sj.NapakaSupabase, httpx.HTTPError) as e:
+        return {"napaka": str(e) or type(e).__name__}
+    except (KeyError, TypeError, ValueError) as e:
+        return {"napaka": f"nepričakovani podatki ({type(e).__name__})"}
+
+
 def main() -> int:
     try:
+        seja = sj.Seja()
         # ascii: izpis bere aplikacija po kosih, zato znak ne sme biti razdeljen
-        print("SEZNAM " + json.dumps(seznam(sj.Seja())), flush=True)
+        print("SEZNAM " + json.dumps(seznam(seja) | {"admin": za_administratorja(seja)}), flush=True)
     except sj.NiKljuca:
         print("POTREBEN KLJUČ: zaženite »kljuc«.")
         return 2
