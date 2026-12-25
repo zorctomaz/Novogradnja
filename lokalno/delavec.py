@@ -82,6 +82,7 @@ class Gradnja:
         self.napake: dict[str, str] = {}
         self.koncano: dict[str, dict] = {}
         self.nacrti: dict[str, pp.Nacrt] = {}
+        self.objekt: dict | None = None  # mere hiše, da ji vrt pusti prostor
         self.preneseni: list[str] = []  # deli, ki jih opravilo ne omenja, a sodijo v prikaz celote
         self._stoj, self._javlja = threading.Event(), None
         merilec = getattr(claude, "merilec", None)
@@ -94,7 +95,10 @@ class Gradnja:
         vhodi, prejsnje = self.o["vhod"], self.seja.koncane(self.o["projekt_id"])
         self.nacrti = pp.nacrtuj(vhodi, prejsnje, self.o.get("ustvarjeno"))
         pp.izloci_nezadete(self.claude, self.nacrti, model=NASTAVITVE.zgradi_model)
-        if self.nacin == "popravek":
+        # vrt zna zadnji objekt parcele tudi, ko opravilo gradi samo vrt
+        self.objekt = next((v["zgradi"].get("objekt") for v in [vhodi, *({"zgradi": o["vhod"]} for o in prejsnje if o["vrsta"] == "zgradi"
+                            and "sadovnjak" in vhodi and pp.parcela(o["vhod"]) == pp.parcela(vhodi["sadovnjak"]))] if "zgradi" in v), None)
+        if self.nacin == "popravek" or "zgradi" not in vhodi:
             par = pp.parcela(next(iter(vhodi.values())))
             zadnje = {o["vrsta"]: o["id"] for o in reversed(prejsnje) if pp.parcela(o["vhod"]) == par}
             self.preneseni = [i for k, i in zadnje.items() if k not in vhodi]
@@ -126,6 +130,8 @@ class Gradnja:
     def _polna(self, vrsta: str, claude):
         v = VRSTE[vrsta]
         vhod = v.vhod.model_validate(self.o["vhod"][vrsta])
+        if vrsta == "sadovnjak" and (objekt := self.objekt or (self.o["vhod"].get("zgradi") or {}).get("objekt")):
+            vhod.projekt = vhod.projekt | {"objekt": objekt}
         slike = {"slike": self._vzori(vhod.vzori)} if getattr(vhod, "vzori", None) else {}
         return v.obdelaj(vhod, nastavitve=NASTAVITVE, claude=claude, **slike)
 

@@ -45,12 +45,19 @@ def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None):
     if T.get("area", 0) > sadovnjak.NAJVEC_M2:
         raise NapakaObdelave(f"Parcela je prevelika za samodejno zasnovo (največ {sadovnjak.NAJVEC_M2:,} m²).".replace(",", "."))
 
+    # mere objekta pridejo v podatkih projekta, tako kot pri 3D modelu
+    T = sadovnjak.okoli_hise(T, vhod.projekt.get("objekt"))
     stats = sadovnjak.statistika(T)
+    sadovnjak.preveri_prostor(T, stats)  # pred klicem Claude, da žetoni ne gredo v nič
     izbor, strosek = sadovnjak.izberi(claude, T, stats, vhod.zelje, vhod.projekt,
                                       model=n.sadovnjak_model, napor=n.sadovnjak_napor)
     if osnova.get("vrt"):
         izbor.opombe = [f"Vrt je na okoliški parceli {osnova['vrt']['st']}, ker na gradbeni parceli {vhod.st} zanj ni prostora. "
                         "Preverite, da je parcela vaša.", *(o for o in izbor.opombe if "okoliški parceli" not in o)][:5]
+    if T.get("okoli_hise"):
+        prosto = "mesto za hišo in dovoz" if T["dovoz"] else "le mesto za hišo, ker ceste ob parceli nismo našli; dovoz določite sami"
+        izbor.opombe = [f"Vrt je okoli hiše, ker je parcela zazidljiva. Prosto je ostalo {prosto}.",
+                        *(o for o in izbor.opombe if "Vrt je okoli hiše" not in o)][:5]
     plan = sadovnjak.razporedi(T, izbor, stats)
     if osnova.get("vrt"):
         plan["vrt"] = osnova["vrt"]["st"]
