@@ -15,12 +15,15 @@
     ["verzije", "Verzije", null, "Vse obdelave; klik odpre verzijo"],
     ["izvoz", "Izvoz", null, "Izvoz projekta v dokument za PDF"],
   ];
+  // plošče, ki imajo smisel že pred 3D modelom; ostali gumbi so do takrat neaktivni
+  const BREZ_MODELA = ["projekt", "parcela", "iskalnik", "zahteve", "verzije"];
   const slog = `
   :root{--or-v:52px}
   #orVrstica{position:fixed;inset:0 0 auto;height:var(--or-v);z-index:2147483647;display:flex;align-items:center;gap:6px;padding:0 10px;box-sizing:border-box;background:#f1e4cf;border-bottom:1px solid #e2d0b3;overflow-x:auto;scrollbar-width:thin}
   #orVrstica a,#orVrstica button{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:#fffaf1;color:#4a2f22;font:600 14px system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
   #orVrstica a{background:none;color:#6b4f3f;padding:0 8px}
   #orVrstica button:hover,#orVrstica a:hover{background:#fff}
+  #orVrstica button:disabled{background:transparent;color:#4a2f22;opacity:.45;cursor:not-allowed}
   #orVrstica button[aria-expanded=true]{background:#b35234;color:#fff}
   #orVrstica :focus-visible{outline:3px solid #4a2f22;outline-offset:-3px}
   #orVrstica i{flex:none;width:1px;height:24px;background:#cfb48c;margin:0 4px}
@@ -79,6 +82,15 @@
       const b = vr.querySelector(`[data-plosca="${odprta}"]`);
       oznaci(""); poslji({ ng: "skrito" }); if (b) b.focus();
     }
+    // gumbi: vsi v vrstici, tudi »Pregled projekta« in »Vodnik« iz ogled.html; vrt = projekt brez objekta, kjer je vrt izdelek
+    function model(ima, vrt) {
+      vr.querySelectorAll("button").forEach((b) => {
+        const k = b.dataset.plosca;
+        if (b.id === "teCel" || BREZ_MODELA.includes(k) || (vrt && k === "sadovnjak")) { b.disabled = false; return; }
+        if (b.dataset.opis === undefined) b.dataset.opis = b.title;
+        b.disabled = !ima; b.title = ima ? b.dataset.opis : "Na voljo, ko bo 3D model izdelan";
+      });
+    }
     vr.addEventListener("click", (e) => {
       const b = e.target.closest("[data-plosca]"); if (!b) return;
       if (odprta === b.dataset.plosca) zapri(); else odpri(b.dataset.plosca);
@@ -99,7 +111,7 @@
       });
       moznosti.obSporocilu(d);
     });
-    return { vrstica: vr, odpri, zapri, nalozi, obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
+    return { vrstica: vr, model, odpri, zapri, nalozi, obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
   }
   window.NGOrodja = { pripravi };
 })();
