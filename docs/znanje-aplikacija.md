@@ -141,4 +141,4 @@ Pravila: izvoz vključi po izbiri teren okolice (60 × 60 m) in opremo; koordina
 ## 12. Vodnik v aplikaciji (21. 12. 2026)
 
 - `js/vodnik.js` (NGVodnik) sestavi vodnik za konkreten projekt: etape, groba ocena stroškov (€/m² neto po vrsti objekta, breg po naklonu, klet, projekti, priključki, okolica, rezerva 15 %), skriti stroški, Eko sklad (sNES+ samo za enodružinsko hišo), pasti (tudi iz neskladij OPN, naklona, kleti, nadmorske višine) in odločitve z roki.
-- Prikaz: moj.html (kartica 3D modela, »Vodnik za gradnjo tega objekta«), ogled.html (gumb »Vodnik« ob »Pregled projekta«), izvoženi dokument (poglavje »Vodnik za gradnjo«, v PDF na novi strani). Cene na m² so ocene in jih osveži ob spremembi trga.
+- Prikaz: moj.html (kartica 3D modela, »Vodnik za gradnjo tega objekta«), ogled.html (gumb »Vodnik«), izvoženi dokument (poglavje »Vodnik za gradnjo«, v PDF na novi strani). Cene na m² so ocene in jih osveži ob spremembi trga.

@@ -1,5 +1,5 @@
 // Seznam verzij: vsaka obdelava (vrstica tabele obdelave) je svoja verzija s svojimi datotekami.
-// Uporabljata ga moj.html (kartica »Verzije obdelav«) in ogled.html (pregled pripada odprti verziji).
+// Uporabljata ga moj.html (kartica »Verzije obdelav«) in ogled.html (vodnik pripada odprti verziji).
 (() => {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const IME = { opn: "Pogoji OPN", zgradi: "3D model", sadovnjak: "Gozdni vrt" };

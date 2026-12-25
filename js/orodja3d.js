@@ -82,7 +82,7 @@
       const b = vr.querySelector(`[data-plosca="${odprta}"]`);
       oznaci(""); poslji({ ng: "skrito" }); if (b) b.focus();
     }
-    // gumbi: vsi v vrstici, tudi »Pregled projekta« in »Vodnik« iz ogled.html
+    // gumbi: vsi v vrstici, tudi »Vodnik« iz ogled.html
     function model(ima) {
       vr.querySelectorAll("button").forEach((b) => {
         const k = b.dataset.plosca;
