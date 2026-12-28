@@ -33,6 +33,10 @@ Gumb v e-mailu in koda za prijavo sta isti zapis v Supabase Auth: raba enega por
 
 Varnost: naročil in kod stranka ne more brati. Projekt bere in ureja le lastnik, in še to samo `naziv` in `nastavitve`, ne kupljenih funkcij ali stanja. Po 10 napačnih kodah v eni uri je vnos zaklenjen. Ceno vedno določi baza. Stripe dogodek se sprejme le s pravim podpisom (največ 5 min star) in ujemajočim zneskom.
 
+Projekt brez naročila (»Nov projekt« za račune v `dovoljeni_generatorji`) nastane v bazi šele ob »Obdelaj«; do takrat je vnos samo osnutek v brskalniku. Plačan projekt nastane ob aktivaciji nakupa, nedokončan vnos pa se vanj ne zapiše.
+
+Izbris projekta (»×« na strani Moj projekt, RPC `izbrisi_projekt`) sme le lastnik, med obdelavo ni mogoč. Zgodovina, obdelave in opravila se izbrišejo z njim, naročilo in račun ostaneta. Datoteke pobriše stran prek Storage API; kar ostane (`izbrisani_projekti.ocisceno is null`), pobriše ob naslednjem odprtju. Današnje obdelave izbrisanega projekta še štejejo v dnevno omejitev.
+
 Administrator (tabela `public.administratorji`, samo v bazi) na strani Moj projekt vidi še »Projekti drugih uporabnikov« in jih odpre v konfiguratorju samo za ogled. Pravila zanj dovolijo le branje: urejanje, »Obdelaj«, »Posodobi« in nalaganje slik baza zavrne. Dodaš ga v Supabase → SQL Editor, ko se je račun vsaj enkrat prijavil: `insert into public.administratorji (uporabnik) select id from auth.users where email = 'ime@primer.si';`. Ker administrator bere vse vrstice, mora vsaka nova poizvedba za »moje« podatke v `js/zaledje.js` izrecno omejiti lastnika ali projekt.
 
 ## Nastavitev za produkcijo (enkrat, ≈ 1–2 uri)

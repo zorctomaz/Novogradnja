@@ -65,6 +65,24 @@ def test_stream_brez_kljuca_api_in_orodij(lazni, monkeypatch):
     assert c.zetoni == 115 and c.klici == 1
 
 
+def test_odgovor_daljsi_od_meje_zetonov_se_sestavi():
+    """Dogodki, kot jih izpiše claude 2.1.358, ko odgovor dvakrat doseže mejo; »result« ima le zadnji kos."""
+    from claude_cli import _izid
+
+    def claude(i, *t):
+        return {"type": "assistant", "message": {"id": i, "content": [{"type": "text", "text": x} for x in t]}}
+
+    naprej = {"type": "user", "isSynthetic": True, "message": {"role": "user", "content": [
+        {"type": "text", "text": "Output token limit hit. Resume directly — no apology, no recap of what you were doing."}]}}
+    premislek = {"type": "assistant", "message": {"id": "m1", "content": [{"type": "thinking", "thinking": "hm"}]}}
+    konec = {"type": "result", "is_error": False, "result": "3</html>"}
+    izpis = [{"type": "system"}, premislek, claude("m1", "<html>1"), naprej, claude("m2", "2"), naprej, claude("m3", "3</html>"), konec]
+    assert _izid("\n".join(map(json.dumps, izpis)))["result"] == "<html>123</html>"
+    # brez nadaljevanja velja končni odgovor, npr. pri iskanju po spletu, kjer so vmes še druga sporočila
+    izpis = [claude("m1", "Iščem …"), claude("m2", "3</html>"), konec]
+    assert _izid("\n".join(map(json.dumps, izpis)))["result"] == "3</html>"
+
+
 def test_parse_ponovi_ob_napacni_shemi_in_sesteje(lazni):
     c, klici = lazni({"result": '{"ime": "a"}'}, {"result": '```json\n{"ime": "a", "st": 2}\n```'})
     o = c.beta.messages.parse(output_format=Shema, **KW)
@@ -375,6 +393,31 @@ def test_opravilo_popravek_v_celoti(lazni, capsys):
     assert s.klici[-1][1]["p_poraba"]["nacin"] == "popravek" and s.klici[-1][1]["p_napaka"] is None
     izpis = capsys.readouterr().out
     assert "✓ Gozdni vrt: brez sprememb, 0 žetonov" in izpis and "✓ 3D model: popravek, " in izpis
+
+
+def test_popravek_pove_kaj_je_in_kaj_ni_izvedel(lazni):
+    vrstice = "\nIZVEDENO: strmejša streha\n- NI IZVEDENO: garaža za dva avta, zahteva nov tloris\n"
+    c, _ = lazni({"result": MENJAVA + vrstice})
+    r = pp.popravi_zgradi(c, _stara(), {}, ["naklon 35, garaža"], model="claude-opus-5-5", napor="low")
+    pricakovano = {"izvedeno": ["strmejša streha"], "neizvedeno": ["garaža za dva avta, zahteva nov tloris"]}
+    assert r.povzetek["porocilo"] == pricakovano and b"IZVEDENO" not in r.datoteke["model.html"][0]
+    s = SPopravkom()
+    c, _ = lazni({"result": "BREZ SPREMEMB\nNI IZVEDENO: garaža"})
+    g = delavec.Gradnja(s, {"id": "o", "projekt_id": "p", "vhod": {"zgradi": {
+        "ko": "1432", "st": "1", "popravek": {"osnova": "m", "popravki": ["garaža"]}}}}, c)
+    g.nacrtaj()
+    assert g.zazeni() is True
+    assert s.klici[-1][1]["p_poraba"]["porocilo"] == {"izvedeno": [], "neizvedeno": ["garaža"]}
+
+
+def test_nova_zasnova_samo_hise_prenese_opn_in_vrt(lazni):
+    class S(LaznaSeja):
+        def koncane(self, _):
+            return [_obd("m", "zgradi"), _obd("v", "sadovnjak"), _obd("o", "opn")]
+    c, _ = lazni()
+    g = delavec.Gradnja(S(), {"id": "o", "projekt_id": "p", "vhod": {"zgradi": {"ko": "1432", "st": "1", "zelje": ["nov tloris"], "znova": True}}}, c)
+    assert g.nacrtaj() == "polna" and sorted(g.preneseni) == ["o", "v"]
+    g.koncaj_javljati()
 
 
 class SPopravkom(LaznaSeja):

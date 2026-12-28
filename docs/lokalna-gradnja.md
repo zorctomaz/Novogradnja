@@ -52,8 +52,16 @@ primerja vhod opravila z vhodom zadnje različice, za vsak del posebej:
 - gozdni vrt: Claude vrne le spremenjena polja izbora rastlin, razporeditev naredi koda;
 - pogoji OPN: preverijo se znova iz predpomnilnika na računalniku.
 
+Popravek zamenja le posamezne dele obstoječe hiše, zato opisa nove zasnove ne more uresničiti (28. 12. 2026: opis s 3.713 znaki je
+spremenil le dva napisa). Zato:
+
+- okno »Posodobi« ima izbiro »Zasnuj hišo na novo«, ki se pri opisu nad 500 znakov vklopi sama (`DOLG_OPIS` v `js/popravki.js`). Pošlje samo
+  `zgradi` z vsemi željami, novim opisom in `"znova": true`; pogoji OPN in vrt se prenesejo. Šteje med nove obdelave dnevne omejitve;
+- Claude ob popravku 3D modela napiše še vrstice `IZVEDENO:` in `NI IZVEDENO:`. Zapisane so v `poraba.porocilo` in `rezultat.popravek`, stranka jih vidi v
+  oknu »Posodobi« in v »Moje zahteve«. Pri `BREZ SPREMEMB` stran pove, da je model ostal nespremenjen.
+
 Preden se bere cel 3D model, kratko vprašanje presodi, katerega dela se spremembe tičejo. Polna gradnja iste parcele:
-potrditveno polje »Zgradi vse znova« (`"znova": true`), druga vrsta objekta ali nova slika primera. Če zamenjav dvakrat ni mogoče vnesti,
+potrditveno polje »Zgradi vse znova« ali »Zasnuj hišo na novo« (`"znova": true`), druga vrsta objekta ali nova slika primera. Če zamenjav dvakrat ni mogoče vnesti,
 del javi napako in prejšnja različica ostane; polna gradnja se nikoli ne zažene sama.
 
 Oznake: izpis »popravek obstoječe gradnje«, `poraba.nacin` (`polna`, `popravek`, `brez_sprememb`),

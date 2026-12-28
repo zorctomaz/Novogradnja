@@ -88,6 +88,7 @@ class Gradnja:
         self.nacrti: dict[str, pp.Nacrt] = {}
         self.objekt: dict | None = None  # mere hiše, da ji vrt pusti prostor
         self._osnova_html = ""  # model, ki ga popravek spreminja
+        self.porocilo: dict | None = None  # kaj je popravek 3D modela izvedel in česa ne
         self.preneseni: list[str] = []  # deli, ki jih opravilo ne omenja, a sodijo v prikaz celote
         self._stoj, self._javlja = threading.Event(), None
         merilec = getattr(claude, "merilec", None)
@@ -103,7 +104,8 @@ class Gradnja:
         # vrt zna zadnji objekt parcele tudi, ko opravilo gradi samo vrt
         self.objekt = next((v["zgradi"].get("objekt") for v in [vhodi, *({"zgradi": o["vhod"]} for o in prejsnje if o["vrsta"] == "zgradi"
                             and "sadovnjak" in vhodi and pp.parcela(o["vhod"]) == pp.parcela(vhodi["sadovnjak"]))] if "zgradi" in v), None)
-        if self.nacin == "popravek" or "zgradi" not in vhodi:
+        # »Zasnuj hišo na novo« (gumb »Posodobi«) pošlje le objekt: pogoji OPN in vrt ostanejo iz zadnje verzije
+        if self.nacin == "popravek" or "zgradi" not in vhodi or "opn" not in vhodi:
             par = pp.parcela(next(iter(vhodi.values())))
             zadnje = {o["vrsta"]: o["id"] for o in reversed(prejsnje) if pp.parcela(o["vhod"]) == par}
             self.preneseni = [i for k, i in zadnje.items() if k not in vhodi]
@@ -130,8 +132,11 @@ class Gradnja:
             znova = n.nastavitve_vrta or prej.get("razporeditev", 1) < pp.sadovnjak.RAZPOREDITEV
             rez = self._polna(vrsta, pp.ClaudeZaVrt(self.claude, prej["izbor"], n.za_claude, znova=znova) if n.za_claude
                               else pp.IzborOstane(prej["izbor"]), vrste_vrta=n.nastavitve_vrta)
+        self.porocilo = rez.povzetek.pop("porocilo", None)
         rez.povzetek["stroski"]["popravek"] = True
-        rez.povzetek["popravek"] = {"osnova": n.osnova["id"], "spremembe": n.spremembe}
+        rez.povzetek["popravek"] = {"osnova": n.osnova["id"], "spremembe": n.spremembe} | (self.porocilo or {})
+        for z in (self.porocilo or {}).get("neizvedeno", []):
+            self.pisi(f"  Ni izvedeno: {z}")
         return rez
 
     def _polna(self, vrsta: str, claude, vrste_vrta: bool = True):
@@ -163,6 +168,7 @@ class Gradnja:
             try:
                 rez = pp.popravi_zgradi(self.claude, prvi.datoteke["model.html"][0].decode("utf-8"), prvi.povzetek,
                                         [NAPAKA_PREVERBE + n for n in izid.napake[:12]], model=NASTAVITVE.zgradi_model, napor=NASTAVITVE.zgradi_napor)
+                rez.povzetek.pop("porocilo", None)  # o napakah preverbe; stranko zanima poročilo o njenih zahtevah
                 rez.povzetek["stroski"] = _sestej_stroske(prvi.povzetek["stroski"], rez.povzetek["stroski"])
                 izid = self._preveri_html(rez, "po-popravku-")
                 if izid.neizvedeno or len(izid.napake) > len(prej.napake):
@@ -239,6 +245,7 @@ class Gradnja:
             self.teka[vrsta] = "končano"
             self.pisi(f"✓ {IME[vrsta]}: {'popravek, ' if popravek else ''}{self.koncano[vrsta]['cas']} s, {st(povzetek['stroski']['zetoni'])} žetonov")
         except pp.BrezSprememb as e:
+            self.porocilo = e.porocilo or self.porocilo
             self._prenesi(vrsta, e.zetoni, t0)
         except Exception as e:  # noqa: BLE001 — ena faza ne sme ustaviti ostalih
             logging.getLogger("delavec").debug("%s", vrsta, exc_info=True)
@@ -274,7 +281,7 @@ class Gradnja:
         self.izmeri_omejitev()
         c = self.claude
         return c.poraba | {"skupaj": c.zetoni, "klici": c.klici, "po_ceniku_usd": round(c.usd, 4), "nacin": self.nacin} | (
-            {"omejitev": self.omejitev} if self.omejitev else {})
+            {"omejitev": self.omejitev} if self.omejitev else {}) | ({"porocilo": self.porocilo} if self.porocilo else {})
 
     def izpisi(self) -> None:
         c, p = self.claude, self.claude.poraba

@@ -74,6 +74,20 @@
     const mojId = async () => { const { data } = await (await c()).auth.getSession(); return data.session ? data.session.user.id : null; };
     const uporabnikIz = (u) => u && { id: u.id, email: u.email, ponudnik: (u.app_metadata && u.app_metadata.provider) || "email" };
 
+    // pobriše vse datoteke v mapi vedra, tudi v podmapah (podmapa na seznamu nima id)
+    async function pobrisiMapo(vedro, mapa) {
+      for (let i = 0; i < 50; i++) {
+        const { data, error } = await vedro.list(mapa, { limit: 1000 });
+        if (error) throw error;
+        if (!data.length) return;
+        for (const m of data.filter((x) => !x.id)) await pobrisiMapo(vedro, `${mapa}/${m.name}`);
+        const poti = data.filter((x) => x.id).map((x) => `${mapa}/${x.name}`);
+        if (!poti.length) continue;
+        const r = await vedro.remove(poti);
+        if (r.error || !r.data.length) throw r.error || new Error("shramba izbrisa ni dovolila");
+      }
+      throw new Error("mapa ni prazna");
+    }
     // predpona popravka, ki ga delavec uveljavi brez Claude (lokalno/popravek.py)
     const NASTAVITVE_VRTA = "Nastavitve vrta: ";
     async function vhodVerzije(db, projektId, verzija, vrsta) {
@@ -182,6 +196,24 @@
         const { data, error } = await (await c()).rpc("smem_nov_projekt");
         return !error && data === true;
       },
+      // trajen izbris lastnega projekta (RPC preveri lastnika); datoteke se pobrišejo takoj za njim
+      async izbrisiProjekt(id) {
+        const { error } = await (await c()).rpc("izbrisi_projekt", { p_projekt: id });
+        if (error) throw new Napaka(prevod(error));
+        await this.pospraviIzbrisane();
+      },
+      // pobriše datoteke izbrisanih projektov; kar ne uspe, ostane za naslednje odprtje strani
+      async pospraviIzbrisane() {
+        try {
+          const db = await c(), { data, error } = await db.from("izbrisani_projekti").select("id").is("ocisceno", null);
+          if (error) throw error;
+          for (const { id } of data) {
+            for (const vedro of ["rezultati", "vzori"]) await pobrisiMapo(db.storage.from(vedro), id);
+            const { error: e2 } = await db.rpc("potrdi_ocisceno", { p_projekt: id });
+            if (e2) throw e2;
+          }
+        } catch (e) { console.warn("Datotek izbrisanega projekta še ni bilo mogoče pobrisati:", (e && e.message) || e); }
+      },
       async shraniProjekt(id, sprememba) {
         const { data, error } = await (await c()).from("projekti").update(sprememba).eq("id", id).select().single();
         if (error) throw new Napaka(prevod(error));
@@ -196,8 +228,9 @@
       // Popravek odprte verzije (gumb »Posodobi« v ogled.html) kot opravilo za lokalno gradnjo. Vhod vsebuje le
       // popravljeni del (vrsta zgradi ali sadovnjak): kopijo vhoda verzije, popravek na koncu želja in
       // popravek = { osnova: <id verzije v obdelave>, popravki: [besedilo, …] }.
+      // znova (le zgradi): namesto popravka polna gradnja objekta z vsemi željami verzije in tem besedilom.
       // novVrt: vrta za to parcelo še ni, zato ga opravilo zasnuje v celoti; verzija je takrat verzija 3D modela.
-      async posljiPopravek(projektId, vrsta, verzija, besedilo, glas, novVrt = false) {
+      async posljiPopravek(projektId, vrsta, verzija, besedilo, glas, novVrt = false, znova = false) {
         const db = await c();
         if (novVrt) {
           const { data: pr, error } = await db.from("projekti").select("funkcije").eq("id", projektId).single();
@@ -211,6 +244,9 @@
         } else if (novVrt) {
           const { objekt, ...projekt } = vhod.projekt || {};  // mere objekta doda delavec
           deli[vrsta] = { ko: vhod.ko, st: vhod.st, zelje: [...(vhod.zelje || []), besedilo].slice(-40), projekt };
+        } else if (znova && vrsta === "zgradi") {
+          const { popravek, ...prej } = vhod, cakajoci = (isti && isti.popravek && isti.popravek.popravki) || [];
+          deli.zgradi = { ...prej, zelje: [...new Set([...(vhod.zelje || []), ...cakajoci, besedilo])].slice(-40), znova: true };
         } else {
           const popravki = [...((isti && isti.popravek && isti.popravek.popravki) || []), besedilo];
           // nastavitve s plošče »Vrt«, ki še čakajo, ostanejo v opravilu, med želje pa ne sodijo
@@ -253,7 +289,7 @@
       },
       async lokalnoOpravilo(id) {
         const { data, error } = await (await c()).from("lokalna_opravila")
-          .select("id,projekt_id,stanje,napredek,rezultati,napaka").eq("id", id).maybeSingle();
+          .select("id,projekt_id,stanje,napredek,rezultati,nacin:poraba->>nacin,porocilo:poraba->porocilo,napaka").eq("id", id).maybeSingle();
         if (error) throw new Napaka(prevod(error));
         if (data) data.napaka = brezPorabe(data.napaka);
         return data;
@@ -272,7 +308,7 @@
       // vsa poslana opravila projekta z vsebino, najnovejše prvo (plošča »Moje zahteve«)
       async zahteve(projektId) {
         const { data, error } = await (await c()).from("lokalna_opravila")
-          .select("id,vhod,stanje,napredek,rezultati,nacin:poraba->>nacin,napaka,ustvarjeno,konec")
+          .select("id,vhod,stanje,napredek,rezultati,nacin:poraba->>nacin,porocilo:poraba->porocilo,napaka,ustvarjeno,konec")
           .eq("projekt_id", projektId).order("ustvarjeno", { ascending: false }).limit(200);
         if (error) throw new Napaka(prevod(error));
         for (const o of data || []) o.napaka = brezPorabe(o.napaka);
@@ -451,6 +487,14 @@
         Object.assign(p, sprememba, { spremenjeno: new Date().toISOString() }); shrani();
         return p;
       },
+      async izbrisiProjekt(pid) {
+        await zakasni(200);
+        if (!st.projekti.some((x) => x.id === pid && st.uporabnik && x.lastnik === st.uporabnik.id)) throw new Napaka("Projekt ne obstaja.");
+        st.projekti = st.projekti.filter((x) => x.id !== pid);
+        st.spremembe = st.spremembe.filter((x) => x.projekt_id !== pid);
+        st.obdelave = st.obdelave.filter((x) => x.projekt_id !== pid); shrani();
+      },
+      async pospraviIzbrisane() {},
       async zgodovina(pid) { return st.spremembe.filter((s) => s.projekt_id === pid).slice().reverse().slice(0, 50); },
       // samo v predstavitvenem načinu: »nabiralnik« namesto pravega e-maila
       nabiralnik() { return st.posta.slice(0, 20); },

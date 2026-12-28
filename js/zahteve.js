@@ -54,6 +54,8 @@
         ${z.opis ? `<p>Objekt: ${esc(z.opis)}</p>` : ""}
         ${z.stare.length ? `<details class="zh-s"><summary>Prejšnje želje, ki še veljajo (${z.stare.length})</summary>${seznamHtml(z.stare)}</details>` : ""}
         <p class="${z.stanje === "napaka" ? "zh-n" : ""}"><b>${esc(stanje)}</b>${z.konec && z.stanje === "koncano" ? " " + esc(V.kdaj(z.konec)) : ""}${podrobno ? ": " + esc(podrobno) : ""}</p>
+        ${z.porocilo && z.porocilo.izvedeno.length ? `<details class="zh-s"><summary>Spremenjeno v modelu (${z.porocilo.izvedeno.length})</summary>${seznamHtml(z.porocilo.izvedeno)}</details>` : ""}
+        ${z.porocilo && z.porocilo.neizvedeno.length ? `<details class="zh-s" open><summary>Ni izvedeno (${z.porocilo.neizvedeno.length})</summary>${seznamHtml(z.porocilo.neizvedeno)}</details>` : ""}
         ${nastale.length ? `<p>Nastalo: ${nastale.join(", ")}</p>` : ""}
         <p class="mut small">Parcela ${esc(z.parcela.st || "–")}${z.parcela.ko ? ", k. o. " + esc(z.parcela.ko) : ""}</p></li>`;
     }).join("");

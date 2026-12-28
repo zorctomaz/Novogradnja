@@ -16,6 +16,11 @@
   #ppOkno fieldset{border:0;margin:8px 0 0;padding:0;display:flex;gap:16px}
   #ppOkno #ppRast{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:10px;border-radius:10px;background:#f1e4cf;cursor:pointer}
   #ppOkno #ppRast[hidden]{display:none}
+  #ppOkno #ppNovo{display:flex;gap:8px;align-items:flex-start;padding:10px;border-radius:10px;background:#f1e4cf;cursor:pointer}
+  #ppOkno #ppNovo[hidden]{display:none}
+  #ppNovo input{width:20px;height:20px;margin:0;flex:none;accent-color:#b35234}
+  #ppNovo small{display:block}
+  #ppOkno #ppPorocilo ul{margin:4px 0 8px;padding-left:20px}
   #ppRast input[hidden]{display:none}
   #ppRast input{width:20px;height:20px;margin:0;flex:none;accent-color:#b35234}
   #ppOkno textarea{display:block;width:100%;box-sizing:border-box;min-height:96px;margin:10px 0;padding:10px;border:1px solid #c3a785;border-radius:10px;background:#fff;color:inherit;font:16px/1.4 system-ui,sans-serif;resize:vertical}
@@ -28,6 +33,8 @@
   #ppOkno a{color:#96412a;font-weight:600}
   #ppOkno [role=status]:empty,#ppOkno .n:empty{display:none}`;
 
+  // Popravek zamenja le posamezne dele obstoječe hiše. Tako dolg opis je zasnova in ne popravek, zato zanj predlagamo novo hišo.
+  const DOLG_OPIS = 500;
   let projekt = "", deli = {}, okno = null;
 
   // pot in vrt sta poti datotek odprtega ogleda: <projekt>/<obdelava>/<datoteka>
@@ -71,12 +78,20 @@
     o.innerHTML = `<div class="v"><h2 id="ppNaslov">Posodobi</h2><button type="button" id="ppZapri">Zapri</button></div>
       <fieldset id="ppDeli" aria-label="Kaj popravljamo"><label><input type="radio" name="ppDel" value="zgradi" checked> Objekt</label><label><input type="radio" name="ppDel" value="sadovnjak"> Gozdni vrt</label></fieldset>
       <textarea id="ppBesedilo" aria-label="Popravek" placeholder="Napišite ali povejte, kaj naj popravimo, npr. »teraso podaljšaj za 2 m proti jugu«"></textarea>
+      <label id="ppNovo"><input type="checkbox"><span><b>Zasnuj hišo na novo</b><small>Za nov tloris, obliko ali daljši opis želja. Traja do 30 minut. Brez kljukice popravimo le posamezne dele sedanje hiše. Prejšnja verzija ostane shranjena.</small></span></label>
       <label id="ppRast" hidden><input type="checkbox" checked><span></span></label>
       <div class="v" style="margin-top:10px"><button type="button" id="ppMic" aria-pressed="false">🎤 <span>Govori</span></button><button type="button" id="ppPoslji">Pošlji v obdelavo</button></div>
-      <p id="ppMicStanje" role="status"></p><p id="ppNapaka" class="n" role="alert"></p><p id="ppStanje" role="status"></p>`;
+      <p id="ppMicStanje" role="status"></p><p id="ppNapaka" class="n" role="alert"></p><p id="ppStanje" role="status"></p><div id="ppPorocilo"></div>`;
     document.body.append(g, o);
     const $ = (id) => o.querySelector("#" + id), besedilo = $("ppBesedilo");
-    let govorjeno = false, tik = null, opozorjeno = "";
+    let govorjeno = false, tik = null, opozorjeno = "", poslano = "", izbralNovo = false;
+    const novo = $("ppNovo").querySelector("input");
+    novo.addEventListener("change", () => { izbralNovo = true; });
+    const izbraniDel = () => Object.keys(deli).length > 1 ? o.querySelector("[name=ppDel]:checked").value : Object.keys(deli)[0];
+    const osveziNovo = () => {
+      $("ppNovo").hidden = izbraniDel() !== "zgradi" || (!deli.sadovnjak && oVrtu(besedilo.value) && besedilo.value.trim().length <= DOLG_OPIS);
+      if (!izbralNovo) novo.checked = besedilo.value.trim().length > DOLG_OPIS;
+    };
 
     const mic = window.NGGlas.mikrofon($("ppMic"), $("ppMicStanje"), {
       navodilo: "Govorite. Besedilo lahko pred pošiljanjem popravite.",
@@ -90,12 +105,15 @@
     });
     // popravek o vrtu gre delu »Gozdni vrt« (rastline s seznamom in cenami), če uporabnik dela ni izbral sam
     let izbral = false;
-    for (const r of o.querySelectorAll("[name=ppDel]")) r.addEventListener("change", () => { izbral = true; });
+    for (const r of o.querySelectorAll("[name=ppDel]")) r.addEventListener("change", () => { izbral = true; osveziNovo(); });
     const oVrtu = (t) => /gozdn\S*\s+(vrt|sadovnjak)|sadovnjak|zasadi|sadik/i.test(t);
     const izberiDel = () => {
-      if (izbral || !deli.sadovnjak || !deli.zgradi) return;
-      const del = oVrtu(besedilo.value) ? "sadovnjak" : "zgradi";
-      o.querySelector(`[name=ppDel][value=${del}]`).checked = true;
+      if (!izbral && deli.sadovnjak && deli.zgradi) {
+        // dolg opis hiše vrt le omeni, zato ostane pri objektu
+        const del = oVrtu(besedilo.value) && besedilo.value.trim().length <= DOLG_OPIS ? "sadovnjak" : "zgradi";
+        o.querySelector(`[name=ppDel][value=${del}]`).checked = true;
+      }
+      osveziNovo();
     };
     const odpri = (da) => {
       if (da) moznosti.obOdpiranju();
@@ -105,6 +123,29 @@
     g.addEventListener("click", () => odpri(o.hidden));
     $("ppZapri").addEventListener("click", () => { odpri(false); g.focus(); });
     o.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); odpri(false); g.focus(); } });
+
+    // kaj je popravek spremenil in česa ni; neizvedeno lahko uporabnik z enim klikom pošlje kot novo zasnovo
+    function pokaziPorocilo(l) {
+      const p = $("ppPorocilo"), r = l.porocilo;
+      p.textContent = "";
+      if (!r) return;
+      for (const [naslov, vrstice] of [["Spremenjeno v modelu:", r.izvedeno], ["Ni izvedeno:", r.neizvedeno]]) {
+        if (!vrstice || !vrstice.length) continue;
+        const b = document.createElement("b"), ul = document.createElement("ul");
+        b.textContent = naslov;
+        for (const v of vrstice) { const li = document.createElement("li"); li.textContent = v; ul.append(li); }
+        p.append(b, ul);
+      }
+      if (!(r.neizvedeno || []).length || !poslano) return;
+      const g = document.createElement("button"), t = poslano;
+      g.type = "button"; g.textContent = "Pripravi za novo zasnovo";
+      g.addEventListener("click", () => {
+        besedilo.value = t; izbral = izbralNovo = true; novo.checked = true;
+        o.querySelector("[name=ppDel][value=zgradi]").checked = true;
+        osveziNovo(); $("ppPoslji").focus();
+      });
+      p.append(g);
+    }
 
     // stanje poslanega opravila; ko je končano, ponudi povezavo na novo verzijo
     async function spremljaj(id) {
@@ -117,7 +158,9 @@
         else if (l.stanje === "v_teku") { s.textContent = "Popravek se izdeluje. " + (l.napredek || ""); cas = 10000; }
         else if (l.stanje === "napaka") { s.textContent = ""; $("ppNapaka").textContent = "Obdelava ni uspela: " + (l.napaka || "neznana napaka"); return; }
         else {
-          s.textContent = "✓ Popravek je izdelan. ";
+          pokaziPorocilo(l);
+          if (l.nacin === "brez_sprememb") { s.textContent = "Model je ostal nespremenjen: zahtevanega s popravkom ni bilo mogoče izvesti ali pa v modelu že velja."; return; }
+          s.textContent = l.nacin === "polna" ? "✓ Nova zasnova je izdelana. " : "✓ Popravek je izdelan. ";
           const href = window.NGVerzije.povezavaOpravila(l, await NG.seznamObdelav());
           if (href) { const a = document.createElement("a"); a.href = href; a.textContent = "Odpri novo verzijo"; a.addEventListener("click", (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); moznosti.odpriVerzijo(href); }); s.append(a); }
           return;
@@ -131,23 +174,24 @@
       const t = besedilo.value.trim(), b = $("ppPoslji"), ras = $("ppRast").querySelector("input").checked ? zaPosiljanje() : null;
       $("ppNapaka").textContent = "";
       if (!t && !ras) { $("ppNapaka").textContent = "Najprej napišite ali povejte popravek."; besedilo.focus(); return; }
-      const vrste = Object.keys(deli);
       // vrta v tej verziji še ni: želja o sadovnjaku ga zasnuje na novo, ker ga popravek 3D modela ne riše
-      const novVrt = !deli.sadovnjak && oVrtu(t), del = novVrt ? "sadovnjak" : vrste.length > 1 ? o.querySelector("[name=ppDel]:checked").value : vrste[0];
-      b.disabled = true; $("ppStanje").textContent = "Pošiljam …"; clearTimeout(tik);
+      const novVrt = !deli.sadovnjak && oVrtu(t) && t.length <= DOLG_OPIS, del = novVrt ? "sadovnjak" : izbraniDel();
+      const znova = !!t && del === "zgradi" && novo.checked;
+      b.disabled = true; $("ppStanje").textContent = "Pošiljam …"; $("ppPorocilo").textContent = ""; clearTimeout(tik);
       try {
         const n = del === "zgradi" && opozorjeno !== t ? await neskladje(deli[del], t) : "";
         if (n) { opozorjeno = t; $("ppStanje").textContent = ""; $("ppNapaka").textContent = `⚠ ${n} Če želite popravek vseeno, znova kliknite »Pošlji v obdelavo«.`; return; }
         let l = ras && await NG.posljiVrt(projekt, { verzija: deli.sadovnjak, skrito: ras.skrito, besedilo: "prikaz rastlin, " + ras.opis });
         if (ras) $("ppRast").querySelector("input").checked = false;  // poslano; naslednji popravek tega ne pošlje še enkrat
-        if (t) l = await NG.posljiPopravek(projekt, del, novVrt ? deli.zgradi : deli[del], t, govorjeno, novVrt);
-        besedilo.value = ""; govorjeno = izbral = false; moznosti.obPoslano();
+        if (t) l = await NG.posljiPopravek(projekt, del, novVrt ? deli.zgradi : deli[del], t, govorjeno, novVrt, znova);
+        poslano = del === "zgradi" && !znova ? t : "";
+        besedilo.value = ""; govorjeno = izbral = izbralNovo = false; osveziNovo(); moznosti.obPoslano();
         await spremljaj(l.id);
       } catch (e) { $("ppStanje").textContent = ""; $("ppNapaka").textContent = (e && e.message) || "Popravka ni bilo mogoče poslati."; }
       finally { b.disabled = false; }
     });
     return {
-      osvezi: () => { osveziRastline(); g.hidden = false; $("ppDeli").hidden = Object.keys(deli).length < 2; },
+      osvezi: () => { osveziRastline(); g.hidden = false; $("ppDeli").hidden = Object.keys(deli).length < 2; osveziNovo(); },
       rastline: () => {
         const ras = moznosti.rastline();
         const polje = $("ppRast").querySelector("input"), napis = $("ppRast").querySelector("span"), prej = napis.textContent;
