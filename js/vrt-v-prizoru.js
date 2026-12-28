@@ -742,9 +742,22 @@ function dodaj(renderer, scene, camera) {
     d.addEventListener('toggle', () => { razprto = d.open; });
     kart.append(d);
   };
-  obSkritih = () => { if (naCas(danIzbirnika(obdobje), leto) && vrt.visible) risi(); };
+  // opozorilo, kadar so rastline skrite na plošči »Vrt« (sicer je videti, kot da vrta ni); gumb jih tam znova vklopi
+  const opoz = document.createElement('div'), opozT = document.createElement('div'), opozG = document.createElement('button');
+  opoz.style.cssText = 'order:-1;background:#b35234;color:#fff;border-radius:10px;padding:8px 10px';
+  opozG.type = 'button'; opozG.textContent = 'Pokaži rastline';
+  opozG.style.cssText = 'display:block;margin-top:6px;min-height:36px;padding:0 14px;border:0;border-radius:999px;background:#fffaf1;color:#4a2f22;font:600 13px system-ui,sans-serif;cursor:pointer';
+  opozG.addEventListener('click', () => parent.postMessage({ ng: 'pokaziRastline' }, '*'));
+  opoz.append(opozT, opozG); c.append(opoz);
+  const opozori = () => {
+    const s = vse.filter(skrita).length;
+    opoz.hidden = !s || !vrt.visible;
+    opozT.textContent = `${s === vse.length ? 'Vse rastline so skrite' : `Skritih je ${s} od ${vse.length} rastlin`} (plošča »Vrt«, »Prikaz v 3D modelu«).`;
+  };
+  opozori();
+  obSkritih = () => { opozori(); if (naCas(danIzbirnika(obdobje), leto) && vrt.visible) risi(); };
   const drsnik = drsnikLeta(obdobje, (l) => { leto = l; if (naCas(danIzbirnika(obdobje), leto)) { pokaziLeto(); if (vrt.visible) risi(); } });
-  gumb.addEventListener('click', () => { prikazi(!vrt.visible); gumb.setAttribute('aria-pressed', vrt.visible); gumb.style.background = vrt.visible ? '#b35234' : '#6b4f3f'; drsnik.vidno(vrt.visible); risi(); });
+  gumb.addEventListener('click', () => { prikazi(!vrt.visible); gumb.setAttribute('aria-pressed', vrt.visible); gumb.style.background = vrt.visible ? '#b35234' : '#6b4f3f'; drsnik.vidno(vrt.visible); opozori(); risi(); });
   if (!document.documentElement.classList.contains('tour')) {
     let g = document.getElementById('ngDesno');
     if (!g) {
