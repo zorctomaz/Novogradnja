@@ -5,6 +5,7 @@
 //     kljuc = projekt: ob istem ostane zadnje iskanje; predlog = občina, ki jo na zemljevidu približamo brez iskanja;
 //     polno = čez celo ploščo, brez svojega gumba »Zapri« (zavihek »Iskalnik parcel«); NGIskalnik.zapri() ga umakne
 // Pred iskanjem je na karti Slovenija z občinami (js/obcine-meje.json, poenostavljene meje GURS RPE); klik na občino začne iskanje.
+// Imena krajev (js/kraji.json, OpenStreetMap) se na karti dodajajo s povečavo: najprej mesta, nato vasi in zaselki.
 // Potek: občina (RPE) → stavbna zemljišča po OPN (PIS) → parcele in obrisi stavb po kvadratih (kataster)
 //   → za najdene parcele še naklon iz plastnic in razdalja do ceste (DTM), sproti po kvadratih.
 // Nepozidana = na parceli ni obrisa stavbe iz katastra; stavbna = vsaj 80 % parcele na izbrani namenski rabi
@@ -311,7 +312,7 @@
       <div class="isk-g">
         <div><div class="isk-map"><canvas data-e="karta" role="img" aria-label="Karta z nepozidanimi zemljišči"></canvas>
           <div class="isk-zb"><button type="button" data-z="2" aria-label="Približaj">+</button><button type="button" data-z=".5" aria-label="Oddalji">−</button><button type="button" data-z="0" aria-label="Pokaži vse" style="font-size:12px">vse</button><button type="button" data-z="slo" aria-label="Vsa Slovenija, izbira druge občine" title="Druga občina" style="font-size:12px">SLO</button></div><span class="isk-napis" data-e="napis" hidden></span></div>
-          <p class="mut small isk-v" style="margin-top:8px">Viri: kataster in teren GURS, namenska raba PIS. »Nepozidano« pomeni, da na parceli ni stavbe v katastru; vsaj 80 % parcele je na izbrani namenski rabi (pri razpršeni poselitvi vsaj 100 m²). Ozkih trakov (poti) ne pokažemo. Naklon je ocena iz plastnic. Ali je parcela naprodaj, iz javnih evidenc ni razvidno.</p></div>
+          <p class="mut small isk-v" style="margin-top:8px">Viri: kataster in teren GURS, namenska raba PIS, imena krajev © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. »Nepozidano« pomeni, da na parceli ni stavbe v katastru; vsaj 80 % parcele je na izbrani namenski rabi (pri razpršeni poselitvi vsaj 100 m²). Ozkih trakov (poti) ne pokažemo. Naklon je ocena iz plastnic. Ali je parcela naprodaj, iz javnih evidenc ni razvidno.</p></div>
         <div class="isk-s"><p class="isk-r"><span><b data-e="n">–</b> <span class="mut">ustreznih parcel</span></span><button class="btn g sm" type="button" data-e="csv" disabled>Prenesi seznam (CSV)</button></p><ul class="isk-l" data-e="seznam"></ul></div>
       </div>`;
     document.body.append(D);
@@ -438,6 +439,10 @@
     const o = okvir(vse); for (const x of obc) x.pot = pot(x.l, o);
     SLO = { okvir: o, obcine: obc, nad: null };
   }
+  let KRAJI = [];  // [ime, x, y, red] po pomembnosti (js/kraji.json, src/kraji.py)
+  let krajiP = null;
+  const naloziKraje = () => krajiP || (krajiP = fetch("js/kraji.json?v=20261228a").then((r) => { if (!r.ok) throw new Error(); return r.json(); })
+    .then((d) => { KRAJI = d.map(([ime, x, y, red]) => [ime, x * 10, y * 10, red]); narisi(); }).catch(() => { krajiP = null; }));  // brez imen karta deluje naprej
   const izbranaObcina = () => SLO && $.obcina.value && SLO.obcine.find((x) => x.naziv === $.obcina.selectedOptions[0].textContent);
   const okvirKarte = () => (S && S.podlaga ? S.podlaga.okvir : SLO && SLO.okvir);
   function pokaziVse() {
@@ -468,7 +473,32 @@
       g.setTransform(r, 0, 0, r, 0, 0);
       const naEkran = (c) => [w / 2 + (c.c[0] - V.x) * V.k, h / 2 - (c.c[1] - V.y) * V.k];
       if (V.k <= .12) { g.fillStyle = opeka; for (const c of S.vidne || []) { const [x, y] = naEkran(c); g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); } }
+      risiKraje(w, h, [], new Set());
       if (S.sel) { const [x, y] = naEkran(S.sel); g.strokeStyle = modra; g.lineWidth = 3; g.beginPath(); g.arc(x, y, V.k > .12 ? 26 : 9, 0, 7); g.stroke(); }
+    }
+    // imena krajev: pomembnejši prvi, napisi se ne prekrivajo; zasedeno = že porabljeni okvirji [x0, y0, x1, y1], imena = že na karti; oba dopolni
+    const KRAJ_OD = [0, .003, .012, .03, .07];  // px/m, od katere povečave je viden kraj reda 0–4
+    const KRAJ_PISAVA = ["700 14px", "600 13px", "500 12.5px", "500 12px", "400 11.5px"].map((p) => p + " Inter,sans-serif");
+    const sirine = new Map();
+    const prosto = (o, zasedeno) => !zasedeno.some((q) => q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1]);
+    function risiKraje(w, h, zasedeno, imena, doReda = 4) {
+      const napis = barva("light-dark(#33221a,#f6ead7)"), rob = barva("light-dark(rgba(255,250,240,.9),rgba(26,18,13,.9))");
+      g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = rob; g.fillStyle = napis;
+      const novi = [];  // ista imena različnih krajev (Gradišče, Dobrava) smejo biti na karti hkrati
+      for (const kraj of KRAJI) {
+        const [ime, x, y, red] = kraj;
+        if (red > doReda || V.k < KRAJ_OD[red]) break;
+        const X = w / 2 + (x - V.x) * V.k, Y = h / 2 - (y - V.y) * V.k;
+        if (X < 0 || Y < 0 || X > w || Y > h || imena.has(ime)) continue;
+        g.font = KRAJ_PISAVA[red];
+        let s = sirine.get(kraj); if (!s) sirine.set(kraj, s = g.measureText(ime).width / 2 + 4);
+        const o = [X - s, Y - 20, X + s, Y + 4];
+        if (!prosto(o, zasedeno)) continue;
+        zasedeno.push(o); novi.push(ime);
+        g.beginPath(); g.arc(X, Y, red < 2 ? 3 : 2, 0, 7); g.stroke(); g.fill();
+        g.strokeText(ime, X, Y - 11); g.fillText(ime, X, Y - 11);
+      }
+      for (const ime of novi) imena.add(ime);
     }
     function risiSlovenijo(w, h, r) {
       const o = SLO.okvir, m = V.k * r, iz = izbranaObcina();
@@ -476,13 +506,21 @@
       const polje = barva("light-dark(#f1dfc4,#2c1f16)"), nad = barva("light-dark(#f3c9a8,#4a3026)"), crta = barva("light-dark(#b9986c,#7a6250)"), opeka = barva("#b35234");
       g.lineWidth = 1 / V.k; g.strokeStyle = crta;
       for (const x of SLO.obcine) { g.fillStyle = x === iz ? opeka : x === SLO.nad ? nad : polje; g.fill(x.pot, "evenodd"); g.stroke(x.pot); }
-      g.setTransform(r, 0, 0, r, 0, 0); g.font = "600 12px Inter,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-      const napis = barva("light-dark(#4a2f22,#f1e4cf)");
+      g.setTransform(r, 0, 0, r, 0, 0);
+      const napis = barva("light-dark(#4a2f22,#f1e4cf)"), zasedeno = [], imena = new Set(), blizu = V.k >= .02;
+      // od daleč: največja mesta, občine, drugi kraji; od blizu kraji pred občinami, občina z istim imenom je ločen napis
+      risiKraje(w, h, zasedeno, imena, blizu ? 4 : 0);
+      g.font = "600 12px Inter,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
       for (const x of SLO.obcine) {
         const X = w / 2 + (x.c[0] - V.x) * V.k, Y = h / 2 - (x.c[1] - V.y) * V.k;
-        if (X < 0 || Y < 0 || X > w || Y > h || g.measureText(x.naziv).width > (x.b[2] - x.b[0]) * V.k * .8) continue;
-        g.fillStyle = x === iz ? "#fff" : napis; g.fillText(x.naziv, X, Y);
+        if (X < 0 || Y < 0 || X > w || Y > h) continue;
+        const ime = blizu ? `občina ${x.naziv}` : x.naziv, s = g.measureText(ime).width;
+        const q = [X - s / 2 - 4, Y - 9, X + s / 2 + 4, Y + 9];
+        if (s > (x.b[2] - x.b[0]) * V.k * .8 || (!blizu && imena.has(x.naziv)) || !prosto(q, zasedeno)) continue;
+        g.fillStyle = x === iz ? "#fff" : napis; g.fillText(ime, X, Y);
+        zasedeno.push(q); if (!blizu) imena.add(x.naziv);
       }
+      if (!blizu) risiKraje(w, h, zasedeno, imena);
     }
     const obcinaNa = (e) => {
       const r = k.getBoundingClientRect(), x = V.x + (e.clientX - r.left - r.width / 2) / V.k, y = V.y - (e.clientY - r.top - r.height / 2) / V.k;
@@ -544,6 +582,7 @@
     }
     izrisi();
     // zemljevid pokažemo takoj, seznam občin (za iskanje) pride vzporedno
+    naloziKraje();
     const karta = naloziSlovenijo().then(() => { if (!S) pokaziVse(); }).catch(() => {});
     if ($.obcina.options.length < 2) {
       try { const o = await obcine(); if ($.obcina.options.length < 2) $.obcina.innerHTML = '<option value="">izberite občino</option>' + o.map((x) => `<option value="${esc(x.id)}">${esc(x.naziv)}</option>`).join(""); }
