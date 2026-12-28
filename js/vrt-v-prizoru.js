@@ -622,22 +622,25 @@ function drsnikLeta(obdobje, obLetu) {
   return { vidno: (da) => { if (!da) ustavi(); sk.style.display = da ? sonce ? '' : 'flex' : 'none'; } };
 }
 
-// Vrt okoli hiše (plan.okoli_hise): načrt pozna le okvirno mesto hiše, zato izpustimo rastline, ki bi stale v objektu,
-// na terasi ali poti. Teren in druge velike ploskve ne štejejo, drevesa okolice tudi ne.
+// Načrt vrta pozna le zazidljivi del ali okvirno mesto hiše, ne pa njene prave lege in terase (ta lahko sega tudi čez
+// zazidljivi del), zato izpustimo rastline, ki bi stale v objektu, na terasi ali poti. Teren in druge velike ploskve ne štejejo, drevesa okolice tudi ne.
 function brezObjekta(scene, plan, ray, tla) {
-  const drevo = (o) => { for (let g = o.parent; g && g !== scene; g = g.parent) if (g.children.length <= 8 && g.children.some((x) => x.geometry && /^(Icosahedron|Dodecahedron)G/.test(x.geometry.type))) return true; return false; };
+  const drevo = (o) => { for (let g = o.parent; g && g !== scene; g = g.parent) if (g.children.length <= 8 && (g.children.some((x) => x.geometry && /^(Icosahedron|Dodecahedron)G/.test(x.geometry.type))
+    || g.children.length > 1 && g.children.every((x) => x.geometry && /^(Cylinder|Sphere|Cone)G/.test(x.geometry.type)))) return true; return false; };
   const b = new THREE.Box3(), v = new THREE.Vector3(), trdno = [];
   scene.updateMatrixWorld(true);
-  scene.traverse((o) => {
+  scene.traverseVisible((o) => {
     if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.geometry.attributes.position || drevo(o)) return;
     b.setFromObject(o).getSize(v);
     if (Math.max(v.x, v.z) <= 25) trdno.push(o);
   });
   const dol = new THREE.Vector3(0, -1, 0);
   const zaseda = (x, z) => {
-    const y = tla(x, z);
     ray.set(new THREE.Vector3(x, 2000, z), dol);
-    return y != null && ray.intersectObjects(trdno, false).some((h) => h.point.y > y + 0.12);
+    const nad = ray.intersectObjects(trdno, false);
+    if (!nad.length) return false;  // višina terena je počasna, zato jo iščemo le pod objektom
+    const y = tla(x, z);
+    return y != null && nad[0].point.y > y + 0.12;
   };
   const ODMIK = { canopy: 2, low: 1.5, shrub: 0.8, hedge: 0.8, herb: 0.4 };
   const prosto = (k, x, z) => { const r = ODMIK[k] || 0.3; return ![[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([a, c]) => zaseda(x + a, z + c)); };
@@ -660,7 +663,7 @@ function dodaj(renderer, scene, camera) {
     const z_ = ray.intersectObjects(mreze, false);
     return z_.length ? z_[z_.length - 1].point.y : null; // najnižji zadetek = teren
   };
-  if (plan.okoli_hise) plan = brezObjekta(scene, plan, ray, tla);
+  plan = brezObjekta(scene, plan, ray, tla);
   const vz = plan.plants.filter((p) => p.k === 'canopy' || p.k === 'low').slice(0, 15);
   const razlike = vz.map((p) => { const y = tla(p.p[0], p.p[2]); return y == null ? null : y - p.p[1]; }).filter((v) => v != null).sort((a, b) => a - b);
   const dy = razlike.length ? razlike[Math.floor(razlike.length / 2)] : 0;
