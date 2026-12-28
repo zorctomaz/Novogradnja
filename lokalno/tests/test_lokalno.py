@@ -377,6 +377,31 @@ def test_opravilo_popravek_v_celoti(lazni, capsys):
     assert "✓ Gozdni vrt: brez sprememb, 0 žetonov" in izpis and "✓ 3D model: popravek, " in izpis
 
 
+def test_popravek_pove_kaj_je_in_kaj_ni_izvedel(lazni):
+    vrstice = "\nIZVEDENO: strmejša streha\n- NI IZVEDENO: garaža za dva avta, zahteva nov tloris\n"
+    c, _ = lazni({"result": MENJAVA + vrstice})
+    r = pp.popravi_zgradi(c, _stara(), {}, ["naklon 35, garaža"], model="claude-opus-5-5", napor="low")
+    pricakovano = {"izvedeno": ["strmejša streha"], "neizvedeno": ["garaža za dva avta, zahteva nov tloris"]}
+    assert r.povzetek["porocilo"] == pricakovano and b"IZVEDENO" not in r.datoteke["model.html"][0]
+    s = SPopravkom()
+    c, _ = lazni({"result": "BREZ SPREMEMB\nNI IZVEDENO: garaža"})
+    g = delavec.Gradnja(s, {"id": "o", "projekt_id": "p", "vhod": {"zgradi": {
+        "ko": "1432", "st": "1", "popravek": {"osnova": "m", "popravki": ["garaža"]}}}}, c)
+    g.nacrtaj()
+    assert g.zazeni() is True
+    assert s.klici[-1][1]["p_poraba"]["porocilo"] == {"izvedeno": [], "neizvedeno": ["garaža"]}
+
+
+def test_nova_zasnova_samo_hise_prenese_opn_in_vrt(lazni):
+    class S(LaznaSeja):
+        def koncane(self, _):
+            return [_obd("m", "zgradi"), _obd("v", "sadovnjak"), _obd("o", "opn")]
+    c, _ = lazni()
+    g = delavec.Gradnja(S(), {"id": "o", "projekt_id": "p", "vhod": {"zgradi": {"ko": "1432", "st": "1", "zelje": ["nov tloris"], "znova": True}}}, c)
+    assert g.nacrtaj() == "polna" and sorted(g.preneseni) == ["o", "v"]
+    g.koncaj_javljati()
+
+
 class SPopravkom(LaznaSeja):
     def koncane(self, _):
         return [_obd("m", "zgradi")]

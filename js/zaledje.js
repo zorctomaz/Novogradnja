@@ -196,8 +196,9 @@
       // Popravek odprte verzije (gumb »Posodobi« v ogled.html) kot opravilo za lokalno gradnjo. Vhod vsebuje le
       // popravljeni del (vrsta zgradi ali sadovnjak): kopijo vhoda verzije, popravek na koncu želja in
       // popravek = { osnova: <id verzije v obdelave>, popravki: [besedilo, …] }.
+      // znova (le zgradi): namesto popravka polna gradnja objekta z vsemi željami verzije in tem besedilom.
       // novVrt: vrta za to parcelo še ni, zato ga opravilo zasnuje v celoti; verzija je takrat verzija 3D modela.
-      async posljiPopravek(projektId, vrsta, verzija, besedilo, glas, novVrt = false) {
+      async posljiPopravek(projektId, vrsta, verzija, besedilo, glas, novVrt = false, znova = false) {
         const db = await c();
         if (novVrt) {
           const { data: pr, error } = await db.from("projekti").select("funkcije").eq("id", projektId).single();
@@ -211,6 +212,9 @@
         } else if (novVrt) {
           const { objekt, ...projekt } = vhod.projekt || {};  // mere objekta doda delavec
           deli[vrsta] = { ko: vhod.ko, st: vhod.st, zelje: [...(vhod.zelje || []), besedilo].slice(-40), projekt };
+        } else if (znova && vrsta === "zgradi") {
+          const { popravek, ...prej } = vhod, cakajoci = (isti && isti.popravek && isti.popravek.popravki) || [];
+          deli.zgradi = { ...prej, zelje: [...new Set([...(vhod.zelje || []), ...cakajoci, besedilo])].slice(-40), znova: true };
         } else {
           const popravki = [...((isti && isti.popravek && isti.popravek.popravki) || []), besedilo];
           // nastavitve s plošče »Vrt«, ki še čakajo, ostanejo v opravilu, med želje pa ne sodijo
@@ -253,7 +257,7 @@
       },
       async lokalnoOpravilo(id) {
         const { data, error } = await (await c()).from("lokalna_opravila")
-          .select("id,projekt_id,stanje,napredek,rezultati,napaka").eq("id", id).maybeSingle();
+          .select("id,projekt_id,stanje,napredek,rezultati,nacin:poraba->>nacin,porocilo:poraba->porocilo,napaka").eq("id", id).maybeSingle();
         if (error) throw new Napaka(prevod(error));
         if (data) data.napaka = brezPorabe(data.napaka);
         return data;
@@ -272,7 +276,7 @@
       // vsa poslana opravila projekta z vsebino, najnovejše prvo (plošča »Moje zahteve«)
       async zahteve(projektId) {
         const { data, error } = await (await c()).from("lokalna_opravila")
-          .select("id,vhod,stanje,napredek,rezultati,nacin:poraba->>nacin,napaka,ustvarjeno,konec")
+          .select("id,vhod,stanje,napredek,rezultati,nacin:poraba->>nacin,porocilo:poraba->porocilo,napaka,ustvarjeno,konec")
           .eq("projekt_id", projektId).order("ustvarjeno", { ascending: false }).limit(200);
         if (error) throw new Napaka(prevod(error));
         for (const o of data || []) o.napaka = brezPorabe(o.napaka);
