@@ -9,7 +9,7 @@
 <meta property="og:title" content="Zgradimo">
 <meta property="og:description" content="Gradnja, preverjena še pred prvim izkopom: teren, OPN in 3D zasnova iz številke parcele.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Cstyle%3E.w%7Bstroke:%234a2f22%7D@media(prefers-color-scheme:dark)%7B.w%7Bstroke:%23fff%7D%7D%3C/style%3E%3Cg%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M6%2058V27L32%206%2058%2027V58M18%2058V33.5L32%2022%2046%2033.5V58%27%20class=%27w%27%20stroke-width=%276%27/%3E%3Cpath%20d=%27M27%2061V41.5L32%2037.5%2037%2041.5V61Z%27%20fill=%27%23b35234%27%20stroke=%27%23b35234%27%20stroke-width=%272%27/%3E%3C/g%3E%3C/svg%3E">
-<meta name="claude:search" content="Predstavitvena stran za novogradnjo: kako od parcele pridete do preverjene zasnove hiše ali zidanice. Vsebuje interaktivni 3D model zidanice na pravem terenu, 3D načrt gozdnega sadovnjaka na parceli, vodnik za zidanico skozi etape, stroške in pogoje občine, korake postopka, preverjanje skladnosti z OPN, izvoz modela v formate za programe za arhitekturo (SketchUp, AutoCAD DXF, OBJ, glTF, IFC v pripravi), paket s ceno in pogosta vprašanja. Želje in popravke obiskovalec pove v mikrofon, brez vprašalnika in pisanja. Svetla stran z opečnato rdečimi pasovi, podobna pristajalni strani gradbenega podjetja.">
+<meta name="claude:search" content="Predstavitvena stran za novogradnjo: kako od parcele pridete do preverjene zasnove hiše ali zidanice. Vsebuje interaktivni 3D model zidanice na pravem terenu, 3D načrt gozdnega sadovnjaka na parceli, vodnik za zidanico skozi etape, stroške in pogoje občine, korake postopka, preverjanje skladnosti z OPN, izvoz modela v formate za programe za arhitekturo (SketchUp, AutoCAD DXF, OBJ, glTF, IFC), paket s ceno in pogosta vprašanja. Želje in popravke obiskovalec pove v mikrofon, brez vprašalnika in pisanja. Svetla stran z opečnato rdečimi pasovi, podobna pristajalni strani gradbenega podjetja.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -300,8 +300,22 @@ button.dk{color:var(--ink);border-color:var(--line)}
 footer{background:#3a2419;color:#dcc6ae;font-size:14px}
 footer .in{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}
 footer b{color:#fff;font-family:Archivo,sans-serif}
+/* preverba zasnove in vrt ob hiši */
+.pv{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:clamp(24px,4vw,56px);align-items:center}
+.pv img{display:block;width:100%;height:auto;border-radius:18px}
+.pv ul{list-style:none;margin:0;padding:0;display:grid;gap:18px}
+.pv li{border-left:4px solid var(--brick);padding-left:16px}
+.pv li span{display:block;color:var(--mut);margin-top:2px}
+.ro-h{margin-top:clamp(28px,4vw,48px)}
+.ro-h+p{color:var(--mut);max-width:46em;margin-top:8px}
+.ro{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0 0}
+.ro figure{margin:0}
+.ro img{display:block;width:100%;height:auto;border-radius:14px}
+.ro figcaption{font-size:14.5px;color:var(--mut);margin-top:6px}
+.ro figcaption b{color:var(--ink)}
+@media(max-width:900px){.pv{grid-template-columns:minmax(0,1fr)}.ro{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<link rel="stylesheet" href="css/desktop.css?v=20261222" media="(min-width: 901px)">
+<link rel="stylesheet" href="css/desktop.css?v=20261228" media="(min-width: 901px)">
 <link rel="stylesheet" href="css/mobile.css?v=20261222" media="(max-width: 900px)">
 <script src="js/meni.js?v=20261221" defer></script>
 </head>
@@ -314,6 +328,7 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
     <li><a href="#postopek">Postopek</a></li>
     <li><a href="#vodnik">Vodnik</a></li>
     <li><a href="#primer">Primer</a></li>
+    <li><a href="#preverba">Preverba</a></li>
     <li><a href="#izvoz">Izvoz</a></li>
     <li><a href="#sadovnjak">Sadovnjak</a></li>
     <li><a href="#iskalnik">Iskalnik parcel</a></li>
@@ -469,6 +484,22 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
   </div>
 </div></section>
 
+<section class="band" id="preverba" aria-labelledby="h-pv"><div class="in">
+  <div class="hd">
+    <h2 id="h-pv">Najprej logika, potem 3D</h2>
+    <p>Preden nastane 3D model, program naredi načrt objekta in ga preveri. Česar ni mogoče zgraditi ali uporabljati, se popravi že na načrtu.</p>
+  </div>
+  <div class="pv">
+    <img src="slike/dovoz-garaza.jpg" width="1040" height="690" loading="lazy" alt="3D model hiše na pobočju z garažo v spodnji etaži in dovozom do garažnih vrat">
+    <ul>
+      <li><b>Garaža le tam, kamor pride avto</b><span>Pot od ceste do garaže izračunamo z naklonom do 15 % in zavoji za osebni avto. Če dovoza ni mogoče speljati, garaže ne narišemo in povemo, zakaj.</span></li>
+      <li><b>Hiša ni po nepotrebnem vkopana</b><span>Padec terena rešimo z ravnim platojem in po potrebi s škarpo do 1,5 m. Klet naredimo, če jo želite ali jo zahteva občinski načrt.</span></li>
+      <li><b>V vsak prostor se da priti</b><span>Preverimo vrata, okna, stopnice in mere prostorov, podporo etaž in streho.</span></li>
+      <li><b>Še enkrat na končnem modelu</b><span>Po izdelavi samodejno poiščemo še vrata v prazno ali v zemljo in opremo, ki zapira prehod, ter jih damo v popravek.</span></li>
+    </ul>
+  </div>
+</div></section>
+
 <section class="band xp" id="izvoz" aria-labelledby="h-xp"><div class="in">
   <div class="hd">
     <span class="st">Izvoz projekta</span>
@@ -498,6 +529,15 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
     </div>
   </div>
   <p class="note">V modelu izberite leto rasti, vklopite ali skrijte posamezne vrste in kliknite rastlino, da vidite, zakaj stoji prav tam. Na naklonu ≈ 45 % so jarki ozki, bližje teraskam kot klasičnim jarkom. Sorte in odmike od meje preverite z mejašem in drevesnico. Zasaditev lahko na željo tudi izvedemo.</p>
+  <h3 class="ro-h">Rože ob hiši, vsak mesec druge</h3>
+  <p>Okoli hiše je 3 m širok pas rož in nizkih rastlin, v katerem vsak mesec prevladuje druga cvetoča vrsta, posebej za sončno in senčno stran. Med drevjem trato nadomestijo rože, trave in pokrovne rastline, ki jih režete enkrat na leto.</p>
+  <div class="ro">
+    <figure><img src="slike/pas-januar.jpg" width="420" height="420" loading="lazy" alt="Hiša pozimi, ob njej cvetita resa in teloh"><figcaption><b>januar</b> · spomladanska resa in teloh</figcaption></figure>
+    <figure><img src="slike/pas-junij.jpg" width="420" height="420" loading="lazy" alt="Hiša junija, ob njej cveti sivka"><figcaption><b>junij</b> · sivka</figcaption></figure>
+    <figure><img src="slike/pas-avgust.jpg" width="420" height="420" loading="lazy" alt="Hiša avgusta, ob njej cvetijo poletne trajnice"><figcaption><b>avgust</b> · nizka rudbekija</figcaption></figure>
+    <figure><img src="slike/pas-november.jpg" width="420" height="420" loading="lazy" alt="Hiša novembra, ob njej cvetijo krizanteme"><figcaption><b>november</b> · vrtna krizantema</figcaption></figure>
+  </div>
+  <p class="note">Izberete gosto, srednjo ali redko zasaditev in ali naj vrt sega tudi na zazidljivi del parcele; prostor za hišo in dovoz ostane prost. V svojem projektu vrt pogledate po mesecih in v letih rasti od sajenja do 30. leta. Časi cvetenja so okvirni.</p>
 </div></section>
 
 <section class="band is" id="iskalnik" aria-labelledby="h-is"><div class="in">
@@ -579,7 +619,7 @@ const icons=[
  '<svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M5 25h20M8 25V12h14v13M8 12l7-7 7 7M12 18h6"/></svg>'];
 const steps=[
  {t:'Preveritev parcele',l:['Meja parcele iz zemljiškega katastra','Dejanski teren iz LiDAR posnetka, naklon in profil','Namenska raba in pogoji iz OPN','Kje lahko stavba stoji in kako visoka je lahko'],g:'Poročilo o izvedljivosti s tabelo skladnosti'},
- {t:'Zasnova in risbe',l:['Tloris po etažah s prostori in površinami','3D model na pravem terenu, z notranjostjo','Prerez, sonce ob različnih urah, izbira kritine','Potreben izkop in nasip v m³, prikazan na terenu','Izvoz za AutoCAD (DXF) in SketchUp','Zasaditev okolice: gozdni sadovnjak po pasovih'],g:'Idejna zasnova za pogovor s projektantom'},
+ {t:'Zasnova in risbe',l:['Tloris po etažah s prostori in površinami','3D model na pravem terenu, z notranjostjo','Prerez, sonce ob različnih urah, izbira kritine','Potreben izkop in nasip v m³, prikazan na terenu','Izvoz za AutoCAD (DXF) in SketchUp','Dovoz do garaže, če ga teren dopušča','Zasaditev okolice: gozdni sadovnjak in rože ob hiši'],g:'Idejna zasnova za pogovor s projektantom'},
  {t:'Pot do izvedbe',l:['Izbira projektanta za gradbeno dovoljenje','Povezava z izvajalci blizu vaše parcele','Popis del in primerjava ponudb','Časovnica in proračun po fazah','Spremljanje gradnje proti načrtu'],g:'Jasen pregled stroškov in rokov'}];
 document.getElementById('steps').innerHTML=steps.map((s,i)=>`<article class="step"><div class="ic">${icons[i]}</div><h3>${s.t}</h3><ul>${s.l.map(x=>`<li>${x}</li>`).join('')}</ul><p class="get">Dobite: <b>${s.g}</b></p></article>`).join('');
 
@@ -589,7 +629,7 @@ document.getElementById('opn').innerHTML=opn.map(r=>`<tr><td>${r[0]}</td><td>${r
 const who=[['Samograditelji','Gradite prvič in želite vedeti, kaj je na parceli sploh mogoče, preden najamete projektanta.'],['Lastniki vinogradov','Zidanica ima posebne pogoje glede velikosti, odmikov in strehe. Preverimo jih na vaši parceli.'],['Parcele na pobočju','Strm teren spremeni vse: klet, dostop, oporne zidove. Z LiDAR podatki ga vidite takšnega, kot je.']];
 document.getElementById('who').innerHTML=who.map(w=>`<div><h3>${w[0]}</h3><p>${w[1]}</p></div>`).join('');
 
-const faq=[['Ali moram izpolniti dolg vprašalnik?','Ne. Povejte številko parcele in kaj želite graditi, vse ostalo dodajate sproti z glasom: pritisnete mikrofon in poveste popravek, na primer »naj bo klet globlja« ali »več oken na jug«. Pisati ni treba.'],['Kaj potrebujem za prvi pregled?','Katastrsko občino in številko parcele ter kratek opis, kaj želite graditi. Meje, teren in pogoje OPN poiščemo sami iz javnih virov.'],['Ali je zasnova že projekt za gradbeno dovoljenje?','Ne. Idejna zasnova pokaže, kaj je izvedljivo in kako bo objekt videti. Dokumentacijo za gradbeno dovoljenje pripravi pooblaščeni projektant, ki mu zasnova prihrani veliko usklajevanja.'],['Kako natančen je teren v 3D modelu?','Višine so iz državnega LiDAR posnetka z mrežo 1 m. Dostopne poti in podatki, ki niso izmerjeni, so v modelu označeni kot približni.'],['Ali si lahko ogledam notranjost?','Da. V modelu izberete etažo, skočite v posamezen prostor na višini oči, naredite prerez ali se sprehodite po objektu.'],['Koliko stane vse skupaj, ne samo objekt?','Ponudba za objekt je le del celote. Na strmem terenu se dodajo izkop in oporni zidovi, elektrika, voda in odpadne vode, dostop, projekti in nadzor ter rezerva 10–15 %. V vodniku je razčlenitev po skupinah za primer zidanice.'],['Ali lahko dobim denar Eko sklada?','Za stanovanjsko hišo sNES+ sta na voljo ugoden kredit in nepovratna spodbuda, če je hiša tako zasnovana že v projektu za gradbeno dovoljenje. Za zidanico ta ukrepa praviloma nista na voljo. Pogoje vedno preverite na ekosklad.si.'],['Lahko model odprem v svojem programu ali ga dam projektantu?','Da. Model izvozite v merilu 1 : 1 v formatih .dae, .obj in .glb za SketchUp, Revit, Blender, Twinmotion in druge programe, tloris pa v DXF za AutoCAD ali ArchiCAD. Na željo pripravimo tudi izvirno datoteko SketchUp (.skp). Na voljo je tudi BIM format IFC.']];
+const faq=[['Ali moram izpolniti dolg vprašalnik?','Ne. Povejte številko parcele in kaj želite graditi, vse ostalo dodajate sproti z glasom: pritisnete mikrofon in poveste popravek, na primer »naj bo klet globlja« ali »več oken na jug«. Pisati ni treba.'],['Kaj potrebujem za prvi pregled?','Katastrsko občino in številko parcele ter kratek opis, kaj želite graditi. Meje, teren in pogoje OPN poiščemo sami iz javnih virov.'],['Ali je zasnova že projekt za gradbeno dovoljenje?','Ne. Idejna zasnova pokaže, kaj je izvedljivo in kako bo objekt videti. Dokumentacijo za gradbeno dovoljenje pripravi pooblaščeni projektant, ki mu zasnova prihrani veliko usklajevanja.'],['Kako natančen je teren v 3D modelu?','Višine so iz državnega LiDAR posnetka z mrežo 1 m. Dostopne poti in podatki, ki niso izmerjeni, so v modelu označeni kot približni.'],['Ali bo hiša imela garažo?','Če jo želite in če do nje pride avto. Program poišče pot od javne ceste do hiše; na prestrmem ali nedostopnem mestu garaže ne nariše in razlog napiše ob modelu. Če ceste ob parceli ni v državnih podatkih, dostop opišite v željah.'],['Ali si lahko ogledam notranjost?','Da. V modelu izberete etažo, skočite v posamezen prostor na višini oči, naredite prerez ali se sprehodite po objektu.'],['Koliko stane vse skupaj, ne samo objekt?','Ponudba za objekt je le del celote. Na strmem terenu se dodajo izkop in oporni zidovi, elektrika, voda in odpadne vode, dostop, projekti in nadzor ter rezerva 10–15 %. V vodniku je razčlenitev po skupinah za primer zidanice.'],['Ali lahko dobim denar Eko sklada?','Za stanovanjsko hišo sNES+ sta na voljo ugoden kredit in nepovratna spodbuda, če je hiša tako zasnovana že v projektu za gradbeno dovoljenje. Za zidanico ta ukrepa praviloma nista na voljo. Pogoje vedno preverite na ekosklad.si.'],['Lahko model odprem v svojem programu ali ga dam projektantu?','Da. Model izvozite v merilu 1 : 1 v formatih .dae, .obj in .glb za SketchUp, Revit, Blender, Twinmotion in druge programe, tloris pa v DXF za AutoCAD ali ArchiCAD. Na željo pripravimo tudi izvirno datoteko SketchUp (.skp). Na voljo je tudi BIM format IFC.']];
 document.getElementById('faq').innerHTML=faq.map(f=>`<details><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join('');
 
 const chk=[['Katastrska občina in številka parcele','na primer k.o. Korita, parcela 861'],['Kaj želite graditi','hišo, zidanico, prizidek, okvirna velikost'],['Kako boste objekt uporabljali','število oseb, klet, delavnica, terasa'],['Okvirni proračun in rok','da zasnova ostane v mejah, ki jih lahko izpeljete']];
@@ -611,7 +651,7 @@ function fsLabel(){const el=document.fullscreenElement||document.webkitFullscree
 document.addEventListener('fullscreenchange',fsLabel);document.addEventListener('webkitfullscreenchange',fsLabel);
 
 const wt='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="#fff"/><path d="m6 11.5 3.2 3L16 7.5" stroke="#b35234" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const pk=[['Neomejene spremembe objekta','postavitev, velikost, etaže, streha in razpored prostorov'],['Popravki z glasom','brez vprašalnika in pisanja: želje poveste v mikrofon, iz fotelja'],['Preveritev parcele','meja, LiDAR teren, naklon in lega'],['Skladnost z OPN','namenska raba, odmiki, višine, tabela pogojev'],['3D model z notranjostjo','etaže, prerez, sprehod, sonce skozi leto'],['Gozdni sadovnjak','zasaditev okolice po pasovih, z jarki in živo mejo'],['Potreben izkop','izkop in nasip v m³, največja globina in odvoz, prikazano v 3D'],['Izvoz v programe za arhitekturo','SketchUp (.dae, .skp), AutoCAD (DXF), Revit in drugi (.obj, .glb), IFC v pripravi'],['Iskalnik parcel','vpišete občino in lego, sistem vrne vse stavbne parcele, ki so trenutno nepozidane, z naklonom in razdaljo do ceste'],['Vodnik skozi gradnjo','etape, vsi stroški od A do Ž, Eko sklad in pasti, v razumljivem jeziku'],['Pregledna plošča projekta','odločitve z roki, opozorila za vašo parcelo, ocena stroškov in vprašanja za vsakega sodelujočega'],['Dostop do modela na spletu','povezava, ki jo delite z družino, projektantom ali izvajalcem']];
+const pk=[['Neomejene spremembe objekta','postavitev, velikost, etaže, streha in razpored prostorov'],['Popravki z glasom','brez vprašalnika in pisanja: želje poveste v mikrofon, iz fotelja'],['Preveritev parcele','meja, LiDAR teren, naklon in lega'],['Skladnost z OPN','namenska raba, odmiki, višine, tabela pogojev'],['3D model z notranjostjo','etaže, prerez, sprehod, sonce skozi leto'],['Preverba zasnove pred 3D modelom','dovoz do garaže, dostop do vsakega prostora, stopnice, podpora etaž in streha'],['Gozdni sadovnjak in rože ob hiši','zasaditev po pasovih v treh gostotah, ob hiši vsak mesec druga cvetoča vrsta'],['Potreben izkop','izkop in nasip v m³, največja globina in odvoz, prikazano v 3D'],['Izvoz v programe za arhitekturo','SketchUp (.dae, .skp), AutoCAD (DXF), Revit in drugi (.obj, .glb, .ifc), PDF in slike'],['Iskalnik parcel','vpišete občino in lego, sistem vrne vse stavbne parcele, ki so trenutno nepozidane, z naklonom in razdaljo do ceste'],['Vodnik skozi gradnjo','etape, vsi stroški od A do Ž, Eko sklad in pasti, v razumljivem jeziku'],['Pregledna plošča projekta','odločitve z roki, opozorila za vašo parcelo, ocena stroškov in vprašanja za vsakega sodelujočega'],['Dostop do modela na spletu','povezava, ki jo delite z družino, projektantom ali izvajalcem']];
 document.getElementById('pk').innerHTML=pk.map(x=>`<li>${wt}<div><b>${x[0]}</b><small>${x[1]}</small></div></li>`).join('');
 }
 

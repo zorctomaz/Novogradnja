@@ -43,7 +43,7 @@ nav>.in.band{max-width:none;padding-left:max(5vw,calc((100% - 1240px)/2));paddin
 #mnav li:first-child a{color:var(--brickd);font-weight:600}
 #mnav li:first-child a::before{content:"‹ "}
 #nav .btn{flex:none}
-@media(max-width:1360px){#mnav li:has(a[href="#za-koga"]),#mnav li:has(a[href="#izvoz"]){display:none}}
+@media(max-width:1360px){#mnav li:has(a[href="#za-koga"]),#mnav li:has(a[href="#izvoz"]),#mnav li:has(a[href="#preverba"]){display:none}}
 @media(max-width:1180px){#mnav li:has(a[href="#paket"]),#mnav li:has(a[href="#vodnik"]){display:none}#nav .logo{font-size:17px}}
 @media(max-width:1000px){#mnav li:has(a[href="#iskalnik"]){display:none}}
 
