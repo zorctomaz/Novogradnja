@@ -8,6 +8,7 @@ parcele in jih vstavi v preverjeno 3D predlogo (predloga.html, izpeljana iz src/
 from __future__ import annotations
 
 import json
+import logging
 import math
 import time
 from collections import Counter
@@ -29,6 +30,7 @@ from ..gis.teren import GRADBENA_M2, NAJMANJSI_VRT_M2
 from ..zgradi.lega import najdi_lege
 from .nastavitve import IME_SLOJA, NAJVEC_VRST, NastavitveVrta, razredci, uporabi
 
+log = logging.getLogger(__name__)
 MAPA = Path(__file__).parent
 MESTO = "/*DATA*/null"
 NAJVEC_M2 = 20_000
@@ -121,7 +123,7 @@ def sporocilo(T: dict, stats: dict, zelje: list[str], projekt: dict) -> str:
 
 def izberi(claude, T: dict, stats: dict, zelje: list[str], projekt: dict, *, model: str, napor: str,
            max_tokens: int = 8000) -> tuple[Izbor, dict]:
-    """Claude izbere vrste. Vrne (izbor, strošek). Ob nepopolnem odgovoru napaka z razdelitvijo žetonov."""
+    """Claude izbere vrste. Vrne (izbor, strošek). Ob nepopolnem odgovoru napaka; razdelitev žetonov gre v dnevnik."""
     zacetek = time.monotonic()
     odg = claude.beta.messages.parse(
         model=model,
@@ -149,10 +151,9 @@ def izberi(claude, T: dict, stats: dict, zelje: list[str], projekt: dict, *, mod
     if odg.stop_reason == "max_tokens" or getattr(odg, "parsed_output", None) is None:
         besedilo = "".join(getattr(b, "text", "") for b in odg.content if getattr(b, "type", "") == "text")
         odgovor_z = round(len(besedilo) / 3.5)
-        raise NapakaSadovnjaka(
-            f"Izbor rastlin ni bil popoln ({odg.stop_reason}: {strosek['izhod']} izhodnih žetonov, od tega "
-            f"odgovor ≈ {odgovor_z}, razmišljanje ≈ {max(0, strosek['izhod'] - odgovor_z)}; "
-            f"strošek {strosek['skupaj_usd']:.2f} USD).")
+        log.warning("izbor ni popoln (%s): %s izhodnih žetonov, od tega odgovor ≈ %s; %.2f USD",
+                    odg.stop_reason, strosek["izhod"], odgovor_z, strosek["skupaj_usd"])
+        raise NapakaSadovnjaka("Izbor rastlin ni bil popoln.")
     return odg.parsed_output, strosek
 
 
@@ -551,7 +552,7 @@ def predloga() -> str:
     return (MAPA / "predloga.html").read_text(encoding="utf-8")
 
 
-def stran(T: dict, plan: dict, izbor: Izbor, strosek: dict) -> str:
+def stran(T: dict, plan: dict, izbor: Izbor) -> str:
     st = plan["stats"]
     D = dict(ko=T.get("ko"), st=T.get("st"), bld=T.get("bld", []), roads=T.get("roads", []), grid=T["grid"],
              parcel=T["parcel"], zone=T.get("zone") or [], floor=T["floor"], az=T.get("az", 0), vaz=T.get("vaz", T.get("az", 0)),
@@ -562,11 +563,4 @@ def stran(T: dict, plan: dict, izbor: Izbor, strosek: dict) -> str:
         raise NapakaSadovnjaka("Predloga strani je poškodovana.")
     # </script> v podatkih bi zaprl skripto
     podatki = json.dumps(D, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    html = s.replace(MESTO, podatki, 1)
-    vrstica = (f"Zasnova: {strosek['skupaj_usd']:.2f} USD · {strosek['vhod']:,} + {strosek['izhod']:,} žetonov "
-               f"· {strosek['model']} · {strosek['cas_s']:.0f} s").replace(",", ".")
-    oznaka = ('<div id="ng-cena" style="position:fixed;right:8px;top:8px;z-index:2147483647;font:12px/1.3 system-ui,'
-              'sans-serif;background:rgba(20,20,20,.72);color:#fff;padding:4px 8px;border-radius:8px;'
-              f'pointer-events:none" title="Strošek klica Claude API za to zasnovo">{vrstica}</div>')
-    i = html.lower().rfind("</body>")
-    return html[:i] + oznaka + html[i:] if i >= 0 else html + oznaka
+    return s.replace(MESTO, podatki, 1)

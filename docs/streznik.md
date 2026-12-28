@@ -117,8 +117,8 @@ modele ob zavrnitvi). Oba modela podpirata `thinking: adaptive`, `effort` in `fa
 2. Claude (`ZGRADI_MODEL`, privzeto `claude-opus-5-5`, napor `ZGRADI_NAPOR` = `low`) dobi navodila
    `app/zgradi/navodila.md` (prenesen postopek /zgradi1), vzorec `app/zgradi/primer.html` (zidanica 861 brez terena,
    v predpomnilniku pozivov) in podatke parcele, OPN in želje; napiše celotno stran;
-3. koda preveri stran, vstavi teren na mesto `/*TEREN*/null` in v zgornji desni kot zapiše strošek
-   (USD po ceniku v `app/opn/branje.py`, žetoni, model, čas); isti strošek je v povzetku obdelave in v `moj.html`;
+3. koda preveri stran, vstavi teren na mesto `/*TEREN*/null`; strošek (USD po ceniku v
+   `app/opn/branje.py`, žetoni, model, čas) je le v povzetku obdelave, na spletni strani se ne prikazuje;
 4. `model.html` in `teren.json` gresta v vedro `rezultati/<projekt>/<obdelava>/`. »Odpri 3D model« odpre
    `ogled.html?pot=…`, ki datoteko prenese s prijavo lastnika in jo pokaže v izoliranem okvirju (`sandbox`).
 

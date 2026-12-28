@@ -66,13 +66,6 @@ def lokalni_strosek(povzetek: dict) -> dict:
     return povzetek
 
 
-def oznaci_lokalno(vsebina: bytes, popravek: bool = False) -> bytes:
-    """Napis na strani »… 0.52 USD · …« zamenja z oznako lokalne gradnje."""
-    t = vsebina.decode("utf-8")
-    return re.sub(r"(Izdelava strani|Zasnova): [\d.,]+ USD",
-                  lambda m: ("Popravek" if popravek else m[1]) + ": lokalno (naročnina)", t).encode()
-
-
 NAPAKA_PREVERBE = "odpravi napako, ki jo je našla preverba konstrukcije: "
 
 
@@ -171,8 +164,6 @@ class Gradnja:
                 rez = pp.popravi_zgradi(self.claude, prvi.datoteke["model.html"][0].decode("utf-8"), prvi.povzetek,
                                         [NAPAKA_PREVERBE + n for n in izid.napake[:12]], model=NASTAVITVE.zgradi_model, napor=NASTAVITVE.zgradi_napor)
                 rez.povzetek["stroski"] = _sestej_stroske(prvi.povzetek["stroski"], rez.povzetek["stroski"])
-                html, T = pp.izlusci_teren(rez.datoteke["model.html"][0].decode("utf-8"))  # na strani naj piše skupna poraba
-                rez.datoteke["model.html"] = (pp.zgradi.vstavi(html, T, rez.povzetek["stroski"]).encode(), rez.datoteke["model.html"][1])
                 izid = self._preveri_html(rez, "po-popravku-")
                 if izid.neizvedeno or len(izid.napake) > len(prej.napake):
                     rez, izid = prvi, prej
@@ -239,7 +230,7 @@ class Gradnja:
             oid, poti = str(uuid.uuid4()), []
             for ime, (vsebina, mime) in rez.datoteke.items():
                 pot = f"{self.o['projekt_id']}/{oid}/{ime}"
-                self.seja.nalozi(pot, oznaci_lokalno(vsebina, popravek) if ime.endswith(".html") else vsebina, mime)
+                self.seja.nalozi(pot, vsebina, mime)
                 poti.append(pot)
             povzetek = lokalni_strosek(rez.povzetek)
             self.seja.rpc("zapisi_lokalno", p_id=self.o["id"], p_obdelava=oid, p_vrsta=vrsta, p_rezultat=povzetek,

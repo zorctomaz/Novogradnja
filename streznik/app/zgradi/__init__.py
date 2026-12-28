@@ -1,13 +1,14 @@
 """Vrsta »zgradi«: Claude po postopku /zgradi1 napiše 3D predstavitev objekta na parceli stranke.
 
-Koda pripravi podatke (teren, OPN), Claude zasnuje objekt in napiše stran, koda vstavi teren,
-preveri stran in nanjo zapiše strošek izdelave.
+Koda pripravi podatke (teren, OPN), Claude zasnuje objekt in napiše stran, koda preveri stran
+in vstavi teren.
 """
 
 from __future__ import annotations
 
 import base64
 import json
+import logging
 import random
 import re
 import time
@@ -18,6 +19,7 @@ from ..opn.branje import strosek_usd
 from ..opn.viri import sestej_porabo
 from .lega import najdi_lege
 
+log = logging.getLogger(__name__)
 MAPA = Path(__file__).parent
 MESTO = "/*TEREN*/null"
 
@@ -182,18 +184,8 @@ def preveri_stran(html: str) -> list[str]:
     return tezave
 
 
-def vstavi(html: str, T: dict, strosek: dict) -> str:
-    html = html.replace(MESTO, json.dumps(T, ensure_ascii=False, separators=(",", ":")), 1)
-    usd = strosek["skupaj_usd"]
-    vrstica = (f"Izdelava strani: {usd:.2f} USD · {strosek['vhod']:,} + {strosek['izhod']:,} žetonov "
-               f"· {strosek['model']} · {strosek['cas_s']:.0f} s").replace(",", ".")
-    oznaka = (
-        '<div id="ng-cena" style="position:fixed;right:8px;top:8px;z-index:2147483647;font:12px/1.3 system-ui,'
-        'sans-serif;background:rgba(20,20,20,.72);color:#fff;padding:4px 8px;border-radius:8px;'
-        f'pointer-events:none" title="Strošek klica Claude API za to stran">{vrstica}</div>'
-    )
-    i = html.lower().rfind("</body>")
-    return html[:i] + oznaka + html[i:] if i >= 0 else html + oznaka
+def vstavi(html: str, T: dict) -> str:
+    return html.replace(MESTO, json.dumps(T, ensure_ascii=False, separators=(",", ":")), 1)
 
 
 def napisi(claude, T: dict, opn: dict | None, vhod: dict, *, model: str, napor: str,
@@ -233,12 +225,13 @@ def napisi(claude, T: dict, opn: dict | None, vhod: dict, *, model: str, napor: 
     if odg.stop_reason == "max_tokens" and "</html>" not in besedilo.lower():
         # koliko izhoda je šlo za stran (≈ 3,5 znaka na žeton); ostalo je porabilo razmišljanje
         stran_z = round(len(besedilo) / 3.5)
-        raise NapakaZgradi(
-            f"Stran ni bila dokončana (zmanjkalo žetonov: {strosek['izhod']} izhodnih, od tega stran "
-            f"≈ {stran_z}, razmišljanje ≈ {max(0, strosek['izhod'] - stran_z)}; strošek {strosek['skupaj_usd']:.2f} USD).")
+        # številke gredo le v dnevnik: besedilo napake vidi uporabnik na strani
+        log.warning("stran ni dokončana: %s izhodnih žetonov, od tega stran ≈ %s; %.2f USD",
+                    strosek["izhod"], stran_z, strosek["skupaj_usd"])
+        raise NapakaZgradi("Stran ni bila dokončana, ker je bil odgovor predolg.")
     html = _izlusci_html(besedilo)
     tezave = preveri_stran(html)
     if tezave:
-        raise NapakaZgradi("Stran ni prestala preverbe: " + "; ".join(tezave)
-                           + f" (strošek {strosek['skupaj_usd']:.2f} USD)")
+        log.warning("stran ni prestala preverbe: %.2f USD", strosek["skupaj_usd"])
+        raise NapakaZgradi("Stran ni prestala preverbe: " + "; ".join(tezave))
     return html, strosek
