@@ -17,6 +17,7 @@ from pathlib import Path
 from ..napake import NapakaObdelave
 from ..opn.branje import strosek_usd
 from ..opn.viri import sestej_porabo
+from . import nacrt as nc
 from .dostop import lege_z_dostopom
 
 log = logging.getLogger(__name__)
@@ -119,8 +120,8 @@ def _vzorec_visin(T: dict, korak: float = 4.0, rob: float = 12.0) -> dict:
     return {"x": xi, "z": zi, "visine_m_nm": [[hn(x, z) for x in xi] for z in zi]}
 
 
-def sporocilo(T: dict, opn: dict | None, vhod: dict, st_slik: int = 0) -> str:
-    """Uporabniško sporočilo za Claude: vse razen mreže terena."""
+def sporocilo(T: dict, opn: dict | None, vhod: dict, st_slik: int = 0, lege_dostop: tuple | None = None) -> str:
+    """Podatki naloge za Claude (za načrt in za stran): vse razen mreže terena. lege_dostop: že izračunan izid lege_z_dostopom."""
     parcela = {k: T.get(k) for k in ("ko", "st", "area", "naklon", "az", "floor", "zone_m2", "raba", "hmin", "hmax")}
     parcela["parcel"] = T.get("parcel")
     parcela["zone"] = T.get("zone")
@@ -132,7 +133,7 @@ def sporocilo(T: dict, opn: dict | None, vhod: dict, st_slik: int = 0) -> str:
         "## Naravni teren, vzorec na 4 m (za oceno padca; celoten teren vstavi strežnik)\n"
         + json.dumps(_vzorec_visin(T), ensure_ascii=False),
     ]
-    lege, dostop = lege_z_dostopom(T, opn)
+    lege, dostop = lege_dostop or lege_z_dostopom(T, opn)
     if lege:
         deli.append("## Možne lege (izračunala koda; ovoj je v celoti v zazidljivem delu)\n"
                     + json.dumps(lege, ensure_ascii=False))
@@ -149,7 +150,6 @@ def sporocilo(T: dict, opn: dict | None, vhod: dict, st_slik: int = 0) -> str:
                     "(glej Arhitektura, vrstni red odločanja).")
     deli.append("## Smeri zasnove za to gradnjo (izberi eno; zgled in želje stranke imajo prednost)\n"
                 + json.dumps(smeri_zasnove(vhod), ensure_ascii=False))
-    deli.append("Napiši celotno stran zdaj. Odgovor je samo HTML dokument.")
     return "\n\n".join(deli)
 
 
@@ -192,9 +192,19 @@ def vstavi(html: str, T: dict) -> str:
 
 
 def napisi(claude, T: dict, opn: dict | None, vhod: dict, *, model: str, napor: str,
-           max_tokens: int = 100_000, slike: list[bytes] | None = None) -> tuple[str, dict]:
-    """Claude napiše stran. Vrne (html brez terena, strošek)."""
+           max_tokens: int = 100_000, slike: list[bytes] | None = None) -> tuple[str, dict, dict]:
+    """Claude napiše načrt, koda preveri njegovo logiko, nato Claude po njem napiše stran.
+    Vrne (html brez terena, strošek, izid preverbe načrta)."""
     zacetek = time.monotonic()
+    lege, dostop = lege_z_dostopom(T, opn)
+    podatki = sporocilo(T, opn, vhod, len(slike or []), (lege, dostop))
+    seznam = (lege or {}).get("lege") or []
+    nacrt, napake, poraba_nacrta = nc.naredi(claude, vsebina(podatki + "\n\nNapiši načrt objekta.", slike or []), seznam, T, dostop, opn, vhod,
+                                             model=model, napor=napor)
+    izid = {"narejen": nacrt is not None, "napake": napake}
+    if nacrt:
+        podatki += "\n\n" + nc.za_stran(nacrt, napake, seznam[nacrt.lega] if seznam else None)
+    podatki += "\n\nNapiši celotno stran zdaj. Odgovor je samo HTML dokument."
     sistem = [
         {"type": "text", "text": navodila()},
         {"type": "text", "text": "# Primer strani (zidanica na parceli 861; teren izpuščen)\n\n" + primer(),
@@ -204,7 +214,7 @@ def napisi(claude, T: dict, opn: dict | None, vhod: dict, *, model: str, napor: 
         model=model,
         max_tokens=max_tokens,
         system=sistem,
-        messages=[{"role": "user", "content": vsebina(sporocilo(T, opn, vhod, len(slike or [])), slike or [])}],
+        messages=[{"role": "user", "content": vsebina(podatki, slike or [])}],
         thinking={"type": "adaptive"},
         output_config={"effort": napor},
         # ob zavrnitvi (varnostni filter) API sam ponovi zahtevo na nadomestnem modelu
@@ -212,7 +222,7 @@ def napisi(claude, T: dict, opn: dict | None, vhod: dict, *, model: str, napor: 
         fallbacks="default",
     ) as tok:
         odg = tok.get_final_message()
-    poraba = sestej_porabo({}, odg.usage) | {"model": getattr(odg, "model", model)}
+    poraba = sestej_porabo(poraba_nacrta, odg.usage) | {"model": getattr(odg, "model", model)}
     strosek = {
         "model": poraba["model"],
         "vhod": poraba.get("input_tokens", 0) + poraba.get("cache_creation_input_tokens", 0)
@@ -237,4 +247,7 @@ def napisi(claude, T: dict, opn: dict | None, vhod: dict, *, model: str, napor: 
     if tezave:
         log.warning("stran ni prestala preverbe: %.2f USD", strosek["skupaj_usd"])
         raise NapakaZgradi("Stran ni prestala preverbe: " + "; ".join(tezave))
-    return html, strosek
+    if nacrt:
+        izid["manjka"] = nc.manjkajoci(html, nacrt)
+        html = nc.vpisi(html, nacrt)
+    return html, strosek, izid

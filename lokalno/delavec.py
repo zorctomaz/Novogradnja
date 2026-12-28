@@ -160,6 +160,19 @@ class Gradnja:
                 raise NapakaObdelave("slika primera ne pripada temu projektu")
         return [self.seja.prenesi(p, "vzori") for p in poti]
 
+    def _izpisi_nacrt(self, n: dict | None) -> None:
+        """Izid preverbe logike objekta, narejene pred izdelavo modela; starejši modeli načrta nimajo."""
+        if not n:
+            return
+        if not n["narejen"]:
+            self.pisi("  OPOZORILO: načrta objekta ni bilo, zato logika pred izdelavo 3D modela ni bila preverjena.")
+        elif n["napake"]:
+            self.pisi("  OPOZORILO: v načrtu objekta so ostale logične napake: " + " | ".join(n["napake"])[:600])
+        else:
+            self.pisi("  Preverba načrta pred izdelavo: objekt je logičen")
+        if n.get("manjka"):
+            self.pisi("  OPOZORILO: v modelu ni prostorov iz načrta: " + ", ".join(n["manjka"])[:300])
+
     def _preveri_model(self, rez, osnova: str | None):
         """Geometrijska preverba v brskalniku. Najdene napake Claude enkrat popravi. Popravek, ki ima nato več napak kot prejšnja
         različica (osnova), se ne odda; polna gradnja se odda z opozorilom, ker je za parcelo morda edina."""
@@ -172,6 +185,8 @@ class Gradnja:
                 rez = pp.popravi_zgradi(self.claude, prvi.datoteke["model.html"][0].decode("utf-8"), prvi.povzetek,
                                         [NAPAKA_PREVERBE + n for n in izid.napake[:12]], tloris=izid.tloris, model=NASTAVITVE.zgradi_model, napor=NASTAVITVE.zgradi_napor)
                 rez.povzetek.pop("porocilo", None)  # o napakah preverbe; stranko zanima poročilo o njenih zahtevah
+                if n := prvi.povzetek.get("nacrt"):  # popravek preveri le načrt sam, napake lege in terena pozna prva izdelava
+                    rez.povzetek["nacrt"] = n | {"napake": list(dict.fromkeys(n["napake"] + (rez.povzetek.get("nacrt") or {}).get("napake", [])))}
                 rez.povzetek["stroski"] = _sestej_stroske(prvi.povzetek["stroski"], rez.povzetek["stroski"])
                 izid = self._preveri_html(rez, "po-popravku-")
                 if izid.neizvedeno or len(izid.napake) > len(prej.napake):
@@ -235,6 +250,7 @@ class Gradnja:
             self.pisi(f"… {IME[vrsta]}: začenjam" + (" popravek" if popravek else ""))
             rez = self._popravi(vrsta, nacrt) if popravek else self._polna(vrsta, self.claude)
             if vrsta == "zgradi" and "model.html" in rez.datoteke:
+                self._izpisi_nacrt(rez.povzetek.get("nacrt"))
                 rez = self._preveri_model(rez, self._osnova_html if popravek else None)
             oid, poti = str(uuid.uuid4()), []
             for ime, (vsebina, mime) in rez.datoteke.items():

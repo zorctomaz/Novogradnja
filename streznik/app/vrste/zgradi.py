@@ -69,7 +69,7 @@ def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None, sl
     pogoji, opn_usd, opn_napaka = _opn_za_claude(vhod, n, claude)
     projekt = {"objekt": vhod.objekt.model_dump(exclude_none=True), "zelje": vhod.zelje} | (
         {"drugo": vhod.projekt} if vhod.projekt else {})
-    html, strosek = zgradi.napisi(claude, T, pogoji, projekt, model=n.zgradi_model, napor=n.zgradi_napor,
+    html, strosek, nacrt = zgradi.napisi(claude, T, pogoji, projekt, model=n.zgradi_model, napor=n.zgradi_napor,
                                    slike=slike)
     strosek["opn_usd"] = round(opn_usd, 4)
     strosek["izdelava_usd"] = strosek["skupaj_usd"]
@@ -81,6 +81,7 @@ def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None, sl
         "opn": bool(pogoji), "opn_napaka": opn_napaka,
         "stroski": {k: strosek[k] for k in ("model", "vhod", "izhod", "izdelava_usd", "opn_usd", "skupaj_usd", "cas_s")}
         | {"poraba": strosek["poraba"]},
+        "nacrt": nacrt,
         "velikost_kb": round(len(html.encode()) / 1024),
     }
     log.info("zgradi %s/%s: %s", vhod.ko, vhod.st, json.dumps(povzetek["stroski"]))

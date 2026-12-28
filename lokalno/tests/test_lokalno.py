@@ -771,3 +771,19 @@ def test_nova_koda_primerja_z_githubom(monkeypatch, tmp_path):
     assert delavec.nova_koda() is False
     git(vir, "commit", "-q", "--allow-empty", "-m", "b")
     assert delavec.nova_koda() is True
+
+
+def test_popravek_z_nelogicnim_nacrtom_se_ponovi(lazni):
+    """Stran z načrtom: popravek, po katerem do sobe ni vrat, gre še enkrat k Claude; odda se logičen."""
+    from tests.test_nacrt import hisa
+    stara = pp.nc.vpisi(_stara(), hisa())
+    vrata = next(v for v in stara.splitlines() if '"Podest", "Soba"' in v)
+    slab = MENJAVA + f"\n<<<<<<< ISCI\n{vrata}\n=======\n>>>>>>> ZAMENJAJ"
+    c, klici = lazni({"result": slab}, {"result": MENJAVA})
+    r = pp.popravi_zgradi(c, stara, {}, ["naklon 35"], model="claude-opus-5-5", napor="low")
+    k = klici()
+    assert len(k) == 2 and 'id="nacrt"' in k[0]["sistem"] and "ne bi bil logičen" in k[1]["vhod"] and "Soba" in k[1]["vhod"]
+    assert r.povzetek["nacrt"] == {"narejen": True, "napake": []} and b"naklon=35" in r.datoteke["model.html"][0]
+    c, _ = lazni({"result": slab}, {"result": slab})
+    r = pp.popravi_zgradi(c, stara, {}, ["naklon 35"], model="claude-opus-5-5", napor="low")
+    assert "Soba" in r.povzetek["nacrt"]["napake"][0]
