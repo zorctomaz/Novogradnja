@@ -36,7 +36,7 @@ MAPA = Path(__file__).parent
 MESTO = "/*DATA*/null"
 NAJVEC_M2 = 20_000
 # ob spremembi pravil razporeditve povečaj: popravek starejšega vrta ga razporedi znova tudi z istimi vrstami
-RAZPOREDITEV = 5
+RAZPOREDITEV = 6
 # ovoj hiše (z napušči), kadar mer ni; dovoz pustimo prost, če je cesta ob parceli
 OVOJ_HISE = (12, 10)
 POT_M = 1.2  # širina poti skozi vrt
@@ -215,16 +215,18 @@ def zemljisce_vrta(T: dict) -> dict:
                 "zone_m2": 0.0, "raba": []}
 
 
-def okoli_hise(T: dict, objekt: dict | None = None) -> dict:
+def okoli_hise(T: dict, objekt: dict | None = None, povsod: bool = False) -> dict:
     """Teren za vrt okoli hiše, kadar je (skoraj) vsa parcela zazidljiva: namesto cele cone ostane prosto le mesto za hišo in dovoz.
 
     Vrt in 3D model nastajata hkrati, zato je mesto hiše izračunano z isto kodo kot lege za 3D model (lega.py). Smer hiše
-    izbere šele Claude, zato zajame vse. Rastline, ki bi vseeno stale v hiši ali na terasi, izpusti prikaz (js/vrt-v-prizoru.js).
+    izbere šele Claude, zato zajame vse. povsod: tako želi stranka, čeprav je prostor tudi drugje. Rastline, ki bi vseeno stale v hiši ali na terasi, izpusti prikaz (js/vrt-v-prizoru.js).
     """
-    if T.get("vrt") or T.get("area", 0) < GRADBENA_M2 or len(T.get("zone") or []) < 3:
+    brez_cone = len(T.get("zone") or []) < 3
+    if brez_cone and not (povsod and T.get("vrt")) or not povsod and (T.get("vrt") or T.get("area", 0) < GRADBENA_M2):
         return T
-    parcela, cona = make_valid(Polygon(T["parcel"])), make_valid(Polygon(T["zone"]))
-    if parcela.difference(cona.buffer(3)).area >= NAJMANJSI_VRT_M2:
+    parcela = make_valid(Polygon(T["parcel"]))
+    cona = parcela if brez_cone else make_valid(Polygon(T["zone"]))
+    if not povsod and parcela.difference(cona.buffer(3)).area >= NAJMANJSI_VRT_M2:
         return T  # zunaj zazidljivega dela je prostora dovolj
     o = objekt or {}
     d, s = sorted((float(o.get(k) or 0) + 1 if o.get(k) else v for k, v in zip(("dolzina", "sirina"), OVOJ_HISE)), reverse=True)
@@ -250,6 +252,20 @@ def okoli_hise(T: dict, objekt: dict | None = None) -> dict:
         dovoz = [{"p": [[round(q.x, 2), round(q.y, 2)] for q in (a, b)], "w": DOVOZ_M}]
     return T | {"zone": [[round(x, 2), round(z, 2)] for x, z in list(hisa.exterior.coords)[:-1]],
                 "roads": [*T.get("roads", []), *dovoz], "okoli_hise": True, "dovoz": bool(dovoz)}
+
+
+def zemljisce(osnova: dict, objekt: dict | None = None, povsod: bool = False) -> dict:
+    """Teren za zasnovo vrta. povsod (nastavitev »zazidljivo«): tudi na zazidljivem delu oziroma na sami gradbeni parceli."""
+    if not povsod:
+        return okoli_hise(zemljisce_vrta(osnova), objekt)
+    T, v = okoli_hise(osnova, objekt, povsod=True), osnova.get("vrt")
+    if not v:
+        return T
+    # gradbena in okoliška parcela skupaj; med njima je zaradi zaokroževanja lahko ozka reža
+    oboje = union_all([make_valid(Polygon(p)).buffer(0.1, join_style="mitre") for p in (osnova["parcel"], v["parcel"])]).buffer(-0.1, join_style="mitre")
+    oboje = max(getattr(oboje, "geoms", [oboje]), key=lambda g: g.area)
+    return T | {"st": f"{osnova['st']} in {v['st']}", "area": round(oboje.area, 1), "raba": [],
+                "parcel": [[round(x, 2), round(z, 2)] for x, z in list(oboje.exterior.coords)[:-1]]}
 
 
 def preveri_prostor(T: dict, stats: dict, nastavitve: NastavitveVrta | None = None) -> None:
@@ -560,7 +576,7 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None, nastavitve: Nast
             return any(po_sloju[k].blizu(x, z, m) for k, m in SENCA.items())
 
         krpe, razmik, zeleno = cvetje.zasadi((min(q[0] for q in P), max(q[0] for q in P), min(q[1] for q in P), max(q[1] for q in P)),
-                                             za_cvetje, v_senci, cvetje.vrste(nas), (hisa.x, hisa.y))
+                                             za_cvetje, v_senci, cvetje.vrste(nas), (hisa.x, hisa.y), nas.zasaditev / 100)
         for k, sp, x, z in krpe:
             y = h(x, z)
             # nagib tal: pokrovne rastline ležijo na pobočju

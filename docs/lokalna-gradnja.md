@@ -80,6 +80,20 @@ izmišljuje posebnosti; povezav in slik ni videl. Zdaj velja:
 - Povezav gradnja ne odpira; konfigurator na to opozori.
 - Na pobočju (padec čez tloris nad 0,8 m ali naklon nad 10 %) gradnja ob objektu izravna teraso z izkopom, nasipom ali opornim zidom.
 
+## Preverba logike pred izdelavo modela
+
+Od 28. 12. 2026 (želja: pred vsako izdelavo preveriti, ali je objekt zgrajen logično) polna gradnja poteka v dveh korakih, `app/zgradi/nacrt.py`:
+
+1. Claude napiše le načrt s številkami: lega, etaže, prostori, vrata, okna, stopnice, stebri, terase, streha.
+2. Koda ga preveri: vsak prostor je dosegljiv od vhoda in ne le skozi spalnico ali kopalnico, vrata in okna so na pravih stenah, bivalni prostori imajo okno, mere
+   prostorov in stopnic so uporabne, zgornja etaža ne visi, zunanja vrata ne vodijo v prazno, streha se računsko ujema, garaža je le tam, kamor pride avto, hiša ni
+   vkopana in ne lebdi, tloris ostane v ovoju lege, naklon strehe in površina sta po OPN.
+3. Napake gredo v popravek načrta (največ dvakrat). 3D stran se piše šele nato in načrt prevzame. Če napaka ostane, obvelja načrt z najmanj napakami, izpis pa opozori.
+
+Načrt je v strani v `<script id="nacrt">`. Ob popravku ga Claude spremeni skupaj z modelom; če bi popravek vnesel logično napako, se enkrat ponovi, nato se odda z opozorilom.
+Modeli izpred te spremembe načrta nimajo, zanje velja le preverba po gradnji; načrt dobijo s polno gradnjo. Enako dela gradnja na strežniku.
+Izid je v `rezultat.nacrt` (`narejen`, `napake`, `manjka` = prostori iz načrta, ki jih v kodi modela ni).
+
 ## Preverba modela po gradnji
 
 Popravek z 25. 12. 2026 je frčado (parcela 3061) naredil kot škatlo na zaprti strehi, polna gradnja pa steber brez podpore (720/1): pravila in
@@ -95,6 +109,10 @@ gradnika za to ni bilo, modela pa po gradnji ni nihče pogledal. Zdaj velja:
   ceste ob parceli ne pozna, garaže ni, razen če stranka v željah sama opiše dostop. Gradniki: `pripraviDovoz`, `poDovozu`, `narisiDovoz`, `garaznaVrata`.
 - `preverba.js` zato javi tudi: garažo brez dovoza, prestrm dovoz, preoster zavoj, oviro, neurejen teren, vrata garaže na napačni višini ali preplitvo garažo,
   ter zunanja vrata, ki se odpirajo v prazno ali so zasuta.
+- Preverba kot prostor za avto šteje tudi narisan avto, ne le prostor z imenom »Garaža«.
+- **Vedno zadnja koda** (28. 12. 2026: 720/1 je zgradila stara koda, brez pravil o garaži, ker samodejni ponovni zagoni kode niso posodobili). `zgradi_web.py`
+  pred vsakim čakanjem naredi `git pull --ff-only` (samo na veji main) in izpiše »Koda: …«; med čakanjem vsako minuto preveri GitHub in se ob
+  novi kodi zažene znova, preden prevzame opravilo.
 - Hiša ni vkopana, razen če stranka izrecno želi klet (želja 28. 12. 2026): padec rešijo plato in škarpa, zamik etaž ali dvignjen dolinski del.
 - Napake gredo enkrat samodejno v popravek (dodatni žetoni, približno kot en popravek). Popravek, ki ima nato več napak kot prejšnja različica, se
   ne odda. Polna gradnja se odda z opozorilom. Izid je v `rezultat.preverba`.
@@ -112,7 +130,9 @@ popravljeni del: `zgradi` ali `sadovnjak`, kopijo vhoda odprte verzije s popravk
 
 ## Nastavitve vrta (gumb »Vrt«)
 
-Plošča »Vrt« (`js/vrt-nastavitve.js`) nastavi vrste rastlin, gostoto (10–100 %), sloje, jarke in poti. Shranijo se v projekt pod
+Plošča »Vrt« (`js/vrt-nastavitve.js`) nastavi vrste rastlin, gostoto (gosto, srednje, redko = `zasaditev` 100, 60, 30), sloje, jarke in poti.
+`zazidljivo` razširi vrt in rože na zazidljivi del parcele: prosto ostane le mesto za hišo in dovoz (`zemljisce()`), pri majhni
+gradbeni parceli pa vrt zajame njo in okoliško parcelo. Shranijo se v projekt pod
 `nastavitve.sadovnjak.vrt`, »Obdelaj vrt« pa pošlje opravilo samo za `sadovnjak` s ključem `vrt`:
 
 - vrt za parcelo že obstaja: `popravek.popravki` vsebuje »Nastavitve vrta: …«. Delavec prejšnji izbor rastlin popravi in razporedi s

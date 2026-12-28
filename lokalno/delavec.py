@@ -11,6 +11,7 @@ import argparse
 import logging
 import os
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -43,6 +44,7 @@ UTRIP_S = 45
 # hkratna opravila; ista meja velja za vse procese `claude -p` skupaj, ker vsi porabljajo isto naročnino
 HKRATI, NAJVEC_HKRATI = 3, 6
 PREVERI_S = 10  # kako pogosto pogleda, ali je kdo kliknil »Obdelaj«
+KODA_S = 60  # tako pogosto med čakanjem preveri, ali je objavljena nova koda
 # najdaljše čakanje oziroma prevzemanje novih opravil; s 30 min gradnje ostane pod 2 h, kolikor sme teči ukaz v ozadju Claude Code
 CAKANJE_S = 80 * 60
 
@@ -158,6 +160,19 @@ class Gradnja:
                 raise NapakaObdelave("slika primera ne pripada temu projektu")
         return [self.seja.prenesi(p, "vzori") for p in poti]
 
+    def _izpisi_nacrt(self, n: dict | None) -> None:
+        """Izid preverbe logike objekta, narejene pred izdelavo modela; starejši modeli načrta nimajo."""
+        if not n:
+            return
+        if not n["narejen"]:
+            self.pisi("  OPOZORILO: načrta objekta ni bilo, zato logika pred izdelavo 3D modela ni bila preverjena.")
+        elif n["napake"]:
+            self.pisi("  OPOZORILO: v načrtu objekta so ostale logične napake: " + " | ".join(n["napake"])[:600])
+        else:
+            self.pisi("  Preverba načrta pred izdelavo: objekt je logičen")
+        if n.get("manjka"):
+            self.pisi("  OPOZORILO: v modelu ni prostorov iz načrta: " + ", ".join(n["manjka"])[:300])
+
     def _preveri_model(self, rez, osnova: str | None):
         """Geometrijska preverba v brskalniku. Najdene napake Claude enkrat popravi. Popravek, ki ima nato več napak kot prejšnja
         različica (osnova), se ne odda; polna gradnja se odda z opozorilom, ker je za parcelo morda edina."""
@@ -170,6 +185,8 @@ class Gradnja:
                 rez = pp.popravi_zgradi(self.claude, prvi.datoteke["model.html"][0].decode("utf-8"), prvi.povzetek,
                                         [NAPAKA_PREVERBE + n for n in izid.napake[:12]], tloris=izid.tloris, model=NASTAVITVE.zgradi_model, napor=NASTAVITVE.zgradi_napor)
                 rez.povzetek.pop("porocilo", None)  # o napakah preverbe; stranko zanima poročilo o njenih zahtevah
+                if n := prvi.povzetek.get("nacrt"):  # popravek preveri le načrt sam, napake lege in terena pozna prva izdelava
+                    rez.povzetek["nacrt"] = n | {"napake": list(dict.fromkeys(n["napake"] + (rez.povzetek.get("nacrt") or {}).get("napake", [])))}
                 rez.povzetek["stroski"] = _sestej_stroske(prvi.povzetek["stroski"], rez.povzetek["stroski"])
                 izid = self._preveri_html(rez, "po-popravku-")
                 if izid.neizvedeno or len(izid.napake) > len(prej.napake):
@@ -233,6 +250,7 @@ class Gradnja:
             self.pisi(f"… {IME[vrsta]}: začenjam" + (" popravek" if popravek else ""))
             rez = self._popravi(vrsta, nacrt) if popravek else self._polna(vrsta, self.claude)
             if vrsta == "zgradi" and "model.html" in rez.datoteke:
+                self._izpisi_nacrt(rez.povzetek.get("nacrt"))
                 rez = self._preveri_model(rez, self._osnova_html if popravek else None)
             oid, poti = str(uuid.uuid4()), []
             for ime, (vsebina, mime) in rez.datoteke.items():
@@ -312,10 +330,28 @@ def ustavljeno(od: float) -> bool:
         return False
 
 
+def nova_koda() -> bool:
+    """Ali je na GitHubu novejša koda od te, ki teče (samo veja main); brez omrežja ali gita False."""
+    def git(*a):
+        return subprocess.run(["git", "-C", str(Path(__file__).resolve().parents[1]), *a], capture_output=True, text=True, timeout=30, check=True).stdout.strip()
+    try:
+        if git("branch", "--show-current") != "main":
+            return False
+        git("fetch", "-q", "origin", "main")
+        return git("rev-list", "--count", "HEAD..FETCH_HEAD") != "0"
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def pocakaj_opravilo(seja, cas_s: float = CAKANJE_S, ustavi=lambda: False) -> dict | None:
     """Preverja bazo, dokler ne pride opravilo; izpad omrežja čakanja ne ustavi, enkratno preverjanje pa javi napako."""
-    konec, obvesceno, izpad = time.monotonic() + cas_s, False, False
+    konec, obvesceno, izpad, koda = time.monotonic() + cas_s, False, False, time.monotonic() + KODA_S
     while not ustavi():
+        if cas_s and time.monotonic() > koda:  # pred prevzemom, da opravila ne zgradi stara koda
+            if nova_koda():
+                print("Na voljo je nova koda; čakanje se začne znova z njo.")
+                return None
+            koda = time.monotonic() + KODA_S
         try:
             v = seja.rpc("prevzemi_lokalno")
             if izpad:

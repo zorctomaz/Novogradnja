@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 
 import pytest
+from shapely.geometry import Point, Polygon
 
 from app import sadovnjak
 from app.vrste import VRSTE
@@ -254,3 +255,42 @@ def test_cvetje_v_obdelavi(monkeypatch):
     assert r.povzetek["nastavitve"]["cvetje"]
     r = vrsta.obdelaj(vrsta.Vhod(ko="1", st="1", vrt={"cvetje": False}), nastavitve=n, claude=LazniClaude(sadovnjak.Izbor.model_validate(r.povzetek["izbor"])))
     assert "cover" not in r.povzetek["stevilo"] and not any("brez košnje" in o for o in r.povzetek["izbor"]["opombe"])
+
+
+def test_vrt_tudi_na_zazidljivem_delu():
+    """Stikalo »zazidljivo«: na delno zazidljivi parceli gredo vrt in rože tudi v cono, prosto ostane mesto hiše."""
+    zone = [[-28, -18], [0, -18], [0, 18], [-28, 18]]
+    delna = T | {"area": 2016.0, "zone": zone, "zone_m2": 1008.0}
+    N = sadovnjak.NastavitveVrta(cvetje=True)
+    v_coni = lambda plan: [p for p in plan["plants"] if p["p"][0] < 0]  # noqa: E731
+    assert sadovnjak.zemljisce(delna) is delna and not v_coni(sadovnjak.razporedi(delna, sadovnjak.PRIVZETO, nastavitve=N))
+    Z = sadovnjak.zemljisce(delna, {"dolzina": 10, "sirina": 8}, povsod=True)
+    plan = sadovnjak.razporedi(Z, sadovnjak.PRIVZETO, nastavitve=N)
+    assert {"canopy", "shrub", "flower", "cover"} <= {p["k"] for p in v_coni(plan)} and plan["okoli_hise"]
+    hisa = Polygon(Z["zone"])
+    assert hisa.area >= 80 and not any(hisa.contains(Point(p["p"][0], p["p"][2])) for p in plan["plants"])
+
+
+def test_vrt_na_majhni_gradbeni_in_okoliski_parceli():
+    gradbena = [[-8, -8], [8, -8], [8, 8], [-8, 8]]
+    osnova = T | {"st": "*224/5", "area": 256.0, "parcel": gradbena, "zone": gradbena,
+                  "vrt": {"st": "1980", "area": 720.0, "parcel": [[8.01, -18], [28, -18], [28, 18], [8.01, 18]]}}
+    Z = sadovnjak.zemljisce(osnova, {"dolzina": 6, "sirina": 5}, povsod=True)
+    assert abs(Z["area"] - 976) < 10 and Z["st"] == "*224/5 in 1980"
+    plan = sadovnjak.razporedi(Z, sadovnjak.PRIVZETO, nastavitve=sadovnjak.NastavitveVrta(cvetje=True))
+    xs = [p["p"][0] for p in plan["plants"]]
+    assert min(xs) < 5 and max(xs) > 20
+    assert min(p["p"][0] for p in sadovnjak.razporedi(sadovnjak.zemljisce(osnova), sadovnjak.PRIVZETO)["plants"]) > 8
+
+
+def test_tri_gostote_redcijo_tudi_roze():
+    n = [len(_cvetje(sadovnjak.razporedi(T, sadovnjak.PRIVZETO, nastavitve=sadovnjak.NastavitveVrta(cvetje=True, zasaditev=z)))) for z in (100, 60, 30)]
+    assert n[0] > 1.2 * n[1] > 1.2 * 1.2 * n[2] > 0
+
+
+def test_zazidljivo_v_obdelavi(monkeypatch):
+    from app.vrste import sadovnjak as vrsta
+    monkeypatch.setattr(vrsta, "teren_parcele", lambda *a, **k: T | {"zone": [[-28, -18], [0, -18], [0, 18], [-28, 18]]})
+    n = SimpleNamespace(sadovnjak_model="claude-opus-5-5", sadovnjak_napor="low")
+    r = vrsta.obdelaj(vrsta.Vhod(ko="1", st="1", vrt={"zazidljivo": True}), nastavitve=n, claude=LazniClaude(sadovnjak.PRIVZETO))
+    assert any("tudi na zazidljivem delu" in o for o in r.povzetek["izbor"]["opombe"]) and r.povzetek["nastavitve"]["zazidljivo"]

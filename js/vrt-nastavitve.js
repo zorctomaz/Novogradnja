@@ -1,5 +1,5 @@
 // Plošča »Vrt« v konfiguratorju (moj.html): vrste rastlin, gostota zasaditve, sloji, jarki in poti gozdnega vrta.
-// Nastavitve so v projektu pod nastavitve.sadovnjak = { vrste: [skupine], vrt: { zasaditev, izklopljeni, jarki, poti,
+// Nastavitve so v projektu pod nastavitve.sadovnjak = { vrste: [skupine], vrt: { zazidljivo, zasaditev, izklopljeni, jarki, poti,
 // dodaj, odstrani, skrito, osnova,
 // cvetje, cvetje_brez, trata, igrisce } }. Uveljavi jih koda (streznik/app/sadovnjak/nastavitve.py), zato pri že zasnovanem vrtu
 // ne porabijo žetonov. dodaj in odstrani sta razliki glede na izbor zadnje zasnove (osnova = njen id).
@@ -15,7 +15,10 @@
   const vrsteCvetja = (polja) => Object.keys(CENIK.vrste).filter((v) => polja.includes(CENIK.vrste[v][3]));
   const SLOJI_3D = [...SLOJI, ["guild", "Gilde pod drevesi"], ...CVETJE].map(([k, ime]) => [k, ime]);
   const SKUPINE = ["jablane", "hruške", "češnje", "slive", "orehi", "kostanj", "jagodičevje", "vinska trta", "zelišča"];
-  const PRIVZETO = { zasaditev: 100, izklopljeni: [], jarki: true, poti: false, dodaj: [], odstrani: [], skrito: [], cvetje: true, cvetje_brez: [], trata: true, igrisce: false, pas: true };
+  // gostota zasaditve: odstotek polnega vrta, ki ga razume strežnik; druge vrednosti so iz starejših projektov z drsnikom
+  const GOSTOTE = [[100, "Gosto", "gosta"], [60, "Srednje", "srednja"], [30, "Redko", "redka"]];
+  const gostota = (z) => GOSTOTE.reduce((a, b) => Math.abs(b[0] - z) < Math.abs(a[0] - z) ? b : a);
+  const PRIVZETO = { zazidljivo: false, zasaditev: 100, izklopljeni: [], jarki: true, poti: false, dodaj: [], odstrani: [], skrito: [], cvetje: true, cvetje_brez: [], trata: true, igrisce: false, pas: true };
   const MESECI = ["januar", "februar", "marec", "april", "maj", "junij", "julij", "avgust", "september", "oktober", "november", "december"];
   const CSS = `
   #vrtNast h3{font-size:16px;margin:20px 0 8px}
@@ -30,7 +33,6 @@
   #vrtNast summary::after{content:"▾";margin-left:0}
   #vrtNast summary small{margin-left:auto;font-weight:400;color:var(--mut)}
   #vrtNast details .vn-s{padding:6px 0 12px}
-  #vrtNast input[type=range]{width:100%;min-height:36px;accent-color:var(--brick)}
   #vrtNast .vn-p{border:1px solid var(--line);border-radius:12px;padding:4px 14px 12px;margin-top:14px}
   #vrtNast .vn-p h3{margin-top:10px}
   #vrtNast .vn-p label{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer}
@@ -103,13 +105,16 @@
   const kljukica = (ime, oznaka, da) => `<label class="chk"><input type="checkbox" name="${ime}" ${da ? "checked" : ""}><span>${oznaka}</span></label>`;
   function izrisi() {
     if (!el || !n) return;
-    const fokus = el.contains(document.activeElement) && (document.activeElement.dataset.vrsta || document.activeElement.dataset.cvetje);
+    const fokus = el.contains(document.activeElement) && (document.activeElement.dataset.vrsta || document.activeElement.dataset.cvetje || document.activeElement.dataset.gostota);
     const skupine = (shranjeno || {}).vrste || [];
     el.innerHTML = `${prikaz()}
       ${model ? '<h3 style="font-size:18px;margin-top:26px">Zasnova vrta</h3><p class="mut small">Te nastavitve spremenijo, kaj se posadi: mesto odstranjene vrste dobijo druge rastline. Veljajo po »Obdelaj vrt«.</p>' : ""}
-      <h3><label for="vnDelez">Gostota zasaditve: <output id="vnOut">${n.zasaditev} %</output></label></h3>
-      <input type="range" id="vnDelez" name="zasaditev" min="10" max="100" step="5" value="${n.zasaditev}">
-      <p class="mut small">100 % je poln gozdni vrt. Pri manj ostane enakomerno redkejša zasaditev dreves, grmov in zelišč, živa meja ostane strnjena. Prostor med njimi zapolnijo rože in trave, če so vklopljene, sicer trata.</p>
+      <h3>Kje naj bo vrt</h3>
+      <div class="vn-k">${kljukica("zazidljivo", "Vrt in rože tudi na zazidljivem delu parcele", n.zazidljivo)}</div>
+      <p class="mut small">Prosto ostane le mesto za hišo in dovoz. Brez kljukice je zazidljivi del prazen, razen če drugje na parceli za vrt ni prostora.</p>
+      <h3 id="vnGostota">Gostota zasaditve</h3>
+      <div class="vn-s" role="group" aria-labelledby="vnGostota">${GOSTOTE.map(([z, ime]) => { const da = gostota(n.zasaditev)[0] === z; return `<button type="button" data-gostota="${z}" data-st="${da ? "da" : ""}" aria-pressed="${da}">${da ? "✓ " : ""}${ime}</button>`; }).join("")}</div>
+      <p class="mut small" style="margin-top:8px">Gosto je poln gozdni vrt. Pri srednji in redki zasaditvi je dreves, grmov, zelišč, rož in trav enakomerno manj, zato je vrt cenejši, tla pa se zarastejo počasneje. Živa meja ostane strnjena.</p>
       <h3>Kaj naj bo v vrtu</h3>
       <div class="vn-k">${SLOJI.map(([k, ime]) => kljukica("sloj-" + k, ime, !n.izklopljeni.includes(k))).join("")}
         ${kljukica("jarki", "Jarki za vodo (na pobočju)", n.jarki)}${n.cvetje ? "" : kljukica("poti", "Poti skozi vrt (1,2 m)", n.poti)}</div>
@@ -137,7 +142,7 @@
         }).join("")}</div></details>`;
       }).join("")}`;
     for (const i of el.querySelectorAll("[data-delno=true]")) i.indeterminate = true;
-    if (fokus) { const b = [...el.querySelectorAll("[data-vrsta],[data-cvetje]")].find((x) => (x.dataset.vrsta || x.dataset.cvetje) === fokus); if (b) b.focus(); }
+    if (fokus) { const b = [...el.querySelectorAll("[data-vrsta],[data-cvetje],[data-gostota]")].find((x) => (x.dataset.vrsta || x.dataset.cvetje || x.dataset.gostota) === fokus); if (b) b.focus(); }
   }
 
   function nastavi(ime, novo) {
@@ -174,13 +179,13 @@
           n.cvetje_brez = n.cvetje_brez.filter((y) => y !== x);
           if (!je) n.cvetje_brez.push(x); else n.skrito = n.skrito.filter((y) => !CVETJE.some(([k]) => y === k + "/" + x));
         }
+        else if (b.dataset.gostota) n.zasaditev = Number(b.dataset.gostota);
         else if (b.dataset.sezona !== undefined) sezona(b.dataset.sezona);
         else if (b.dataset.skupina) { const v = (shranjeno || {}).vrste || [], s = b.dataset.skupina; shranjeno = { ...shranjeno, vrste: v.includes(s) ? v.filter((x) => x !== s) : [...v, s] }; }
         else if (b.dataset.prikaz) { skrij(vModelu(), b.dataset.prikaz === "nic"); }
         else return;
         spremenjeno(); izrisi();
       });
-      element.addEventListener("input", (e) => { if (e.target.name === "zasaditev") { n.zasaditev = Number(e.target.value); element.querySelector("#vnOut").textContent = n.zasaditev + " %"; spremenjeno(); } });
       element.addEventListener("change", (e) => {
         const { name, checked, value } = e.target;
         if (name === "prikaz" || name === "prikaz-sloj") {
@@ -189,7 +194,7 @@
           const i = [...element.querySelectorAll(`[name="${name}"]`)].find((x) => x.value === value); if (i) i.focus();
           return;
         }
-        if (["jarki", "poti", "cvetje", "trata", "igrisce", "pas"].includes(name)) {
+        if (["zazidljivo", "jarki", "poti", "cvetje", "trata", "igrisce", "pas"].includes(name)) {
           n[name] = checked;
           if (name === "cvetje" && checked) n.skrito = n.skrito.filter((x) => !CVETJE.some(([k]) => x.startsWith(k + "/")));  // vklopljeno naj bo tudi vidno
         } else if (name.startsWith("sloj-")) { const k = name.slice(5); n.izklopljeni = n.izklopljeni.filter((x) => x !== k); if (!checked) n.izklopljeni.push(k); else n.skrito = n.skrito.filter((x) => !x.startsWith(k + "/")); }
@@ -218,7 +223,8 @@
   function sprememba() {
     if (!r) return "";
     const p = { ...PRIVZETO, cvetje: false, ...(r.nastavitve || {}) }, d = [], ime = (k) => SLOJI.find((s) => s[0] === k)[1].toLowerCase();
-    if (p.zasaditev !== n.zasaditev) d.push(`gostota ${n.zasaditev} %`);
+    if (p.zasaditev !== n.zasaditev) d.push(gostota(n.zasaditev)[2] + " zasaditev");
+    if (!!p.zazidljivo !== n.zazidljivo) d.push(n.zazidljivo ? "tudi na zazidljivem delu" : "brez zazidljivega dela");
     const vkl = p.izklopljeni.filter((k) => !n.izklopljeni.includes(k)), izk = n.izklopljeni.filter((k) => !p.izklopljeni.includes(k));
     if (vkl.length) d.push("dodan sloj: " + vkl.map(ime).join(", "));
     if (izk.length) d.push("brez sloja: " + izk.map(ime).join(", "));

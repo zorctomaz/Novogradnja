@@ -49,7 +49,8 @@ class LazniClaude:
             usage=SimpleNamespace(input_tokens=1000, output_tokens=40000, cache_creation_input_tokens=30000,
                                   cache_read_input_tokens=0, server_tool_use=None),
         )
-        self.beta = SimpleNamespace(messages=SimpleNamespace(stream=lambda **kw: (self.klici.append(kw), LazniTok(odg))[1]))
+        brez = SimpleNamespace(parsed_output=None, stop_reason="end_turn", usage=None)  # načrt preizkuša test_nacrt.py
+        self.beta = SimpleNamespace(messages=SimpleNamespace(parse=lambda **kw: brez, stream=lambda **kw: (self.klici.append(kw), LazniTok(odg))[1]))
 
 
 def test_vrsta_je_registrirana():
@@ -63,7 +64,7 @@ def test_sporocilo_brez_mreze_terena():
 
 def test_napisi_vstavi_teren_in_strosek():
     c = LazniClaude("Tukaj je stran:\n```html\n" + STRAN + "\n```")
-    html, s = zgradi.napisi(c, T, None, {"zelje": []}, model="claude-opus-5-5", napor="medium")
+    html, s, _ = zgradi.napisi(c, T, None, {"zelje": []}, model="claude-opus-5-5", napor="medium")
     # 1000*4 + 40000*20 + 30000*5 = 954000 / 1e6
     assert s["skupaj_usd"] == pytest.approx(0.954)
     assert s["vhod"] == 31000 and s["izhod"] == 40000
@@ -86,7 +87,7 @@ def test_slaba_stran(besedilo, napaka):
 
 def test_stran_brez_zakljucnih_oznak():
     stran = STRAN.replace("</body></html>", "")
-    html, _ = zgradi.napisi(LazniClaude(stran), T, None, {}, model="claude-opus-5-5", napor="medium")
+    html, *_ = zgradi.napisi(LazniClaude(stran), T, None, {}, model="claude-opus-5-5", napor="medium")
     assert html.endswith("</script>") and '"st":"861"' in zgradi.vstavi(html, T)
 
 
@@ -98,7 +99,7 @@ def test_nedokoncana_stran_strosek_le_v_dnevniku(caplog):
 
 
 def test_cela_stran_ob_max_tokens_obvelja():
-    html, _ = zgradi.napisi(LazniClaude(STRAN, stop="max_tokens"), T, None, {}, model="claude-opus-5-5", napor="medium")
+    html, *_ = zgradi.napisi(LazniClaude(STRAN, stop="max_tokens"), T, None, {}, model="claude-opus-5-5", napor="medium")
     assert "</html>" in html.lower()
 
 

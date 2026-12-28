@@ -14,6 +14,8 @@ Dobiš:
 - želje stranke in parametre objekta iz njenega projekta,
 - slike primera objekta, če jih je stranka naložila (zgled zunanjega izgleda),
 - smeri zasnove, ki jih je za to gradnjo izbrala koda,
+- preverjen načrt objekta (etaže, prostori, vrata, okna, stopnice, streha); kadar je priložen, je obvezen in ima prednost pred
+  navodili spodaj, kjer ta govorijo o izbiri lege, tlorisa in razporeda,
 - primer strani (zidanica 861), ki je preverjeno delujoč vzorec kode.
 
 Teren (mreža višin) NI v tem sporočilu: strežnik ga po tvojem odgovoru vstavi v stran sam.

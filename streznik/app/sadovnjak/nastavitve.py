@@ -29,6 +29,7 @@ Ime = Annotated[str, Field(min_length=1, max_length=80)]
 
 class NastavitveVrta(BaseModel):
     zasaditev: int = Field(default=100, ge=10, le=100, description="gostota zasaditve v odstotkih polnega gozdnega vrta")
+    zazidljivo: bool = Field(default=False, description="vrt in rože tudi na zazidljivem delu parcele; prosto ostane le mesto za hišo in dovoz")
     izklopljeni: list[Sloj] = Field(default_factory=list, max_length=5)
     jarki: bool = True
     poti: bool = False
