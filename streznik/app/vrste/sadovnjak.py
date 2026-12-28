@@ -70,6 +70,9 @@ def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None):
                     *(o for o in izbor.opombe if "ni bilo mesta" not in o)][:5]
     zeleno = plan.get("cvetje")
     izbor.opombe = [*([sadovnjak.cvetje.opomba(zeleno)] if zeleno else []), *(o for o in izbor.opombe if not o.startswith("Vrt brez košnje"))][:5]
+    izbor.opombe = [*(o for o in izbor.opombe if not o.startswith("Pas ob hiši")), *([sadovnjak.cvetje.opomba_pasu()] if plan["pas"] else [])]
+    if len(izbor.opombe) > 5:
+        izbor.opombe = [*izbor.opombe[:4], izbor.opombe[-1]]
     if osnova.get("vrt"):
         plan["vrt"] = osnova["vrt"]["st"]
     html = sadovnjak.stran(T, plan, izbor)

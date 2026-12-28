@@ -310,7 +310,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/zaledje.js?v=20261228h"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
-<script src="js/izvoz.js?v=20261228c"></script>
+<script src="js/izvoz.js?v=20261228e"></script>
 <script src="js/izvoz-cad.js?v=20261225a"></script>
 <script src="js/izvoz-pdf.js?v=20261225a"></script>
 <script src="js/izvoz-izbira.js?v=20261225c"></script>
@@ -320,7 +320,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/zahteve.js?v=20261228c"></script>
 <script src="js/namembnost.js?v=20261223x"></script>
 <script src="js/iskalnik.js?v=20261228a"></script>
-<script src="js/vrt-nastavitve.js?v=20261228c"></script>
+<script src="js/vrt-nastavitve.js?v=20261228e"></script>
 <script src="js/potrdi-obdelavo.js?v=20261228a"></script>
 <script>
 (async () => {
@@ -1273,9 +1273,9 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       stanje("Zbiram podatke projekta …");
       const z3d0 = zadnji3d, vrt0 = zadnjiVrt, [v, opn] = await Promise.all([izvozViri(p), izvozOpn(p)]);
       const html3d = v.html ? await NGIzvoz.zOpremo(await NGIzvoz.sClovekom(v.html)) : null;
-      const vrtPrizor = v.model && v.plan && !demo ? { plants: v.plan.plants, guild: v.plan.guild, swales: v.plan.swales, paths: v.plan.paths, stats: v.plan.stats, vrt: v.plan.vrt, obmocje: v.plan.obmocje, igrisce: v.plan.igrisce } : null;
+      const vrtPrizor = v.model && v.plan && !demo ? { plants: v.plan.plants, guild: v.plan.guild, swales: v.plan.swales, paths: v.plan.paths, stats: v.plan.stats, vrt: v.plan.vrt, obmocje: v.plan.obmocje, igrisce: v.plan.igrisce, pas: v.plan.pas, skrito: v.plan.skrito } : null;
       const z = html3d && (i.zelja.slike || i.zelja.modeli) ? await NGIzvoz.zajemi3d(html3d, i.zelja.slike ? vrtPrizor : null, i.zelja, stanje) : { slike: [], paket: null };
-      const podatki = { projekt: p, opn, z3d: demo ? (v.model ? {} : null) : z3d0, vrt: v.plan ? { rezultat: demo ? null : vrt0, plan: v.plan } : null, slike: z.slike, deli: i.deli, primer: demo };
+      const podatki = { projekt: p, opn, z3d: demo ? (v.model ? {} : null) : z3d0, vrt: v.plan ? { rezultat: demo ? null : vrt0, plan: z.vrt ? { ...v.plan, ...z.vrt } : v.plan } : null, slike: z.slike, deli: i.deli, primer: demo };
       const ime = NGIzvoz.imeDatoteke(p.naziv);
       const { dat, napake } = await NGIzbira.datoteke({ ime, naslov: p.naziv, oblike: i.oblike, slike: z.slike, paket: z.paket, napakaModela: z.napaka, obStanju: stanje,
         pdf: () => NGIzvozPdf.sestavi(podatki), html: () => NGIzvoz.dokument({ ...podatki, modelHtml: html3d }) });

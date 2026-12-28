@@ -34,7 +34,8 @@ class NastavitveVrta(BaseModel):
     poti: bool = False
     cvetje: bool = Field(default=False, description="rože, trave in pokrovne rastline namesto trate (cvetje.py); plošča »Vrt« ga privzeto vklopi")
     cvetje_brez: list[Ime] = Field(default_factory=list, max_length=80, description="vrste rož, trav in pokrovnih rastlin, ki jih stranka ne želi")
-    trata: bool = Field(default=True, description="košen pas ob hiši, kadar je vklopljeno cvetje")
+    trata: bool = Field(default=True, description="košen pas ob hiši, kadar je vklopljeno cvetje in ni pasu rož")
+    pas: bool = Field(default=True, description="pas rož in nizkih rastlin tik ob hiši; razporedi ga 3D pogled, ker šele ta pozna pravo lego hiše")
     igrisce: bool = Field(default=False, description="košeno igrišče, kadar je vklopljeno cvetje")
     dodaj: list[Ime] = Field(default_factory=list, max_length=80)
     odstrani: list[Ime] = Field(default_factory=list, max_length=80)

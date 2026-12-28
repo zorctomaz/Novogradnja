@@ -36,7 +36,7 @@ MAPA = Path(__file__).parent
 MESTO = "/*DATA*/null"
 NAJVEC_M2 = 20_000
 # ob spremembi pravil razporeditve povečaj: popravek starejšega vrta ga razporedi znova tudi z istimi vrstami
-RAZPOREDITEV = 3
+RAZPOREDITEV = 5
 # ovoj hiše (z napušči), kadar mer ni; dovoz pustimo prost, če je cesta ob parceli
 OVOJ_HISE = (12, 10)
 POT_M = 1.2  # širina poti skozi vrt
@@ -549,7 +549,8 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None, nastavitve: Nast
         po_sloju = {k: _Mreza(3.0) for k in ODMIK}
         for p in plants:
             po_sloju[p["k"]].dodaj(p["p"][0], p["p"][2])
-        od_hise = cvetje.TRATA_M if nas.trata or not okoli else 1.0
+        trata = not okoli or nas.trata and not nas.pas  # ob pasu rož se vrt okoli hiše začne takoj za njim
+        od_hise = cvetje.TRATA_M if trata else 1.0
 
         def za_cvetje(x, z):
             return (_inside(x, z, P) and _bd(x, z, P) >= 0.5 and izven_cone(x, z, od_hise) and prosto(x, z, 1.0) and izven_igrisca(x, z, 0.4)
@@ -565,7 +566,7 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None, nastavitve: Nast
             # nagib tal: pokrovne rastline ležijo na pobočju
             plants.append(dict(k=k, sp=sp, p=[round(x, 2), round(y, 2), round(z, 2)], n=[round(h(x + 0.5, z) - h(x - 0.5, z), 2), round(h(x, z + 0.5) - h(x, z - 0.5), 2)],
                                r=round(razmik * 0.62, 2)))
-        zeleno |= {"poti": bool(poti), "trata": nas.trata or not okoli, "igrisce": bool(igrisce), "igrisce_brez_mesta": nas.igrisce and not igrisce}
+        zeleno |= {"poti": bool(poti), "trata": trata, "igrisce": bool(igrisce), "igrisce_brez_mesta": nas.igrisce and not igrisce}
 
     if not plants:
         raise NapakaSadovnjaka("Na parceli ob objektu ni prostora za gozdni vrt, zato vrt ni bil zasnovan.")
@@ -581,6 +582,8 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None, nastavitve: Nast
                count={k: sum(v for (kk, _), v in C.items() if kk == k) for k in ["canopy", "low", "shrub", "hedge", "herb", *(cvetje.SLOJI if zeleno else ())]})
     return dict(stats=st, plants=plants, guild=gd, swales=sw, obmocje=P, **({"skrito": sorted(skrito)} if skrito else {}), **({"okoli_hise": True} if okoli else {}),
                 **({"cvetje": zeleno} if zeleno else {}),
+                # pas rož ob hiši razporedi js/vrt-v-prizoru.js; meje: parcele, na katerih sme stati
+                pas={"m": cvetje.PAS_M, "brez": sorted(set(nas.cvetje_brez)), "meje": [P, *([Z] if T.get("vrt") else [])]} if nas.pas else None,
                 **({"igrisce": {"p": [round(igrisce[0], 2), round(h(*igrisce), 2), round(igrisce[1], 2)], "r": cvetje.IGRISCE_R}} if igrisce else {}),
                 **({"paths": [{"w": POT_M, "p": [[round(x, 2), round(h(x, z), 2), round(z, 2)] for x, z in p]} for p in poti]} if poti else {}))
 

@@ -546,6 +546,76 @@
    "2 sadiki za krog",
    "pokrovne_senca",
    ""
+  ],
+  "Teloh": [
+   "Helleborus niger",
+   9,
+   "lonček",
+   "pas_senca",
+   ""
+  ],
+  "Spomladanska resa": [
+   "Erica carnea",
+   5,
+   "lonček",
+   "pas_sonce",
+   ""
+  ],
+  "Nizka rudbekija": [
+   "Rudbeckia fulgida",
+   5,
+   "lonček",
+   "pas_sonce",
+   ""
+  ],
+  "Hermelika": [
+   "Hylotelephium telephium",
+   5,
+   "lonček",
+   "pas_sonce",
+   ""
+  ],
+  "Grmičasta astra": [
+   "Symphyotrichum dumosum",
+   4.5,
+   "lonček",
+   "pas_sonce",
+   ""
+  ],
+  "Vrtna krizantema": [
+   "Chrysanthemum × rubellum",
+   5,
+   "lonček",
+   "pas_sonce",
+   ""
+  ],
+  "Astilba": [
+   "Astilbe × arendsii",
+   6,
+   "lonček",
+   "pas_senca",
+   ""
+  ],
+  "Hosta": [
+   "Hosta",
+   7,
+   "lonček",
+   "pas_senca",
+   ""
+  ],
+  "Japonska anemona": [
+   "Anemone × hybrida",
+   6,
+   "lonček",
+   "pas_senca",
+   ""
+  ],
+  "Bršljanasta ciklama": [
+   "Cyclamen hederifolium",
+   6,
+   "3 gomolji",
+   "pas_senca",
+   ""
   ]
  },
  "sloj": {
@@ -558,5 +628,35 @@
   "flower": 4,
   "grass": 4,
   "cover": 5
+ },
+ "pas": {
+  "sonce": [
+   "Spomladanska resa",
+   "Mali zvonček",
+   "Žafran",
+   "Narcise",
+   "Travniška kadulja",
+   "Sivka",
+   "Ameriški slamnik",
+   "Nizka rudbekija",
+   "Hermelika",
+   "Grmičasta astra",
+   "Vrtna krizantema",
+   "Teloh"
+  ],
+  "senca": [
+   "Teloh",
+   "Mali zvonček",
+   "Trobentica",
+   "Narcise",
+   "Orlica",
+   "Gozdna krvomočnica",
+   "Astilba",
+   "Hosta",
+   "Japonska anemona",
+   "Bršljanasta ciklama",
+   "Vrtna krizantema",
+   "Teloh"
+  ]
  }
 }
