@@ -68,13 +68,35 @@ def _s_slikami(messages) -> str | None:
     return json.dumps({"type": "user", "message": {"role": "user", "content": bloki}}) + "\n"
 
 
+def _sestavi(dogodki: list[dict]) -> str | None:
+    """Celoten odgovor, kadar ga je Claude Code zaradi meje izhodnih žetonov razdelil; None, če je bil v enem kosu.
+
+    Ob dosegu meje Claude Code sam pošlje »Output token limit hit. Resume directly …«, v »result« pa vrne le zadnji kos."""
+    kosi, zdaj, oznaka = [], "", None
+    for d in dogodki:
+        m = d.get("message")
+        if not isinstance(m, dict) or not isinstance(m.get("content"), (str, list)):
+            continue
+        t = _besedilo(m["content"])
+        if d.get("type") == "assistant":
+            # bloki istega sporočila pridejo vsak v svojem dogodku; novo sporočilo brez nadaljevanja zamenja prejšnje
+            zdaj, oznaka = (zdaj + t if m.get("id") == oznaka else t), m.get("id")
+        elif d.get("type") == "user" and d.get("isSynthetic") and "output token limit" in t.lower():
+            kosi.append(zdaj)
+            zdaj, oznaka = "", None
+    return "".join([*kosi, zdaj]) if kosi else None
+
+
 def _izid(izpis: str) -> dict:
-    """Končni dogodek »result«: izpis je en JSON (json) ali en dogodek na vrstico (stream-json)."""
+    """Končni dogodek »result« s celotnim odgovorom: izpis je en dogodek na vrstico (stream-json) ali en JSON."""
     try:
         d = json.loads(izpis)
     except ValueError:
         d = [json.loads(v) for v in izpis.splitlines() if v.strip()]
-    return next(x for x in reversed(d if isinstance(d, list) else [d]) if x.get("type", "result") == "result")
+    d = d if isinstance(d, list) else [d]
+    izid = next(x for x in reversed(d) if x.get("type", "result") == "result")
+    celota = None if izid.get("is_error") else _sestavi(d)
+    return izid if celota is None else izid | {"result": celota}
 
 
 class ClaudeCLI:
@@ -100,7 +122,8 @@ class ClaudeCLI:
     def _klic(self, *, model, max_tokens, system, messages, output_config=None, orodja: str = "", **_):
         slike = _s_slikami(messages)
         sporocilo = slike or "\n\n".join(_besedilo(m["content"]) for m in messages)
-        oblika = ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"] if slike else ["--output-format", "json"]
+        # vsi dogodki, ne le končni: samo iz njih je mogoče sestaviti odgovor, daljši od meje izhodnih žetonov
+        oblika = ["--output-format", "stream-json", "--verbose"] + (["--input-format", "stream-json"] if slike else [])
         okolje = okolje_narocnine()
         okolje["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = str(max(max_tokens, 32000))
         with tempfile.TemporaryDirectory() as mapa:
