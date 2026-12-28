@@ -70,7 +70,7 @@
     o.id = "ppOkno"; o.hidden = true; o.setAttribute("aria-labelledby", "ppNaslov");
     o.innerHTML = `<div class="v"><h2 id="ppNaslov">Posodobi</h2><button type="button" id="ppZapri">Zapri</button></div>
       <fieldset id="ppDeli" aria-label="Kaj popravljamo"><label><input type="radio" name="ppDel" value="zgradi" checked> Objekt</label><label><input type="radio" name="ppDel" value="sadovnjak"> Gozdni vrt</label></fieldset>
-      <textarea id="ppBesedilo" maxlength="1000" aria-label="Popravek" placeholder="Napišite ali povejte, kaj naj popravimo, npr. »teraso podaljšaj za 2 m proti jugu«"></textarea>
+      <textarea id="ppBesedilo" aria-label="Popravek" placeholder="Napišite ali povejte, kaj naj popravimo, npr. »teraso podaljšaj za 2 m proti jugu«"></textarea>
       <label id="ppRast" hidden><input type="checkbox" checked><span></span></label>
       <div class="v" style="margin-top:10px"><button type="button" id="ppMic" aria-pressed="false">🎤 <span>Govori</span></button><button type="button" id="ppPoslji">Pošlji v obdelavo</button></div>
       <p id="ppMicStanje" role="status"></p><p id="ppNapaka" class="n" role="alert"></p><p id="ppStanje" role="status"></p>`;
@@ -81,7 +81,7 @@
     const mic = window.NGGlas.mikrofon($("ppMic"), $("ppMicStanje"), {
       navodilo: "Govorite. Besedilo lahko pred pošiljanjem popravite.",
       niPodpore: "Popravek lahko napišete.",
-      obBesedilu: (t) => { besedilo.value = (besedilo.value.trim() + " " + t.trim()).trim().slice(0, 1000); govorjeno = true; izberiDel(); $("ppMicStanje").textContent = ""; },
+      obBesedilu: (t) => { besedilo.value = (besedilo.value.trim() + " " + t.trim()).trim(); govorjeno = true; izberiDel(); $("ppMicStanje").textContent = ""; },
       obStanju: (da) => { $("ppPoslji").disabled = da; },  // da se zadnje povedane besede ne izgubijo
     });
     besedilo.addEventListener("input", () => {
