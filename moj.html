@@ -296,7 +296,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/zaledje.js?v=20261228e"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
-<script src="js/izvoz.js?v=20261225i"></script>
+<script src="js/izvoz.js?v=20261228a"></script>
 <script src="js/izvoz-cad.js?v=20261225a"></script>
 <script src="js/izvoz-pdf.js?v=20261225a"></script>
 <script src="js/izvoz-izbira.js?v=20261225c"></script>
@@ -305,8 +305,8 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/verzije.js?v=20261228a"></script>
 <script src="js/zahteve.js?v=20261228a"></script>
 <script src="js/namembnost.js?v=20261223x"></script>
-<script src="js/vrt-nastavitve.js?v=20261225b"></script>
 <script src="js/iskalnik.js?v=20261228a"></script>
+<script src="js/vrt-nastavitve.js?v=20261228a"></script>
 <script src="js/potrdi-obdelavo.js?v=20261223a"></script>
 <script>
 (async () => {
@@ -1382,6 +1382,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       if (e.data.ng === "plosca") pokaziPlosco(String(e.data.plosca));
       if (e.data.ng === "skrito") shraniVnos();
       if (e.data.ng === "rastline") NGVrt.vPogledu(e.data.vrt);
+      if (e.data.ng === "pokaziRastline") { NGVrt.pokaziVse(); shraniVnos(); }  // opozorilo o skritih rastlinah v 3D pogledu
       if (e.data.ng === "preimenuj") preimenuj(String(e.data.projekt), String(e.data.naziv));
       if (e.data.ng === "obdelaj") posljiLokalno(e.data.potrjeno);
       // nekaj je bilo poslano v obdelavo mimo teh kartic (npr. popravek iz 3D pogleda)
