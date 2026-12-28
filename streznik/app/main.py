@@ -12,6 +12,7 @@ Rezultat lahko stran bere tudi neposredno iz Supabase (tabela `obdelave`, RLS).
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import re
 from contextlib import asynccontextmanager
@@ -40,6 +41,8 @@ class NovoOpravilo(BaseModel):
     vhod: dict[str, Any] = Field(default_factory=dict)
 
 
+# Opis (želje, popravki) nima omejitve dolžine; to je le varovalka za cel vhod, enaka kot v bazi (obdelave.vhod).
+NAJVEC_BAJTOV_VHODA = 1_500_000
 NI_DOVOLJENO = "Generiranje je trenutno omogočeno le testnemu računu."
 
 
@@ -121,7 +124,7 @@ def ustvari_aplikacijo(n: Nastavitve | None = None, http: httpx.AsyncClient | No
             vhod = v.vhod.model_validate(z.vhod).model_dump(mode="json")
         except ValidationError as e:
             raise HTTPException(422, {"napaka": "Neveljavni podatki.", "podrobnosti": e.errors(include_url=False)})
-        if len(str(vhod)) > 20_000:
+        if len(json.dumps(vhod, ensure_ascii=False).encode()) > NAJVEC_BAJTOV_VHODA:
             raise HTTPException(413, {"napaka": "Preveč podatkov."})
 
         if not await baza.sme_generirati(u.zeton):
