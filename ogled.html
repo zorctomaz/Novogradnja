@@ -174,9 +174,9 @@ async function prikazi(pot, vrt) {
       try {
         const [plan, koda] = await Promise.all([
           window.NG.datotekaRezultata(vrt).then(JSON.parse),
-          fetch("js/vrt-v-prizoru.js?v=20261228c").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
+          fetch("js/vrt-v-prizoru.js?v=20261228e").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
         ]);
-        const podatki = JSON.stringify({ plants: plan.plants, guild: plan.guild, swales: plan.swales, paths: plan.paths, stats: plan.stats, vrt: plan.vrt, obmocje: plan.obmocje, igrisce: plan.igrisce }).replace(/</g, "\\u003c");
+        const podatki = JSON.stringify({ plants: plan.plants, guild: plan.guild, swales: plan.swales, paths: plan.paths, stats: plan.stats, vrt: plan.vrt, obmocje: plan.obmocje, igrisce: plan.igrisce, pas: plan.pas, skrito: plan.skrito }).replace(/</g, "\\u003c");
         nacrt = plan;
         html = vstavi(html, `<script>window.__NG_VRT=${podatki};<\/script><script type="module">${koda.replace(/<\/script/gi, "<\\/script")}<\/script>`);
       } catch { /* brez vrta prikažemo samo objekt */ }
@@ -249,6 +249,9 @@ addEventListener("message", (e) => {
   const f = document.getElementById("model");
   if (!f || e.source !== f.contentWindow || !e.data) return;
   if (e.data.ng === "levaPlosca") window.NGPopravki.umakni(e.data.odprta === true);
+  if (e.data.ng === "vrtPrizora" && vrtModela && Array.isArray(e.data.plants)) {  // tudi pas rož, ki ga razporedi šele 3D pogled
+    nastaviVrtModela({ plants: e.data.plants, guild: e.data.guild, skrito: vrtModela.skrito }); posljiPrikaz();
+  }
   if (e.data.ng === "pokaziRastline") orodja.pokaziRastline();
 });
 // naslov strani: osvežitev pokaže isto (izbrano verzijo ali zadnji model projekta)

@@ -25,6 +25,7 @@ RAZMIK_M, NAJVECJI_RAZMIK_M = 1.05, 1.5
 REDKEJE = 0.75  # pri najredkejši zasaditvi se razmik poveča največ za ta delež
 NAJVEC = 1400  # več rastlin bi 3D pogled na telefonu preveč upočasnilo
 TRATA_M = 3.0  # košen pas ob hiši
+PAS_M = 3.0  # širina pasu rož ob hiši
 IGRISCE_R = 4.0  # polmer košenega igrišča (≈ 50 m²)
 SKUPINA_M = 3.2
 KONEC_ZIME = "konec februarja"
@@ -111,6 +112,11 @@ def zasadi(meje: tuple[float, float, float, float], prosto: Callable[[float, flo
                 break
     m2 = d * d * 0.866
     return rastline, d, {"m2": round(len(rastline) * m2), "travnik_m2": round((vseh - len(tocke)) * m2)}
+
+
+def opomba_pasu() -> str:
+    return (f"Pas ob hiši: {PAS_M:.0f} m rož in nizkih rastlin, v katerem vsak mesec prevladuje druga cvetoča vrsta. Prost ostane dostop do vrat. "
+            f"Suha stebla porežite {KONEC_ZIME}.")
 
 
 def opomba(p: dict) -> str:
