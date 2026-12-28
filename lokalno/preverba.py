@@ -1,5 +1,5 @@
 """Preverba 3D modela po gradnji: model odpre v Chromu ali Edgeu brez okna, preverba.js pa v njem poišče okna na zaprti
-strehi, frčade brez prostora, stebre in dele v zraku ter prevelike previse in naredi posnetke zaslona.
+strehi, frčade brez prostora, stebre in dele v zraku, prevelike previse, garažo brez dovoza ter vrata v prazno in naredi posnetke zaslona.
 
 Ročni zagon:  python lokalno/preverba.py model.html [mapa za slike]
 """
@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -32,6 +33,7 @@ class Izid:
     napake: list[str] = field(default_factory=list)
     slike: dict[str, bytes] = field(default_factory=dict)  # ime → JPEG
     frcade: int = 0
+    tloris: dict | None = None  # obris objekta v prizoru {x, z, lx, lz, rot}; iz njega koda poišče dovoz
     neizvedeno: str = ""  # razlog, če preverbe ni bilo mogoče narediti
 
 
@@ -47,9 +49,20 @@ def najdi_brskalnik() -> str | None:
                 mac if Path(mac).is_file() else None)
 
 
+def okolica(html: str) -> dict:
+    """Ceste iz terena, ki je vstavljen v stran; {} če ga ni mogoče prebrati."""
+    m = re.search(r"\b(?:TEREN|D0)\s*=\s*(?=\{)", html)
+    try:
+        T = json.JSONDecoder().raw_decode(html, m.end())[0] if m else {}
+    except ValueError:
+        return {}
+    return {"roads": T.get("roads") or []} if T else {}
+
+
 def pripravi(html: str) -> str:
+    zacetek = ZACETEK + f"<script>window.__okolica={json.dumps(okolica(html))};</script>"
     i = html.lower().find("<head>")
-    html = html[:i + 6] + ZACETEK + html[i + 6:] if i >= 0 else ZACETEK + html
+    html = html[:i + 6] + zacetek + html[i + 6:] if i >= 0 else zacetek + html
     # pred skripto strani, da prestreže že prvi izris; importmap mora biti pred vsakim modulom
     return html.replace('<script type="module">', '<script type="module" src="/preverba.js"></script>\n<script type="module">', 1)
 
@@ -112,7 +125,7 @@ def preveri(html: str, cas_s: float = CAS_S) -> Izid:
         s.server_close()
     if dobljeno.get("neizvedeno"):
         return Izid(neizvedeno=str(dobljeno["neizvedeno"])[:400])
-    return Izid(napake=[str(x) for x in dobljeno.get("napake") or []], frcade=int(dobljeno.get("frcade") or 0),
+    return Izid(napake=[str(x) for x in dobljeno.get("napake") or []], frcade=int(dobljeno.get("frcade") or 0), tloris=dobljeno.get("tloris"),
                 slike={x["ime"]: base64.b64decode(x["jpg"]) for x in dobljeno.get("slike") or []})
 
 

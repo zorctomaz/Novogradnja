@@ -20,6 +20,7 @@ from typing import Annotated
 from pydantic import BaseModel, Field, create_model
 
 from app import sadovnjak, zgradi
+from app.zgradi import dostop
 from app.napake import NapakaObdelave
 from app.opn.branje import strosek_usd
 from app.opn.viri import sestej_porabo
@@ -173,7 +174,15 @@ Vsak dodan ali spremenjen del naredi tako, kot bi ga zgradili v resnici, in prav
   naredi s `streha`, podaj S={visina:(x,z)=>spodnji rob strehe, sleme, deb}. Staro napačno frčado v celoti odstrani;
 - strešno okno leži v odprtini, ki jo naredi `izreziStreho(...)`;
 - steber (`steber(...)`) stoji na tleh, temelju ali vezni gredi in sega do grede ali strehe, greda je podprta na obeh koncih,
-  previs brez stebrov sega največ 2 m, nič ne visi v zraku.
+  previs brez stebrov sega največ 2 m, nič ne visi v zraku;
+- vsaka zunanja vrata se odpirajo na tla, teraso ali podest v isti višini, ne v prazno in ne v zemljo;
+- hiše ne vkopavaj, razen če stranka izrecno želi klet: razliko v terenu reši s škarpo (brežina ali oporni zid do 1,5 m).
+Garaža sme biti v modelu samo, če razdelek »Dostop z avtom« pravi `garaza_dovoljena: true`. Takrat so garažna vrata (`garaznaVrata`, vsaj
+2,5 × 2,1 m, za njimi 5 m prostora) na koncu poti `dovoz.os` ([x, z, kota m n. m.] v svetovnih oseh), tla garaže v višini zadnje točke, dovoz pa
+narediš z `const DOVOZ=pripraviDovoz({os:...},D.floor)` pred terenom, `poDovozu(y,x,z,DOVOZ)` v `hMod` pred znižanjem pod objektom in
+`narisiDovoz(scene,DOVOZ,hMod,material)` po definiciji materialov. Če ni dovoljena, garažo z vrati in napisi odstrani ali prostoru spremeni
+namen (shramba, delavnica; vrata zamenjaj z oknom ali navadnimi vrati), v legendi povej razlog in ponudi `parkirisce`, če je navedeno. Izjema: če
+stranka sama opiše dostop, ki ga podatki ne poznajo, dovoz izpelji od tam (naklon do 15 %, polmer zavojev 5 m) in dodaj `poStranki:true`.
 Mesto `/*TEREN*/null` pusti pri miru: tja koda vstavi teren.
 
 Odgovori samo z zamenjavami in poročilom, brez druge razlage in brez oznak ```. Vsaka ima natanko to obliko:
@@ -236,12 +245,27 @@ def uporabi(html: str, odgovor: str) -> tuple[str, list[str]]:
     return html, tezave or zgradi.preveri_stran(html)
 
 
-def popravi_zgradi(claude, stara: str, povzetek: dict, seznam: list[str], *, model: str, napor: str) -> Rezultat:
+# prostor z imenom »Garaža …« v seznamu prostorov; enako išče lokalno/preverba.js
+PROSTOR_GARAZA = re.compile(r"""\b(?:n|ime|name|naziv)\s*:\s*(['"`])(?!brez )[^'"`\n]*?(?:gara[zž]|carport|nadstrešek za avt)[^'"`\n]*\1""", re.I)
+
+
+def zadeva_garazo(html: str, seznam: list[str]) -> bool:
+    """Garažo omenja popravek ali jo model že ima."""
+    return any(dostop.GARAZA.search(s) for s in seznam) or bool(PROSTOR_GARAZA.search(html))
+
+
+def popravi_zgradi(claude, stara: str, povzetek: dict, seznam: list[str], *, model: str, napor: str,
+                   tloris: dict | None = None) -> Rezultat:
+    """tloris: izmerjen obris objekta (preverba.Izid.tloris), od katerega koda poišče dovoz za garažo."""
     zacetek = time.monotonic()
     osnova, T = izlusci_teren(stara.replace("\r\n", "\n"))
     if any(KONSTRUKCIJA.search(s) for s in seznam):
         osnova = zgradi.dodaj_gradnike(osnova)
-    vprasanje = "## Zahtevane spremembe\n" + "\n".join(f"- {s}" for s in seznam) + "\n\n## Obstoječa stran\n" + osnova
+    dovoz = ""
+    if zadeva_garazo(osnova, seznam):
+        osnova = zgradi.dodaj_gradnike(osnova, ("pripraviDovoz", "poDovozu", "narisiDovoz", "garaznaVrata"))
+        dovoz = "\n\n## Dostop z avtom (izračunala koda)\n" + json.dumps(dostop.do_obstojecega(T, tloris), ensure_ascii=False)
+    vprasanje = "## Zahtevane spremembe\n" + "\n".join(f"- {s}" for s in seznam) + dovoz + "\n\n## Obstoječa stran\n" + osnova
     poraba, tezave = {}, []
     for _ in range(2):
         dodatek = "\n\n## Prejšnji poskus ni uspel\n" + "\n".join(tezave) + "\nNapiši vse zamenjave znova." if tezave else ""

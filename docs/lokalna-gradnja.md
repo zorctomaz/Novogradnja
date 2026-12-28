@@ -89,6 +89,13 @@ gradnika za to ni bilo, modela pa po gradnji ni nihče pogledal. Zdaj velja:
   stran jih ob popravku konstrukcije dobi samodejno (`zgradi.dodaj_gradnike`).
 - `lokalno/preverba.py` vsak nov ali popravljen model odpre v Chromu ali Edgeu brez okna, `preverba.js` pa javi: okno na zaprti strehi, frčado
   brez prostora ali z oknom na napačni višini, steber ali del v zraku, previs nad 2,4 m od podpore in stran, ki se ne zažene.
+- **Dostop z avtom** (28. 12. 2026: garaža na nedostopnem terenu). Vzrok: gradnja ni dobila lege cest, poti do garaže ni nihče preveril. Zdaj
+  `app/zgradi/dostop.py` pred gradnjo poišče pot od ceste (GURS) do vsake možne lege: širina 3 m, naklon do 15 %, zavoji za osebni avto, škarpa do
+  1,5 m, brez stavb na poti. Prednost ima lega, do katere avto pride; sicer ločena garaža ob dovozu; sicer garaže ni, legenda pove razlog. Če GURS
+  ceste ob parceli ne pozna, garaže ni, razen če stranka v željah sama opiše dostop. Gradniki: `pripraviDovoz`, `poDovozu`, `narisiDovoz`, `garaznaVrata`.
+- `preverba.js` zato javi tudi: garažo brez dovoza, prestrm dovoz, preoster zavoj, oviro, neurejen teren, vrata garaže na napačni višini ali preplitvo garažo,
+  ter zunanja vrata, ki se odpirajo v prazno ali so zasuta.
+- Hiša ni vkopana, razen če stranka izrecno želi klet (želja 28. 12. 2026): padec rešijo plato in škarpa, zamik etaž ali dvignjen dolinski del.
 - Napake gredo enkrat samodejno v popravek (dodatni žetoni, približno kot en popravek). Popravek, ki ima nato več napak kot prejšnja različica, se
   ne odda. Polna gradnja se odda z opozorilom. Izid je v `rezultat.preverba`.
 - Slike (cel objekt, napake, frčada od zunaj in od znotraj) so v `~/.zgradimo/opravila/slike_<id>/`, poti so v izpisu.
