@@ -130,7 +130,9 @@ popravljeni del: `zgradi` ali `sadovnjak`, kopijo vhoda odprte verzije s popravk
 
 ## Nastavitve vrta (gumb »Vrt«)
 
-Plošča »Vrt« (`js/vrt-nastavitve.js`) nastavi vrste rastlin, gostoto (10–100 %), sloje, jarke in poti. Shranijo se v projekt pod
+Plošča »Vrt« (`js/vrt-nastavitve.js`) nastavi vrste rastlin, gostoto (gosto, srednje, redko = `zasaditev` 100, 60, 30), sloje, jarke in poti.
+`zazidljivo` razširi vrt in rože na zazidljivi del parcele: prosto ostane le mesto za hišo in dovoz (`zemljisce()`), pri majhni
+gradbeni parceli pa vrt zajame njo in okoliško parcelo. Shranijo se v projekt pod
 `nastavitve.sadovnjak.vrt`, »Obdelaj vrt« pa pošlje opravilo samo za `sadovnjak` s ključem `vrt`:
 
 - vrt za parcelo že obstaja: `popravek.popravki` vsebuje »Nastavitve vrta: …«. Delavec prejšnji izbor rastlin popravi in razporedi s

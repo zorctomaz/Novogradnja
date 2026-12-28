@@ -22,6 +22,7 @@ POLJA = {
     ("cover", "sonce"): "pokrovne_sonce", ("cover", "senca"): "pokrovne_senca",
 }
 RAZMIK_M, NAJVECJI_RAZMIK_M = 1.05, 1.5
+REDKEJE = 0.75  # pri najredkejši zasaditvi se razmik poveča največ za ta delež
 NAJVEC = 1400  # več rastlin bi 3D pogled na telefonu preveč upočasnilo
 TRATA_M = 3.0  # košen pas ob hiši
 IGRISCE_R = 4.0  # polmer košenega igrišča (≈ 50 m²)
@@ -56,9 +57,10 @@ def mesto_igrisca(kandidati: list[tuple[float, float]], prosto: Callable[[float,
 
 
 def zasadi(meje: tuple[float, float, float, float], prosto: Callable[[float, float], bool], senca: Callable[[float, float], bool],
-           izbor: dict[tuple[str, str], list[str]], blizu: tuple[float, float]) -> tuple[list[tuple[str, str, float, float]], float, dict]:
+           izbor: dict[tuple[str, str], list[str]], blizu: tuple[float, float], gostota: float = 1.0) -> tuple[list[tuple[str, str, float, float]], float, dict]:
     """Rastline (sloj, vrsta, x, z), razmik in površini {m2, travnik_m2}.
 
+    gostota (0–1): redkejša zasaditev ima večji razmik in večje krpe, zato je rastlin manj, tla pa se vseeno zarastejo.
     Na veliki parceli se razmik poveča, če še to ni dovolj, se zasadi del, ki je najbližje hiši; ostalo ostane travnik.
     """
     def mreza(d: float) -> list[tuple[float, float]]:
@@ -72,10 +74,10 @@ def zasadi(meje: tuple[float, float, float, float], prosto: Callable[[float, flo
                     t.append((x, z))
         return t
 
-    d = RAZMIK_M
+    d = RAZMIK_M * (1 + (1 - gostota) * REDKEJE)
     tocke = mreza(d)
     if len(tocke) > NAJVEC:
-        d = min(NAJVECJI_RAZMIK_M, d * math.sqrt(len(tocke) / NAJVEC) * 1.01)
+        d = min(max(d, NAJVECJI_RAZMIK_M), d * math.sqrt(len(tocke) / NAJVEC) * 1.01)
         tocke = mreza(d)
     vseh = len(tocke)
     if vseh > NAJVEC:

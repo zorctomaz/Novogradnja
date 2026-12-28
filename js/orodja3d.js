@@ -8,7 +8,7 @@
   const PLOSCE = [
     ["iskalnik", "Iskalnik parcel", ["iskalnik"], "Iskanje nepozidanih zemljišč v izbrani občini"],
     ["opn", "OPN", ["opn"], "Pogoji občinskega prostorskega načrta"],
-    ["vrt", "Vrt", ["sadovnjak"], "Gozdni vrt: vrste rastlin, gostota zasaditve, sloji, jarki in poti"],
+    ["vrt", "Vrt", ["sadovnjak"], "Gozdni vrt: vrste rastlin, gostota zasaditve, zazidljivi del, sloji, jarki in poti"],
     ["zahteve", "Moje zahteve", null, "Vaše želje in popravki po datumu ter kaj je iz njih nastalo"],
     ["verzije", "Verzije", null, "Vse obdelave; klik odpre verzijo. Tudi izbira projekta in zgodovina sprememb"],
     ["izvoz", "Izvoz", null, "Izberite in prenesite PDF, slike ter 3D in CAD datoteke"],
