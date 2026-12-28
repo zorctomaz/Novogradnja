@@ -11,6 +11,7 @@ import argparse
 import logging
 import os
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -43,6 +44,7 @@ UTRIP_S = 45
 # hkratna opravila; ista meja velja za vse procese `claude -p` skupaj, ker vsi porabljajo isto naročnino
 HKRATI, NAJVEC_HKRATI = 3, 6
 PREVERI_S = 10  # kako pogosto pogleda, ali je kdo kliknil »Obdelaj«
+KODA_S = 60  # tako pogosto med čakanjem preveri, ali je objavljena nova koda
 # najdaljše čakanje oziroma prevzemanje novih opravil; s 30 min gradnje ostane pod 2 h, kolikor sme teči ukaz v ozadju Claude Code
 CAKANJE_S = 80 * 60
 
@@ -312,10 +314,28 @@ def ustavljeno(od: float) -> bool:
         return False
 
 
+def nova_koda() -> bool:
+    """Ali je na GitHubu novejša koda od te, ki teče (samo veja main); brez omrežja ali gita False."""
+    def git(*a):
+        return subprocess.run(["git", "-C", str(Path(__file__).resolve().parents[1]), *a], capture_output=True, text=True, timeout=30, check=True).stdout.strip()
+    try:
+        if git("branch", "--show-current") != "main":
+            return False
+        git("fetch", "-q", "origin", "main")
+        return git("rev-list", "--count", "HEAD..FETCH_HEAD") != "0"
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def pocakaj_opravilo(seja, cas_s: float = CAKANJE_S, ustavi=lambda: False) -> dict | None:
     """Preverja bazo, dokler ne pride opravilo; izpad omrežja čakanja ne ustavi, enkratno preverjanje pa javi napako."""
-    konec, obvesceno, izpad = time.monotonic() + cas_s, False, False
+    konec, obvesceno, izpad, koda = time.monotonic() + cas_s, False, False, time.monotonic() + KODA_S
     while not ustavi():
+        if cas_s and time.monotonic() > koda:  # pred prevzemom, da opravila ne zgradi stara koda
+            if nova_koda():
+                print("Na voljo je nova koda; čakanje se začne znova z njo.")
+                return None
+            koda = time.monotonic() + KODA_S
         try:
             v = seja.rpc("prevzemi_lokalno")
             if izpad:
