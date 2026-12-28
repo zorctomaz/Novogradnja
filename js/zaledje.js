@@ -69,6 +69,8 @@
       if (/rate limit|security purposes/i.test(m)) return "Preveč zahtev. Počakajte minuto in poskusite znova.";
       return m || "Prišlo je do napake.";
     };
+    // administrator sme brati tudi tuje vrstice (RLS), zato svoje sezname omejimo na prijavljeni račun
+    const mojId = async () => { const { data } = await (await c()).auth.getSession(); return data.session ? data.session.user.id : null; };
     const uporabnikIz = (u) => u && { id: u.id, email: u.email, ponudnik: (u.app_metadata && u.app_metadata.provider) || "email" };
 
     // predpona popravka, ki ga delavec uveljavi brez Claude (lokalno/popravek.py)
@@ -147,9 +149,26 @@
         return Array.isArray(data) ? data.filter((p) => p && p.id) : [];
       },
       async projekti() {
-        const { data, error } = await (await c()).from("projekti").select("*").order("ustvarjeno", { ascending: false });
+        const kdo = await mojId();
+        if (!kdo) return [];
+        const { data, error } = await (await c()).from("projekti").select("*").eq("lastnik", kdo).order("ustvarjeno", { ascending: false });
         if (error) throw new Napaka(prevod(error));
         return data;
+      },
+      // projekti drugih uporabnikov z e-mailom lastnika; null = račun ni administrator (odloči baza)
+      async tujiProjekti() {
+        const { data, error } = await (await c()).rpc("admin_projekti");
+        if (error) throw new Napaka(prevod(error));
+        return data;
+      },
+      // en tuj projekt za ogled v konfiguratorju ali null
+      async tujProjekt(id) {
+        const db = await c(), { data: v, error } = await db.rpc("admin_projekti", { p_id: id });
+        if (error) throw new Napaka(prevod(error));
+        if (!v || !v.length) return null;
+        const { data, error: e2 } = await db.from("projekti").select("*").eq("id", id).single();
+        if (e2) throw new Napaka(prevod(e2));
+        return Object.assign(data, { email: v[0].email });
       },
       // nov prazen projekt brez naročila; null = račun ga mora najprej naročiti
       async novProjekt() {
@@ -268,12 +287,15 @@
         if (error) throw new Napaka(prevod(error));
         return data && data[0] ? Object.assign({}, data[0].rezultat, { _id: data[0].id, _datoteke: data[0].datoteke || [], _konec: data[0].konec }) : null;
       },
-      // vse obdelave prijavljenega lastnika, najnovejša prva (RLS); brez polnih rezultatov, ker so veliki
-      async seznamObdelav() {
+      // vse obdelave prijavljenega lastnika, najnovejša prva; brez polnih rezultatov, ker so veliki
+      // tujProjektId: namesto tega obdelave projekta, ki ga administrator samo gleda
+      async seznamObdelav(tujProjektId) {
+        const kdo = tujProjektId || await mojId();
+        if (!kdo) return [];
         const { data, error } = await (await c()).from("obdelave")
           .select("id,projekt_id,vrsta,stanje,delavec,napaka,datoteke,ustvarjeno,zacetek,konec,ko:vhod->>ko,st:vhod->>st,objekt:vhod->objekt,zelje:vhod->zelje,izbrana:vhod->projekt->objekt->>vrsta,"
             + "sifra_ko:rezultat->parcela->>ko,popravek:rezultat->stroski->popravek,ocena:rezultat->skladnost->>skupna_ocena,stevilo:rezultat->stevilo")
-          .in("vrsta", ["opn", "zgradi", "sadovnjak"]).order("ustvarjeno", { ascending: false }).limit(500);
+          .eq(tujProjektId ? "projekt_id" : "lastnik", kdo).in("vrsta", ["opn", "zgradi", "sadovnjak"]).order("ustvarjeno", { ascending: false }).limit(500);
         if (error) throw new Napaka(prevod(error));
         return (data || []).map((o) => Object.assign(o, { napaka: razloziNapako(o.napaka), objekt: window.NGNamembnost.prikazana(o) }));
       },
@@ -416,6 +438,8 @@
         return nova;
       },
       async projekti() { return st.uporabnik ? st.projekti.filter((p) => p.lastnik === st.uporabnik.id).slice().reverse() : []; },
+      async tujiProjekti() { return null; },
+      async tujProjekt() { return null; },
       async smemNovProjekt() { return false; },
       async novProjekt() { return null; },  // v predstavitvi vodi na (simulirano) naročilo
       async shraniProjekt(pid, sprememba) {

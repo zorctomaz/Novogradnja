@@ -21,6 +21,8 @@
   #sporocilo button.drugi{background:#fffaf1;color:#4a2f22;border:1px solid #cfb48c}
   @media(min-width:901px){body:has(#orPas.on,#pgPas.on) #sporocilo{right:480px}}
   [hidden]{display:none!important}
+  /* administrator gleda projekt drugega uporabnika: brez gumba »Posodobi« */
+  .samoOgled #ppGumb,.samoOgled #ppOkno{display:none!important}
   /* vodnik za gradnjo: pas, ki ga odpre gumb »Vodnik« v vrstici */
   #pgPas{position:fixed;top:52px;right:0;bottom:0;width:min(460px,100vw);z-index:2147483647;background:#fffaf1;color:#4a2f22;overflow:auto;padding:16px 18px 28px;box-sizing:border-box;box-shadow:-8px 0 30px rgba(74,47,34,.25);font-size:14px;transform:translateX(105%);transition:transform .2s ease;visibility:hidden}
   #pgPas.on{transform:none;visibility:visible}
@@ -37,12 +39,12 @@
 <div id="prazno"></div>
 <div id="sporocilo" role="status">Nalagam 3D ogled …</div>
 <script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261228a"></script>
+<script src="js/zaledje.js?v=20261228d"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
 <script src="js/verzije.js?v=20261228a"></script>
 <script src="js/popravki.js?v=20261225c"></script>
-<script src="js/orodja3d.js?v=20261228a"></script>
+<script src="js/orodja3d.js?v=20261228d"></script>
 <script src="js/telefon.js?v=20261225b"></script>
 <script src="js/namembnost.js?v=20261223x"></script>
 <script src="js/potrdi-obdelavo.js?v=20261223a"></script>
@@ -55,7 +57,7 @@
 // jo prenesemo s prijavo lastnika in prikažemo v izoliranem okvirju (sandbox brez dostopa do prijave).
 const POT = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/(model|sadovnjak)\.html$/, VRT = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/plan\.json$/;
 const sp = document.getElementById("sporocilo"), qs = new URLSearchParams(location.search);
-const stanje = { projekt: "", parcela: null, objekt: {}, zelje: [], gradnja: false, pot: "", vrt: "" };  // kar je zdaj prikazano
+const stanje = { projekt: "", parcela: null, objekt: {}, zelje: [], gradnja: false, samoOgled: false, pot: "", vrt: "" };  // kar je zdaj prikazano
 let prikaz = { projekt: "", skrito: [] }, vrtModela = null;  // plošča »Vrt«: skrite rastline; rastline v odprtem modelu
 let zaporedje = 0, zadnjiRezultat = null, obdelava = { besedilo: "", tece: false };
 
@@ -97,7 +99,7 @@ function pocisti() {
 }
 // parcela je že vpisana: vnos parcele, želja in slik primera ostane dosegljiv iz praznega prostora
 function dodajUredi() {
-  const b = Object.assign(document.createElement("button"), { type: "button", className: "drugi", textContent: "Uredi parcelo in želje" });
+  const b = Object.assign(document.createElement("button"), { type: "button", className: "drugi", textContent: stanje.samoOgled ? "Parcela in želje" : "Uredi parcelo in želje" });
   b.addEventListener("click", () => orodja.odpri("parcela"));
   sp.append(b);
 }
@@ -106,6 +108,10 @@ function odpriKorake() { if (stanje.prvi && !orodja.odprta()) orodja.odpri("parc
 function prazno() {
   pocisti();
   const st = stanje.parcela && stanje.parcela.st;
+  if (stanje.samoOgled) {
+    obvestilo(!st ? "Uporabnik parcele še ni vpisal." : obdelava.besedilo ? `Parcela ${st}: ${obdelava.besedilo}` : `Za parcelo ${st} modela še ni.`);
+    dodajUredi(); return;
+  }
   if (!st) {
     obvestilo("Prostor je še prazen. Začnite s parcelo.", "Vpiši parcelo", () => orodja.odpri("parcela"));
     odpriKorake(); return;
@@ -213,6 +219,7 @@ function obSporocilu(d) {
   else if (d.ng === "projekt") {
     const drug = stanje.projekt !== d.projekt;
     stanje.projekt = d.projekt; stanje.parcela = d.parcela || null; stanje.objekt = d.objekt || {};
+    stanje.samoOgled = !!d.samoOgled; document.documentElement.classList.toggle("samoOgled", stanje.samoOgled);
     stanje.zelje = d.zelje || []; stanje.gradnja = (d.funkcije || []).includes("model3d"); stanje.prvi = !!d.prvi;
     if (drug) { obdelava = { besedilo: "", tece: false }; zadnjiRezultat = null; naslov(); pocisti(); obvestilo("Nalagam projekt …"); }
     else vodnik.osvezi();
@@ -269,7 +276,7 @@ const vodnik = (() => {
     if (nalozeno === kljuc) return;
     nalozeno = kljuc; v.textContent = "Nalagam …";
     try {
-      const V = window.NGVerzije, seznam = await window.NG.seznamObdelav();
+      const V = window.NGVerzije, seznam = await window.NG.seznamObdelav(stanje.samoOgled ? stanje.projekt : undefined);
       const [projekt, verzija, stran] = stanje.pot ? stanje.pot.split("/") : [stanje.projekt];
       const odprta = stanje.pot ? seznam.find((o) => o.id === verzija) : stanje.parcela || {};
       if (!odprta) throw new Error("Te verzije ni na seznamu obdelav.");

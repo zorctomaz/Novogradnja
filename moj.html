@@ -176,6 +176,15 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       <div id="verzijeNapaka" class="obv err" role="alert" hidden></div>
     </section>
 
+    <!-- samo administrator: projekti drugih uporabnikov, odprejo se v konfiguratorju samo za ogled -->
+    <section class="card" id="kartAdmin" hidden aria-labelledby="hAdmin" style="margin:18px 0">
+      <h2 id="hAdmin">Projekti drugih uporabnikov</h2>
+      <p class="mut small" style="margin-top:6px">Vidi jih samo administrator. Projekt se odpre v konfiguratorju samo za ogled.</p>
+      <label class="f" style="margin-top:12px">Iskanje<input type="text" id="adminIsci" placeholder="e-mail, ime projekta ali parcela" autocomplete="off"></label>
+      <ul class="vz-l" id="adminSeznam"></ul>
+      <div id="adminNapaka" class="obv err" role="alert" hidden></div>
+    </section>
+
     <div id="delo" hidden>
     <!-- vse spodaj se pokaže le v konfiguratorju; data-pl = plošče, na katerih je del viden -->
     <div class="projekti" id="projekti" data-pl="verzije" role="group" aria-label="Moji projekti"></div>
@@ -284,7 +293,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
 
 <script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261228a"></script>
+<script src="js/zaledje.js?v=20261228d"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
 <script src="js/izvoz.js?v=20261225i"></script>
@@ -433,7 +442,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     $("#delo").hidden = !p;
     if (!p) { izberiProjekt(null); javi("brezProjekta"); return; }
     $("#projekti").innerHTML = projekti.length > 1 ? projekti.map((x) => `<button type="button" data-id="${x.id}" aria-pressed="${x.id === p.id}">${esc(x.naziv)}</button>`).join("") : "";
-    localStorage.setItem("ng-projekt", p.id);
+    if (!samoOgled) localStorage.setItem("ng-projekt", p.id);
     izberiProjekt(p);
   }
   // ------------------------------------------------ prvi zahtevek po korakih na sredini zaslona
@@ -501,6 +510,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 
   // ------------------------------------------------ stanje strani
   let uporabnik = null, projekti = [], izbran = null, osnova = "", zgod = [];
+  let samoOgled = false;  // administrator gleda projekt drugega uporabnika: nič se ne shrani in ne pošlje (tudi baza to zavrne)
 
   function nabiralnik() {
     if (NG.nacin !== "demo") return;
@@ -513,6 +523,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     $("#nalagam").hidden = true;
     nabiralnik();
     verzije = []; vseVerzije = false; clearTimeout(tikVerzij); $("#kartVerzije").hidden = true;
+    tuji = []; $("#adminIsci").value = ""; $("#adminSeznam").innerHTML = ""; $("#kartAdmin").hidden = true;
     if (!uporabnik) {
       javi("prijava");
       $("#app").hidden = true; $("#prijava").hidden = false;
@@ -578,13 +589,46 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 
   async function naloziProjekte() {
     try { projekti = await NG.projekti(); } catch (e) { projekti = []; obvesti($("#obvKoda"), e.message); }
+    const zeleni = izbran ? izbran.id : qs.get("projekt");
+    const tuj = VD && zeleni && !projekti.some((p) => p.id === zeleni) ? await NG.tujProjekt(zeleni).catch(() => null) : null;
+    samoOgled = !!tuj;
+    if (tuj) projekti = [{ ...tuj, funkcije: tuj.funkcije.filter((f) => f !== "iskalnik") }];
+    pripraviOgled();
     await osveziVerzije();  // pred izbiro: privzet je projekt, ki je že zgrajen
     izrisiIzbire(); izrisiVerzije();
-    if (!VD) return;
+    if (!VD) { naloziTuje(); return; }
     const opn = qs.get("opn");
-    odpriProjekt(izbran ? izbran.id : qs.get("projekt"));
+    odpriProjekt(zeleni);
     pokaziPlosco();
     if (opn && izbran) { await osveziVerzije(); await odpriOpn(opn); }
+  }
+
+  // ------------------------------------------------ administrator: projekti drugih uporabnikov
+  let tuji = [];
+  async function naloziTuje() {
+    const kdo = uporabnik && uporabnik.id;
+    let v = null, napaka = "";
+    try { v = await NG.tujiProjekti(); } catch (e) { napaka = e.message; }
+    if (!uporabnik || uporabnik.id !== kdo) return;
+    if (napaka) { console.warn("Projekti drugih uporabnikov:", napaka); obvesti($("#adminNapaka"), "Seznama ni bilo mogoče naložiti: " + napaka); return; }
+    obvesti($("#adminNapaka"), "");
+    $("#kartAdmin").hidden = !v; tuji = v || [];
+    izrisiTuje();
+  }
+  function izrisiTuje() {
+    const isci = $("#adminIsci").value.trim().toLowerCase();
+    const v = tuji.filter((p) => [p.email, p.naziv, p.st, p.ko].join(" ").toLowerCase().includes(isci));
+    $("#adminSeznam").innerHTML = v.map((p) => `<li><a class="vz" href="ogled.html?projekt=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">
+        <span class="vz-p"><b>${esc(p.st || "–")}</b><small>${p.ko ? "k. o. " + esc(p.ko) : "brez parcele"}</small></span>
+        <span class="vz-o"><b>${esc(p.naziv)}</b><small>${esc(p.email || "brez e-maila")}</small></span>
+        <span class="vz-d"><small>Ustvarjen</small> ${esc(NGVerzije.kdaj(p.ustvarjeno))}<br><small>Zadnja obdelava</small> ${p.zadnja ? esc(NGVerzije.kdaj(p.zadnja)) : "je še ni"}<br><small>Obdelav</small> ${Number(p.obdelav) || 0}</span></a></li>`).join("")
+      || `<li class="mut">${tuji.length ? "Ni zadetkov." : "Drugi uporabniki projektov še nimajo."}</li>`;
+  }
+  // v tujem projektu so polja zaklenjena, gumbi za obdelavo pa skriti
+  function pripraviOgled() {
+    $("#polja").inert = samoOgled;
+    $("#bVrt").parentElement.hidden = $("#vrtOpis").hidden = samoOgled;
+    $("#bUrediParcelo").textContent = samoOgled ? "Parcela in želje" : "Uredi parcelo in želje";
   }
 
   // ------------------------------------------------ urejevalnik
@@ -751,7 +795,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   const kljucOsnutka = (p) => "ng-osnutek-" + p.id;
   const izBaze = (p) => zapis([p.naziv, p.nastavitve || {}]);  // osnutek velja le za različico, iz katere je nastal
   function oznaciSpremembo() {
-    if (!izbran) return;
+    if (!izbran || samoOgled) return;
     const zelja = $("#zeljaVnos") ? $("#zeljaVnos").value : "";
     try {
       if (trenutno() === osnova && !zelja.trim()) localStorage.removeItem(kljucOsnutka(izbran));
@@ -759,6 +803,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     } catch { /* brez osnutka: vnos se vseeno shrani ob menjavi plošče in »Obdelaj« */ }
   }
   function obnoviOsnutek(p) {
+    if (samoOgled) return;
     let o = null;
     try { o = JSON.parse(localStorage.getItem(kljucOsnutka(p)) || "null"); } catch { o = null; }
     if (!o || o.osnova !== izBaze(p)) { localStorage.removeItem(kljucOsnutka(p)); return; }
@@ -768,7 +813,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     shraniVnos();
   }
   function javiProjekt(p, n = p.nastavitve || {}) {
-    javi("projekt", { projekt: p.id, vec: projekti.length > 1, naziv: p.naziv, funkcije: p.funkcije, prvi: korak > 0, parcela: n.parcela || {}, objekt: n.objekt || {},
+    javi("projekt", { projekt: p.id, samoOgled, email: samoOgled ? p.email : "", vec: projekti.length > 1, naziv: p.naziv, funkcije: p.funkcije, prvi: korak > 0, parcela: n.parcela || {}, objekt: n.objekt || {},
       zelje: (n.zelje || []).map((z) => z.besedilo) });
   }
   // potrjen vnos v polju: tudi konfigurator (gumb »Obdelaj« v praznem prostoru) naj ve za novo parcelo
@@ -784,7 +829,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   let shranjevanje = Promise.resolve("");
   function shraniVnos() {
     const p = izbran;
-    if (!p) return Promise.resolve("");
+    if (!p || samoOgled) return Promise.resolve("");
     return (shranjevanje = shranjevanje.then(async () => {
       if (izbran !== p) return "";
       const poslano = trenutno();
@@ -805,7 +850,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   // ime projekta, prepisano na vrhu konfiguratorja: zapiše samo ime, vnos na ploščah ostane, kakršen je
   function preimenuj(id, ime) {
     const p = projekti.find((x) => x.id === id), naziv = ime.trim().slice(0, 120);
-    if (!p || !naziv) return;
+    if (!p || !naziv || samoOgled) return;
     shranjevanje = shranjevanje.then(async () => {
       let napaka = "";
       try {
@@ -829,7 +874,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     $("#stanje").innerHTML = STANJA.map(([, o], j) => `<span class="${j <= i ? "da" : ""}">${o}</span>`).join("");
     $("#stanjeOpis").textContent = STANJE_OPIS[p.stanje] || "";
     izrisiPolja(p);
-    nastaviKorake(VD && p.funkcije.includes("model3d") && !verzije.some((o) => o.projekt_id === p.id));
+    nastaviKorake(VD && !samoOgled && p.funkcije.includes("model3d") && !verzije.some((o) => o.projekt_id === p.id));
     $("#kartOpn").hidden = !p.funkcije.includes("opn");
     $("#bUrediParcelo").hidden = !p.funkcije.includes("parcela");
     pripraviPaket(p);
@@ -875,7 +920,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     if (!kdo) return;
     const prej = new Set(verzije.filter(NGVerzije.tece).map((o) => o.id));
     try {
-      const v = await NG.seznamObdelav();
+      const v = await NG.seznamObdelav(samoOgled ? projekti[0].id : undefined);
       if (!uporabnik || uporabnik.id !== kdo) return;
       verzije = v; obvesti($("#verzijeNapaka"), ""); izrisiVerzije(); osveziZahteve();
     } catch (e) {
@@ -990,7 +1035,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   // ------------------------------------------------ obdelava: deli, ki jih projekt lahko zgradi
   const imaPaket = (p) => !!p && ["model3d", "sadovnjak"].some((f) => (p.funkcije || []).includes(f));
   function pripraviPaket(p) {
-    $("#kartPaket").hidden = !imaPaket(p);
+    $("#kartPaket").hidden = !imaPaket(p) || samoOgled;
     $("#paketNapake").hidden = true;
     if (imaPaket(p) && NG.nacin !== "demo") osveziNapake(p);
     lokHref = ""; lokTeklo = null; $("#bLokPrikazi").disabled = true; $("#lokStanje").hidden = true; obvesti($("#lokNapaka"), "");
@@ -1042,7 +1087,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   // potrjeno: { vrsta, parcela } iz opozorila, ki ga je že pokazal konfigurator (gumb v praznem prostoru, ko je ta plošča skrita)
   async function posljiLokalno(potrjeno) {
     const prvi = korak > 0, el = $(prvi ? "#krNapaka" : "#lokNapaka"), b = $("#bLokPoslji");
-    if (!izbran || b.disabled) return;
+    if (!izbran || b.disabled || samoOgled) return;
     const napaka = (t, vrsta) => { obvesti(el, t, vrsta); javiObdelavo(t); };
     obvesti(el, "");
     b.disabled = $("#krNaprej").disabled = true;
@@ -1080,7 +1125,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   // »Obdelaj vrt«: shrani nastavitve in pošlje novo obdelavo samo gozdnega vrta; hiša ostane enaka
   async function posljiVrt() {
     const p = izbran, b = $("#bVrt"), napaka = (t, vrsta) => obvesti($("#vrtNapaka"), t, vrsta);
-    if (!p || b.disabled) return;
+    if (!p || b.disabled || samoOgled) return;
     napaka(""); b.disabled = true;
     try {
       const par = preberiObrazec().parcela || {};
@@ -1212,7 +1257,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   }
   async function naloziZgodovino() {
     try { zgod = await NG.zgodovina(izbran.id); } catch { zgod = []; }
-    $("#zgod").innerHTML = zgod.length ? zgod.slice(0, 10).map((z, i) => `<li><span>${new Date(z.cas).toLocaleString("sl-SI", { dateStyle: "short", timeStyle: "short" })} <span class="mut">· ${esc(z.naziv)}</span></span><button class="povezava small" type="button" data-i="${i}">Obnovi</button></li>`).join("") : '<li class="mut">Ko projekt spremenite, se tu pokaže prejšnja različica.</li>';
+    $("#zgod").innerHTML = zgod.length ? zgod.slice(0, 10).map((z, i) => `<li><span>${new Date(z.cas).toLocaleString("sl-SI", { dateStyle: "short", timeStyle: "short" })} <span class="mut">· ${esc(z.naziv)}</span></span>${samoOgled ? "" : `<button class="povezava small" type="button" data-i="${i}">Obnovi</button>`}</li>`).join("") : '<li class="mut">Ko projekt spremenite, se tu pokaže prejšnja različica.</li>';
   }
 
   // »Obnovi« v zgodovini: projekt dobi izbrano starejšo različico
@@ -1286,6 +1331,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   $("#fKoda").addEventListener("submit", (e) => { e.preventDefault(); const k = $("#koda").value.trim(); if (k) aktiviraj(k); else obvesti($("#obvKoda"), "Vpišite kodo iz e-maila."); });
   $("#verzije").addEventListener("click", (e) => { const b = e.target.closest("[data-opn]"); if (b) odpriOpn(b.dataset.opn); });
   $("#zahteve").addEventListener("click", (e) => { const b = e.target.closest("[data-opn]"); if (b) odpriOpn(b.dataset.opn); });
+  $("#adminIsci").addEventListener("input", izrisiTuje);
   $("#bVerzije").addEventListener("click", () => { vseVerzije = !vseVerzije; izrisiVerzije(); });
   $("#projekti").addEventListener("click", async (e) => { const b = e.target.closest("button[data-id]"); if (!b || (izbran && b.dataset.id === izbran.id)) return;
     await shraniVnos();
