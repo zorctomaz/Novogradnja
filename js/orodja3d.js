@@ -2,7 +2,7 @@
 // Nastavitve in obdelave so v moj.html; tu jo vdelamo enkrat (?vdelano=1) in ji povemo, katero ploščo
 // naj pokaže. Tako vnosi in tekoče obdelave preživijo preklop med gumbi.
 // Sporočila (samo isti izvor): moj.html → { ng: projekt | rezultat | obdelava | odpri | plosca | zapri | prijava | brezProjekta | iskanje | ime },
-// sem → { ng: plosca | skrito | obdelaj | osvezi | preimenuj | rastline }.
+// sem → { ng: plosca | skrito | obdelaj | osvezi | preimenuj | rastline | pokaziRastline }.
 (() => {
   // [ključ, napis, funkcije projekta (ena zadošča), razlaga]
   const PLOSCE = [
@@ -199,7 +199,7 @@
       });
       moznosti.obSporocilu(d);
     });
-    return { vrstica: vr, desno, ime: ime.el, model, odpri, zapri, nalozi, odprta: () => odprta, rastline: (v) => { vrt = v; poslji({ ng: "rastline", vrt }); }, obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
+    return { vrstica: vr, desno, ime: ime.el, model, odpri, zapri, nalozi, odprta: () => odprta, rastline: (v) => { vrt = v; poslji({ ng: "rastline", vrt }); }, pokaziRastline: () => poslji({ ng: "pokaziRastline" }), obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
   }
   window.NGOrodja = { pripravi };
 })();
