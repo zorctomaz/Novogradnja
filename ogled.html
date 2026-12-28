@@ -42,7 +42,7 @@
 <script src="js/vodnik.js?v=20261223a"></script>
 <script src="js/verzije.js?v=20261225a"></script>
 <script src="js/popravki.js?v=20261225c"></script>
-<script src="js/orodja3d.js?v=20261225n"></script>
+<script src="js/orodja3d.js?v=20261228a"></script>
 <script src="js/telefon.js?v=20261225b"></script>
 <script src="js/namembnost.js?v=20261223x"></script>
 <script src="js/potrdi-obdelavo.js?v=20261223a"></script>
@@ -101,10 +101,15 @@ function dodajUredi() {
   b.addEventListener("click", () => orodja.odpri("parcela"));
   sp.append(b);
 }
+// nov projekt: koraki prvega zahtevka se odprejo sami
+function odpriKorake() { if (stanje.prvi && !orodja.odprta()) orodja.odpri("parcela"); }
 function prazno() {
   pocisti();
   const st = stanje.parcela && stanje.parcela.st;
-  if (!st) { obvestilo("Prostor je še prazen. Začnite s parcelo.", "Vpiši parcelo", () => orodja.odpri("parcela")); return; }
+  if (!st) {
+    obvestilo("Prostor je še prazen. Začnite s parcelo.", "Vpiši parcelo", () => orodja.odpri("parcela"));
+    odpriKorake(); return;
+  }
   if (obdelava.tece) { obvestilo(`Parcela ${st}: ${obdelava.besedilo} Model se pokaže tukaj.`); dodajUredi(); return; }
   obvestilo(obdelava.besedilo || `Za parcelo ${st} modela še ni. Dodajte želje in kliknite »Obdelaj«; model se pokaže tukaj.`, "Obdelaj", async (e) => {
     const b = e.currentTarget; b.disabled = true;
@@ -112,6 +117,7 @@ function prazno() {
     if (izbor) orodja.obdelaj({ ...izbor, parcela }); else b.disabled = false;
   });
   dodajUredi();
+  if (obdelava.znana) odpriKorake();  // parcela je vpisana, zahtevek pa še ni bil poslan
 }
 
 async function prikazi(pot, vrt) {
@@ -207,7 +213,7 @@ function obSporocilu(d) {
   else if (d.ng === "projekt") {
     const drug = stanje.projekt !== d.projekt;
     stanje.projekt = d.projekt; stanje.parcela = d.parcela || null; stanje.objekt = d.objekt || {};
-    stanje.zelje = d.zelje || []; stanje.gradnja = (d.funkcije || []).includes("model3d");
+    stanje.zelje = d.zelje || []; stanje.gradnja = (d.funkcije || []).includes("model3d"); stanje.prvi = !!d.prvi;
     if (drug) { obdelava = { besedilo: "", tece: false }; zadnjiRezultat = null; naslov(); pocisti(); obvestilo("Nalagam projekt …"); }
     else vodnik.osvezi();
   } else if (d.ng === "prikazRastlin") {
@@ -223,7 +229,7 @@ function obSporocilu(d) {
     if (POT.test(d.pot)) { naslov(); prikazi(d.pot, d.vrt); } else prazno();
   } else if (d.ng === "obdelava") {
     if (d.projekt !== stanje.projekt) return;
-    obdelava = { besedilo: String(d.besedilo || ""), tece: !!d.tece };
+    obdelava = { besedilo: String(d.besedilo || ""), tece: !!d.tece, znana: true };
     if (!stanje.pot && zadnjiRezultat !== null) prazno();
   } else if (d.ng === "odpri") {
     const q = new URLSearchParams(String(d.href).split("?")[1] || ""), pot = q.get("pot") || "", vrt = q.get("vrt") || "";
