@@ -30,7 +30,6 @@
       <div id="poObjekt"><label>Vrsta objekta<select id="poVrsta"></select></label>
       <p class="m" id="poRaba" role="status"></p><p class="o" id="poNeskladje" role="alert" hidden></p></div>
       <p>Ko bo obdelava končana, vam pošljemo obvestilo na <b id="poEmail"></b>. Stran lahko medtem zaprete.</p>
-      <p class="m">Obdelava se začne, ko na računalniku v Claude Code zaženete /zgradi_web.</p>
       <div class="v"><button value="ne">Prekliči</button><button value="da" id="poZacni">Začni obdelavo</button></div></form>`;
     document.body.append(d);
   }
