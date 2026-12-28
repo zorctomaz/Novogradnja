@@ -85,12 +85,11 @@ def test_napaka_claude(lazni):
         c.messages.create(**KW)
 
 
-def test_strosek_in_oznaka():
+def test_strosek():
     p = delavec.lokalni_strosek({"stroski": {"vhod": 100, "izhod": 20, "skupaj_usd": 0.5, "izdelava_usd": 0.5}})["stroski"]
     assert p["zetoni"] == 120 and p["skupaj_usd"] == 0 and p["izdelava_usd"] == 0 and p["po_ceniku_usd"] == 0.5
     q = delavec.lokalni_strosek({"stroski": {"poraba_branja": {"input_tokens": 3, "output_tokens": 4}, "skupaj_usd": 1}})["stroski"]
     assert q["zetoni"] == 7
-    assert "lokalno (naročnina) · 1" in delavec.oznaci_lokalno("Izdelava strani: 0.52 USD · 1".encode()).decode()
 
 
 def test_disk_shramba(tmp_path):
@@ -223,8 +222,8 @@ MENJAVA = "<<<<<<< ISCI\nconst naklon=30;\n=======\nconst naklon=35;\n>>>>>>> ZA
 
 
 def _stara():
-    s = {"skupaj_usd": 1, "vhod": 1, "izhod": 1, "model": "m", "cas_s": 1}
-    return delavec.oznaci_lokalno(pp.zgradi.vstavi(STRAN, TEREN, s).encode()).decode()
+    oznaka = '<div id="ng-cena">Izdelava strani: lokalno (naročnina) · 1 + 1 žetonov</div>'  # imajo jo strani pred 28. 12. 2026
+    return pp.zgradi.vstavi(STRAN, TEREN).replace("</body>", oznaka + "</body>")
 
 
 def _obd(i, vrsta, **vhod):
@@ -255,7 +254,7 @@ def test_popravek_strani_ohrani_teren_in_ostalo(lazni):
     c, klici = lazni({"result": MENJAVA.replace("naklon=30", "naklon=31")}, {"result": MENJAVA})
     r = pp.popravi_zgradi(c, _stara(), {"opn": True}, ["naklon 35"], model="claude-opus-5-5", napor="low")
     html = r.datoteke["model.html"][0].decode()
-    assert "naklon=35" in html and 'kritina="siva"' in html and html.count('id="ng-cena"') == 1
+    assert "naklon=35" in html and 'kritina="siva"' in html and "ng-cena" not in html
     assert pp.izlusci_teren(html)[1] == TEREN and r.povzetek["opn"] is True
     k = klici()
     assert len(k) == 2 and '"grid"' not in k[0]["vhod"] and "0-krat" in k[1]["vhod"]
@@ -372,7 +371,7 @@ def test_opravilo_popravek_v_celoti(lazni, capsys):
     assert {t["p_obdelava"] for i, t in s.klici if i == "prenesi_lokalno"} == {"o", "v"}
     z = [t for i, t in s.klici if i == "zapisi_lokalno"]
     assert len(z) == 1 and z[0]["p_rezultat"]["stroski"]["popravek"] and z[0]["p_rezultat"]["popravek"]["osnova"] == "m"
-    assert b"Popravek: lokalno" in next(x for k, x in s.datoteke.items() if k.endswith("model.html"))
+    assert b"ng-cena" not in next(x for k, x in s.datoteke.items() if k.endswith("model.html"))
     assert s.klici[-1][1]["p_poraba"]["nacin"] == "popravek" and s.klici[-1][1]["p_napaka"] is None
     izpis = capsys.readouterr().out
     assert "✓ Gozdni vrt: brez sprememb, 0 žetonov" in izpis and "✓ 3D model: popravek, " in izpis

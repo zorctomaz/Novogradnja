@@ -45,6 +45,12 @@
   #orPas.siroko{width:min(1240px,100vw)}
   #orPas.polno{width:100vw}
   #orPas.on{transform:none;visibility:visible}
+  /* prvi zahtevek po korakih: okno na sredini (na telefonu čez cel zaslon), vse drugo je skrito */
+  #orPas.sredina{inset:16px 0;margin:auto;width:min(660px,calc(100vw - 32px));height:min(640px,calc(100% - 32px));border-radius:20px;overflow:hidden;box-shadow:0 16px 60px rgba(74,47,34,.35);transform:none;transition:none}
+  #orPas.sredina.siroko{width:min(1240px,calc(100vw - 32px));height:auto}
+  .tel #orPas.sredina{inset:0;width:100vw;height:auto;border-radius:0}
+  body:has(#orPas.sredina.on) :is(#orVrstica,#orIme,#teMeni,#sporocilo){display:none!important}
+  body:has(#orPas.sredina.on) #prazno{top:0}
   #orPas header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;color:#4a2f22}
   #orPas h2{font:700 18px system-ui,sans-serif;margin:0}
   #orPas header button{border:0;background:#4a2f22;color:#fff;border-radius:8px;min-height:36px;padding:0 14px;font:600 13px system-ui,sans-serif;cursor:pointer}
@@ -111,6 +117,21 @@
     pas.innerHTML = '<header><h2 id="orNaslov"></h2><button type="button">Zapri</button></header>';
     document.body.append(vr, pas);
     let okvir = null, odprta = "", nalozen = false, vrt = null;  // vrt: rastline v 3D pogledu za ploščo »Vrt«
+    let prvi = true;  // projekt še nima obdelave: »Parcela in želje« gre po korakih na sredini (dokler ne vemo, velja da)
+    function sredina() {
+      const da = prvi && odprta === "parcela";
+      pas.classList.toggle("sredina", da);
+      if (odprta) pas.querySelector("h2").textContent = da ? "Nov 3D model" : naslovPlosce(odprta);
+      pas.querySelector("header button").textContent = da ? "Moj projekt" : "Zapri";
+    }
+    const vKorakih = () => pas.classList.contains("on") && pas.classList.contains("sredina");
+    // stanje projekta iz moj.html; ko je prvi zahtevek poslan, se koraki zaprejo in pokaže se prazen prostor
+    let znan = "";
+    function projekt(d) {
+      const poslan = znan === d.projekt && prvi && !d.prvi && vKorakih();
+      znan = d.projekt; prvi = !!d.prvi;
+      if (poslan) zapri(); else sredina();
+    }
 
     const poslji = (p) => { if (okvir && nalozen) okvir.contentWindow.postMessage(p, location.origin); };
     function nalozi(pl) {
@@ -132,7 +153,7 @@
       vr.querySelectorAll("[data-plosca]").forEach((b) => b.setAttribute("aria-expanded", String(b.dataset.plosca === pl)));
       pas.classList.toggle("on", !!pl);
       if (pl) pas.classList.toggle("polno", pl === "iskalnik");  // zemljevid takoj čez celo širino
-      if (pl) pas.querySelector("h2").textContent = naslovPlosce(pl);
+      sredina();
     }
     function odpri(pl) {
       if (!naslovPlosce(pl)) return;
@@ -157,15 +178,17 @@
       const b = e.target.closest("[data-plosca]"); if (!b) return;
       if (odprta === b.dataset.plosca) zapri(); else odpri(b.dataset.plosca);
     });
-    pas.querySelector("header button").addEventListener("click", zapri);
-    addEventListener("keydown", (e) => { if (e.key === "Escape") zapri(); });
+    pas.querySelector("header button").addEventListener("click", () => {
+      if (vKorakih()) location.href = "moj.html"; else zapri();  // vnos ostane v osnutku in v projektu
+    });
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && !vKorakih()) zapri(); });
     addEventListener("message", (e) => {
       if (!okvir || e.source !== okvir.contentWindow || e.origin !== location.origin || !e.data) return;
       const d = e.data;
-      if (d.ng === "zapri") return zapri();
+      if (d.ng === "zapri") return vKorakih() ? undefined : zapri();
       if (d.ng === "plosca") return odpri(d.plosca);
       if (d.ng === "ime") return ime.shranjeno(d);
-      if (d.ng === "projekt") ime.pokazi(d.projekt, d.naziv, d.samoOgled && (d.email || "drug uporabnik"));
+      if (d.ng === "projekt") { ime.pokazi(d.projekt, d.naziv, d.samoOgled && (d.email || "drug uporabnik")); projekt(d); }
       if (d.ng === "prijava" || d.ng === "brezProjekta") ime.pokazi("", "");
       if (d.ng === "iskanje") return pas.classList.toggle("siroko", !!d.odprto);
       if (d.ng === "projekt") vr.querySelector("a").textContent = d.vec ? "← Moji projekti" : "← Moj projekt";
@@ -176,7 +199,7 @@
       });
       moznosti.obSporocilu(d);
     });
-    return { vrstica: vr, desno, ime: ime.el, model, odpri, zapri, nalozi, rastline: (v) => { vrt = v; poslji({ ng: "rastline", vrt }); }, obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
+    return { vrstica: vr, desno, ime: ime.el, model, odpri, zapri, nalozi, odprta: () => odprta, rastline: (v) => { vrt = v; poslji({ ng: "rastline", vrt }); }, obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
   }
   window.NGOrodja = { pripravi };
 })();

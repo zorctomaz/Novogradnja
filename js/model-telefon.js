@@ -31,7 +31,7 @@
   .ngTel #ngTelo .ngIme{display:none}
   .ngTel #ngTelo button,.ngTel #ngTelo select{min-height:44px}
   .ngTel #ngTelo input[type=range]{flex:1 1 140px;min-width:0;height:44px}
-  .ngTel #ngTelo #info,.ngTel #ngTelo #side,.ngTel #ngTelo #legend,.ngTel #ngTelo>header,.ngTel #ngTelo .ngOznaka{display:block!important;position:static!important;width:auto!important;max-width:none!important;max-height:none!important;margin:0 0 8px!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;color:inherit!important;backdrop-filter:none!important;overflow:visible!important}
+  .ngTel #ngTelo #info,.ngTel #ngTelo #side,.ngTel #ngTelo #legend,.ngTel #ngTelo>header{display:block!important;position:static!important;width:auto!important;max-width:none!important;max-height:none!important;margin:0 0 8px!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;color:inherit!important;backdrop-filter:none!important;overflow:visible!important}
   .ngTel #ngTelo>header h1{font-size:17px}
   .ngTel #ngTelo #ngDesno{position:static!important;display:flex!important;flex-flow:row wrap!important;gap:8px!important;align-items:center!important}
   .ngTel #ngTelo #ngDesno button{min-height:44px!important;border-radius:999px!important;padding:0 16px!important;box-shadow:none!important}
@@ -148,9 +148,7 @@
     pripraviKartico();
     const bar = $("bar"), desno = $("ngDesno"), info = $("info"), side = $("side");
     [document.querySelector("body>header"), bar, desno, side, info, $("legend")].forEach((e) => prestavi(e, telo));
-    // napis o izdelavi (»Popravek: …«) med podatke, opozorilo o odstranjeni stavbi za gumb zgoraj
-    const oz = $("ng-cena") || najmanjsi(/^\s*(Popravek|Izdelava strani|Zasnova): [^\n]{1,160}$/);
-    if (oz) { oz.classList.add("ngOznaka"); prestavi(oz, telo); }
+    // opozorilo o odstranjeni stavbi za gumb zgoraj
     if (!document.querySelector(".ngTrak")) {
       let t = najmanjsi(/^\s*(⚠\s*)?Opozorilo:/);
       while (t && !t.querySelector("button") && t.parentElement !== document.body && /^\s*(⚠\s*)?Opozorilo:/.test(t.parentElement.textContent)) t = t.parentElement;
@@ -169,7 +167,7 @@
     }
     const vDesno = desno ? [...desno.querySelectorAll("button")] : [], vrt = vrtPodatki();
     if (vDesno.length) dodaj(vDesno.length > 1 ? "Vrt in izkop" : vDesno[0].textContent.trim(), desno, vrt && telo.contains(vrt) ? vrt : null);
-    dodaj("Podatki", document.querySelector("#ngTelo>header"), info, info && info.contains($("legend")) ? null : $("legend"), document.querySelector(".ngOznaka"));
+    dodaj("Podatki", document.querySelector("#ngTelo>header"), info, info && info.contains($("legend")) ? null : $("legend"));
     zlozi(); stanje();
   }
   function zlozi() {

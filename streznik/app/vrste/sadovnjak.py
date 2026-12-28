@@ -70,7 +70,7 @@ def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None):
                     *(o for o in izbor.opombe if "ni bilo mesta" not in o)][:5]
     if osnova.get("vrt"):
         plan["vrt"] = osnova["vrt"]["st"]
-    html = sadovnjak.stran(T, plan, izbor, strosek)
+    html = sadovnjak.stran(T, plan, izbor)
 
     povzetek = {
         "parcela": {k: osnova.get(k) for k in ("ko", "st", "area", "naklon", "az", "zone_m2", "raba")},

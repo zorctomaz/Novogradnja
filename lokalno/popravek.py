@@ -195,7 +195,7 @@ BLOK = re.compile(r"^<{7} ISCI\n(.*?)\n={7}\n(.*?)\n?^>{7} ZAMENJAJ\s*$", re.S |
 
 
 def izlusci_teren(html: str) -> tuple[str, dict]:
-    """Iz končane strani odstrani teren in oznako stroška; vrne (stran z mestom za teren, teren)."""
+    """Iz končane strani odstrani teren in (v starejših straneh) oznako stroška; vrne (stran z mestom za teren, teren)."""
     m = re.search(r"\bTEREN\s*=\s*(?=\{)", html)
     if not m:
         raise NapakaObdelave("v prejšnji strani ni podatkov o terenu")
@@ -247,7 +247,7 @@ def popravi_zgradi(claude, stara: str, povzetek: dict, seznam: list[str], *, mod
     s = {"model": model, "vhod": _zetoni(poraba) - poraba.get("output_tokens", 0), "izhod": poraba.get("output_tokens", 0),
          "poraba": poraba | {"model": model}, "izdelava_usd": usd, "opn_usd": 0.0, "skupaj_usd": usd,
          "cas_s": round(time.monotonic() - zacetek, 1)}
-    html = zgradi.vstavi(html, T, s)
+    html = zgradi.vstavi(html, T)
     return Rezultat(povzetek | {"stroski": s, "velikost_kb": round(len(html.encode()) / 1024)}, {
         "model.html": (html.encode(), "text/html; charset=utf-8"),
         "teren.json": (json.dumps(T, separators=(",", ":")).encode(), "application/json"),
