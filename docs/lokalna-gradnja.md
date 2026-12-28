@@ -118,6 +118,9 @@ končnega razporeda, brez žetonov: mesta ostanejo prazna, vse drugo je enako, s
 vrniti. Odstranjena vrsta (`vrt.odstrani`) je drugo: njena mesta dobijo druge vrste. Do obdelave cene in izvoz štejejo tudi skrite rastline.
 Dokler je kaj skrito, 3D pogled nad kartico vrta kaže opozorilo z gumbom »Pokaži rastline«, ki kljukice znova vklopi in shrani.
 
+Rože, trave in pokrovne rastline namesto trate (`vrt.cvetje`, `cvetje_brez`, `trata`, `igrisce`) so opisane v
+[vrt-brez-kosnje.md](vrt-brez-kosnje.md). Plošča jih privzeto vklopi; vrt brez ključa `cvetje` jih nima.
+
 Prostor na parceli z danimi sloji se preveri pred klicem Claude. 3D model hiše se prenese nespremenjen. Kasnejši opisan popravek
 (»Posodobi«) ima pri vrstah prednost pred prej dodanimi in odstranjenimi. Vrste na plošči, njihov sloj in čas pridelka so v
 `cenik.json` (4. in 5. polje); po spremembi zaženite `python3 src/cenik.py`.

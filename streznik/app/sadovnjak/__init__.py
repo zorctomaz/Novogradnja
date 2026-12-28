@@ -28,6 +28,7 @@ from ..opn.branje import strosek_usd
 from ..opn.viri import sestej_porabo
 from ..gis.teren import GRADBENA_M2, NAJMANJSI_VRT_M2
 from ..zgradi.lega import najdi_lege
+from . import cvetje
 from .nastavitve import IME_SLOJA, NAJVEC_VRST, NastavitveVrta, razredci, uporabi
 
 log = logging.getLogger(__name__)
@@ -306,7 +307,7 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None, nastavitve: Nast
     """
     nas = nastavitve or NastavitveVrta()
     brez = set(nas.izklopljeni)
-    if len(brez) == len(IME_SLOJA):
+    if len(brez) == len(IME_SLOJA) and not nas.cvetje:
         raise NapakaSadovnjaka("V nastavitvah vrta so izklopljeni vsi sloji. Vklopite vsaj enega.")
     stats = stats or statistika(T)
     G = T["grid"]
@@ -348,9 +349,17 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None, nastavitve: Nast
 
     poti = _poti(T, xz, uv, lambda x, z: izven_cone(x, z, 0.5) and prosto(x, z, 1.0)) if nas.poti else []
     ceste += [(POT_M / 2 + 0.6, p) for p in poti]
+    hisa = Polygon(Z).representative_point() if len(Z) >= 3 else Polygon(P).representative_point()
+    igrisce = None
+    if nas.cvetje and nas.igrisce:
+        igrisce = cvetje.mesto_igrisca(stats["_pts"], lambda x, z, m: _inside(x, z, P) and _bd(x, z, P) >= m and izven_cone(x, z, m) and prosto(x, z, m),
+                                       h, (hisa.x, hisa.y))
+
+    def izven_igrisca(x, z, m):
+        return not igrisce or math.hypot(x - igrisce[0], z - igrisce[1]) >= cvetje.IGRISCE_R + m
 
     def okb(x, z, m):
-        return _inside(x, z, P) and _bd(x, z, P) >= m and izven_cone(x, z, max(m, 1.5) if okoli else 3.0) and prosto(x, z)
+        return _inside(x, z, P) and _bd(x, z, P) >= m and izven_cone(x, z, max(m, 1.5) if okoli else 3.0) and prosto(x, z) and izven_igrisca(x, z, m)
 
     t1, t2 = stats["_t1"], stats["_t2"]
 
@@ -421,7 +430,7 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None, nastavitve: Nast
                     break
             y = h(px, pz) + FL
             west = (sg * nxo) > 0.5
-            if (y > t2 - 3 or west) and izven_cone(px, pz) and prosto(px, pz) and not cm.blizu(px, pz, 3.5) and not hedge.blizu(px, pz, 2.0):
+            if (y > t2 - 3 or west) and izven_cone(px, pz) and prosto(px, pz) and izven_igrisca(px, pz, 1.0) and not cm.blizu(px, pz, 3.5) and not hedge.blizu(px, pz, 2.0):
                 hedge.dodaj(px, pz)
     hl = hedge.tocke()
     for i, (x, z) in enumerate(hl):
@@ -530,6 +539,34 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None, nastavitve: Nast
     gd = [[g[0], round(g[1], 2), round(h(g[1], g[2]), 2), round(g[2], 2)] for g in guild
           if _inside(g[1], g[2], P) and _bd(g[1], g[2], P) > 0.6 and prosto(g[1], g[2], 0.5)]
 
+    zeleno = None
+    if nas.cvetje:
+        stoji = _Mreza(2.0)
+        for g in gd:
+            stoji.dodaj(g[1], g[3])
+        ODMIK = {"canopy": 0.7, "low": 0.7, "shrub": 0.95, "hedge": 1.0, "herb": 0.75}
+        SENCA = {"canopy": 4.2, "low": 2.4, "hedge": 1.6}
+        po_sloju = {k: _Mreza(3.0) for k in ODMIK}
+        for p in plants:
+            po_sloju[p["k"]].dodaj(p["p"][0], p["p"][2])
+        od_hise = cvetje.TRATA_M if nas.trata or not okoli else 1.0
+
+        def za_cvetje(x, z):
+            return (_inside(x, z, P) and _bd(x, z, P) >= 0.5 and izven_cone(x, z, od_hise) and prosto(x, z, 1.0) and izven_igrisca(x, z, 0.4)
+                    and not stoji.blizu(x, z, 0.5) and not any(po_sloju[k].blizu(x, z, m) for k, m in ODMIK.items()))
+
+        def v_senci(x, z):
+            return any(po_sloju[k].blizu(x, z, m) for k, m in SENCA.items())
+
+        krpe, razmik, zeleno = cvetje.zasadi((min(q[0] for q in P), max(q[0] for q in P), min(q[1] for q in P), max(q[1] for q in P)),
+                                             za_cvetje, v_senci, cvetje.vrste(nas), (hisa.x, hisa.y))
+        for k, sp, x, z in krpe:
+            y = h(x, z)
+            # nagib tal: pokrovne rastline ležijo na pobočju
+            plants.append(dict(k=k, sp=sp, p=[round(x, 2), round(y, 2), round(z, 2)], n=[round(h(x + 0.5, z) - h(x - 0.5, z), 2), round(h(x, z + 0.5) - h(x, z - 0.5), 2)],
+                               r=round(razmik * 0.62, 2)))
+        zeleno |= {"poti": bool(poti), "trata": nas.trata or not okoli, "igrisce": bool(igrisce), "igrisce_brez_mesta": nas.igrisce and not igrisce}
+
     if not plants:
         raise NapakaSadovnjaka("Na parceli ob objektu ni prostora za gozdni vrt, zato vrt ni bil zasnovan.")
     # skrite rastline izpustimo šele iz končnega razporeda, da ostane vse drugo, kakor ga je uporabnik videl v 3D
@@ -541,8 +578,10 @@ def razporedi(T: dict, izbor: Izbor, stats: dict | None = None, nastavitve: Nast
     C = Counter((p["k"], p["sp"]) for p in plants)
     st = {k: v for k, v in stats.items() if not k.startswith("_")}
     st |= dict(guild=len(gd), swales=len(sw),
-               count={k: sum(v for (kk, _), v in C.items() if kk == k) for k in ["canopy", "low", "shrub", "hedge", "herb"]})
+               count={k: sum(v for (kk, _), v in C.items() if kk == k) for k in ["canopy", "low", "shrub", "hedge", "herb", *(cvetje.SLOJI if zeleno else ())]})
     return dict(stats=st, plants=plants, guild=gd, swales=sw, obmocje=P, **({"skrito": sorted(skrito)} if skrito else {}), **({"okoli_hise": True} if okoli else {}),
+                **({"cvetje": zeleno} if zeleno else {}),
+                **({"igrisce": {"p": [round(igrisce[0], 2), round(h(*igrisce), 2), round(igrisce[1], 2)], "r": cvetje.IGRISCE_R}} if igrisce else {}),
                 **({"paths": [{"w": POT_M, "p": [[round(x, 2), round(h(x, z), 2), round(z, 2)] for x, z in p]} for p in poti]} if poti else {}))
 
 

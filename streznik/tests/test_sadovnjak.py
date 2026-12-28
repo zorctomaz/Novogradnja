@@ -194,3 +194,63 @@ def test_vsi_sloji_izklopljeni_ne_klice_claude(monkeypatch):
     r = vrsta.obdelaj(vrsta.Vhod(ko="1", st="1", vrt={"odstrani": ["Češnja"]}), nastavitve=n, claude=c)
     assert "teh vrst ne sme biti: Češnja" in c.klici[0]["messages"][0]["content"]
     assert "Češnja" not in str(r.povzetek["izbor"]["pasovi"]) and r.povzetek["nastavitve"]["odstrani"] == ["Češnja"]
+
+
+CVETJE = ("flower", "grass", "cover")
+
+
+def _cvetje(plan):
+    return [p for p in plan["plants"] if p["k"] in CVETJE]
+
+
+def test_cvetje_zapolni_tla_drevje_ostane():
+    """Rože, trave in pokrovne rastline zapolnijo prostor med drevjem; drevje, grmi in gredice ostanejo na mestu."""
+    N = sadovnjak.NastavitveVrta
+    brez, z = (sadovnjak.razporedi(T, sadovnjak.PRIVZETO, nastavitve=N(cvetje=c, poti=True)) for c in (False, True))
+    assert not _cvetje(brez) and "cvetje" not in brez and "flower" not in brez["stats"]["count"]
+    assert [p for p in z["plants"] if p["k"] not in CVETJE] == brez["plants"] and z["guild"] == brez["guild"]
+    C = _cvetje(z)
+    n = {k: sum(p["k"] == k for p in C) for k in CVETJE}
+    assert 0.2 < n["flower"] / len(C) < 0.4 and (n["grass"] + n["cover"]) / len(C) > 0.6
+    assert z["cvetje"]["m2"] > 0.5 * 56 * 36 and z["cvetje"]["travnik_m2"] == 0
+    assert _vrste(z, "cover") >= {"Bela detelja", "Plazeči skrečnik"} and len(_vrste(z, "flower")) >= 8
+    for p in C:
+        x, _, y = p["p"]
+        assert not (abs(x) < 5.9 and abs(y) < 5.9 and max(abs(x), abs(y)) < 3 + 2.1) and abs(x) <= 27.5 and abs(y) <= 17.5
+        assert all((q[0] - x) ** 2 + (q[2] - y) ** 2 > 0.6 ** 2 for pot in z["paths"] for q in pot["p"])
+        assert all((q["p"][0] - x) ** 2 + (q["p"][2] - y) ** 2 >= 0.69 ** 2 for q in brez["plants"])
+    assert z == sadovnjak.razporedi(T, sadovnjak.PRIVZETO, nastavitve=N(cvetje=True, poti=True))
+
+
+def test_cvetje_nastavitve_vrst_in_igrisce():
+    N = sadovnjak.NastavitveVrta
+    proc = [v for (k, _), s in sadovnjak.cvetje.vrste(N()).items() if k == "grass" for v in s] + ["Rman"]
+    plan = sadovnjak.razporedi(T, sadovnjak.PRIVZETO, nastavitve=N(cvetje=True, cvetje_brez=proc, igrisce=True, skrito=["flower/Orlica"]))
+    assert not _vrste(plan, "grass") and "Rman" not in _vrste(plan) and "Orlica" not in _vrste(plan) and _vrste(plan, "cover")
+    (x0, _, z0), r = plan["igrisce"]["p"], plan["igrisce"]["r"]
+    assert all((p["p"][0] - x0) ** 2 + (p["p"][2] - z0) ** 2 > r ** 2 for p in plan["plants"])
+    o = sadovnjak.cvetje.opomba(plan["cvetje"])
+    assert o.startswith("Vrt brez košnje") and "igrišče" in o and "konec februarja" in o
+    # samo rože in trave, brez dreves
+    vsi = N(cvetje=True, izklopljeni=["canopy", "low", "shrub", "hedge", "herb"])
+    assert {p["k"] for p in sadovnjak.razporedi(T, sadovnjak.PRIVZETO, nastavitve=vsi)["plants"]} == set(CVETJE)
+
+
+def test_cvetje_na_veliki_parceli_je_omejeno():
+    k = 3
+    velika = T | {"area": 2016.0 * k * k, "parcel": [[x * k, z * k] for x, z in T["parcel"]],
+                  "grid": {"x0": -90, "z0": 60, "nx": 181, "ny": 121, "h": [j * 30 for j in range(121) for _ in range(181)]}}
+    plan = sadovnjak.razporedi(velika, sadovnjak.PRIVZETO, nastavitve=sadovnjak.NastavitveVrta(cvetje=True))
+    assert len(_cvetje(plan)) == sadovnjak.cvetje.NAJVEC and plan["cvetje"]["travnik_m2"] > 1000
+    assert "travnik" in sadovnjak.cvetje.opomba(plan["cvetje"])
+
+
+def test_cvetje_v_obdelavi(monkeypatch):
+    from app.vrste import sadovnjak as vrsta
+    monkeypatch.setattr(vrsta, "teren_parcele", lambda *a, **k: T)
+    c, n = LazniClaude(sadovnjak.PRIVZETO), SimpleNamespace(sadovnjak_model="claude-opus-5-5", sadovnjak_napor="low")
+    r = vrsta.obdelaj(vrsta.Vhod(ko="1", st="1", vrt={"cvetje": True}), nastavitve=n, claude=c)
+    assert r.povzetek["stevilo"]["cover"] and r.povzetek["izbor"]["opombe"][0].startswith("Vrt brez košnje")
+    assert r.povzetek["nastavitve"]["cvetje"]
+    r = vrsta.obdelaj(vrsta.Vhod(ko="1", st="1", vrt={"cvetje": False}), nastavitve=n, claude=LazniClaude(sadovnjak.Izbor.model_validate(r.povzetek["izbor"])))
+    assert "cover" not in r.povzetek["stevilo"] and not any("brez košnje" in o for o in r.povzetek["izbor"]["opombe"])

@@ -1,17 +1,21 @@
 // Plošča »Vrt« v konfiguratorju (moj.html): vrste rastlin, gostota zasaditve, sloji, jarki in poti gozdnega vrta.
 // Nastavitve so v projektu pod nastavitve.sadovnjak = { vrste: [skupine], vrt: { zasaditev, izklopljeni, jarki, poti,
-// dodaj, odstrani, skrito, osnova } }. Uveljavi jih koda (streznik/app/sadovnjak/nastavitve.py), zato pri že zasnovanem vrtu
+// dodaj, odstrani, skrito, osnova,
+// cvetje, cvetje_brez, trata, igrisce } }. Uveljavi jih koda (streznik/app/sadovnjak/nastavitve.py), zato pri že zasnovanem vrtu
 // ne porabijo žetonov. dodaj in odstrani sta razliki glede na izbor zadnje zasnove (osnova = njen id).
 // skrito: [»sloj/vrsta«] je le prikaz v 3D pogledu in velja takoj; »Posodobi« ali »Obdelaj vrt« skrite rastline izpusti
 // tudi iz modela, njihova mesta pa ostanejo prazna. Odstranjeno vrsto (odstrani) nadomestijo druge.
 (() => {
-  const CENIK = /*CENIK*/{"opomba":"Okvirne maloprodajne cene slovenskih drevesnic in vrtnih centrov (december 2026), brez dostave in sajenja. Pred nakupom preveri pri drevesnici.","polja":["latinsko ime","cena","enota","polje izbora (kam gre vrsta, ki jo uporabnik doda)","pridelek: p = poletje, j = jesen"],"valuta":"EUR","vrste":{"Jablana bobovec":["Malus domestica 'Bobovec'",28,"drevo","visoka","j"],"Jablana boskop":["Malus domestica 'Schöner aus Boskoop'",28,"drevo","visoka","j"],"Jablana carjevič":["Malus domestica 'Carjevič'",28,"drevo","visoka","p"],"Jablana jonatan":["Malus domestica 'Jonathan'",28,"drevo","visoka","j"],"Jablana kanadka":["Malus domestica 'Kanadska reneta'",28,"drevo","visoka","j"],"Jablana krivopecelj":["Malus domestica 'Krivopecelj'",28,"drevo","visoka","j"],"Hruška tepka":["Pyrus communis 'Tepka'",30,"drevo","visoka","j"],"Hruška viljamovka":["Pyrus communis 'Williams'",30,"drevo","visoka","p"],"Češnja":["Prunus avium",32,"drevo","visoka","p"],"Češplja":["Prunus domestica",26,"drevo","visoka","j"],"Renkloda":["Prunus domestica subsp. italica",26,"drevo","visoka","p"],"Kutina":["Cydonia oblonga",26,"drevo","nizka","j"],"Vinogradniška breskev":["Prunus persica",22,"drevo","visoka","j"],"Marelica":["Prunus armeniaca",28,"drevo","visoka","p"],"Mušmula":["Mespilus germanica",25,"sadika v loncu","nizka","j"],"Goumi":["Elaeagnus multiflora",18,"sadika v loncu","nizka","p"],"Kovačnik":["Lonicera caerulea (užitno kosteničevje)",12,"sadika v loncu","nizka","p"],"Sibirska akacija":["Caragana arborescens",10,"sadika","nizka",""],"Aronija":["Aronia melanocarpa",9,"sadika v loncu","grmovnice_sonce","p"],"Črni ribez":["Ribes nigrum",7,"sadika v loncu","grmovnice_senca","p"],"Rdeči ribez":["Ribes rubrum",7,"sadika v loncu","grmovnice_senca","p"],"Josta":["Ribes × nidigrolaria",9,"sadika v loncu","grmovnice_senca","p"],"Kosmulja":["Ribes uva-crispa",8,"sadika v loncu","grmovnice_senca","p"],"Malina":["Rubus idaeus",4,"sadika","grmovnice_sonce","p"],"Robida brez trnov":["Rubus fruticosus 'Thornless'",8,"sadika v loncu","grmovnice_sonce","p"],"Črni bezeg":["Sambucus nigra",6,"sadika","ziva_meja","p"],"Dren":["Cornus mas",7,"sadika","ziva_meja","p"],"Leska":["Corylus avellana",6,"sadika","ziva_meja","j"],"Rakitovec":["Hippophae rhamnoides",9,"sadika","ziva_meja","j"],"Šipek":["Rosa canina",4,"sadika","ziva_meja","j"],"Vinska trta":["Vitis vinifera",6,"cepljenka","grmovnice_sonce","j"],"Drobnjak":["Allium schoenoprasum",3,"lonček","zacimbe_vlazne",""],"Koper":["Anethum graveolens",2,"lonček","zacimbe_vlazne",""],"Luštrek":["Levisticum officinale",4,"lonček","zacimbe_vlazne",""],"Melisa":["Melissa officinalis",3.5,"lonček","zacimbe_vlazne",""],"Meta (v koritu)":["Mentha × piperita",3.5,"lonček","zacimbe_vlazne",""],"Meta":["Mentha × piperita",3.5,"lonček","zacimbe_vlazne",""],"Origano":["Origanum vulgare",3.5,"lonček","zacimbe_suhe",""],"Peteršilj":["Petroselinum crispum",2,"lonček","zacimbe_vlazne",""],"Rožmarin":["Salvia rosmarinus",5,"lonček","zacimbe_suhe",""],"Sivka":["Lavandula angustifolia",4,"lonček","zacimbe_suhe",""],"Šetraj":["Satureja montana",3.5,"lonček","zacimbe_suhe",""],"Timijan":["Thymus vulgaris",3.5,"lonček","zacimbe_suhe",""],"Žajbelj":["Salvia officinalis",4,"lonček","zacimbe_suhe",""],"Gabez":["Symphytum officinale",6,"sadika"],"Česen":["Allium sativum",0.4,"strok"],"Narcise":["Narcissus",0.5,"čebulica"],"Bela detelja":["Trifolium repens",0.5,"seme za krog"],"Boraga":["Borago officinalis",0.5,"seme za krog"],"Rman":["Achillea millefolium",3.5,"lonček"],"Gozdna jagoda":["Fragaria vesca",2.5,"lonček","zacimbe_vlazne",""],"Rabarbara":["Rheum rhabarbarum",8,"sadika","zacimbe_vlazne",""],"Ognjič":["Calendula officinalis",0.3,"seme za krog","zacimbe_suhe",""],"Kapucinka":["Tropaeolum majus",0.3,"seme za krog","zacimbe_suhe",""],"Topinambur":["Helianthus tuberosus",1,"gomolj","zacimbe_suhe",""]},"sloj":{"canopy":28,"low":18,"shrub":8,"hedge":6,"herb":3.5,"guild":1}}/*KONEC*/;
+  const CENIK = /*CENIK*/{"opomba":"Okvirne maloprodajne cene slovenskih drevesnic in vrtnih centrov (december 2026), brez dostave in sajenja. Pred nakupom preveri pri drevesnici.","polja":["latinsko ime","cena","enota","polje izbora (kam gre vrsta, ki jo uporabnik doda)","pridelek: p = poletje, j = jesen"],"valuta":"EUR","vrste":{"Jablana bobovec":["Malus domestica 'Bobovec'",28,"drevo","visoka","j"],"Jablana boskop":["Malus domestica 'Schöner aus Boskoop'",28,"drevo","visoka","j"],"Jablana carjevič":["Malus domestica 'Carjevič'",28,"drevo","visoka","p"],"Jablana jonatan":["Malus domestica 'Jonathan'",28,"drevo","visoka","j"],"Jablana kanadka":["Malus domestica 'Kanadska reneta'",28,"drevo","visoka","j"],"Jablana krivopecelj":["Malus domestica 'Krivopecelj'",28,"drevo","visoka","j"],"Hruška tepka":["Pyrus communis 'Tepka'",30,"drevo","visoka","j"],"Hruška viljamovka":["Pyrus communis 'Williams'",30,"drevo","visoka","p"],"Češnja":["Prunus avium",32,"drevo","visoka","p"],"Češplja":["Prunus domestica",26,"drevo","visoka","j"],"Renkloda":["Prunus domestica subsp. italica",26,"drevo","visoka","p"],"Kutina":["Cydonia oblonga",26,"drevo","nizka","j"],"Vinogradniška breskev":["Prunus persica",22,"drevo","visoka","j"],"Marelica":["Prunus armeniaca",28,"drevo","visoka","p"],"Mušmula":["Mespilus germanica",25,"sadika v loncu","nizka","j"],"Goumi":["Elaeagnus multiflora",18,"sadika v loncu","nizka","p"],"Kovačnik":["Lonicera caerulea (užitno kosteničevje)",12,"sadika v loncu","nizka","p"],"Sibirska akacija":["Caragana arborescens",10,"sadika","nizka",""],"Aronija":["Aronia melanocarpa",9,"sadika v loncu","grmovnice_sonce","p"],"Črni ribez":["Ribes nigrum",7,"sadika v loncu","grmovnice_senca","p"],"Rdeči ribez":["Ribes rubrum",7,"sadika v loncu","grmovnice_senca","p"],"Josta":["Ribes × nidigrolaria",9,"sadika v loncu","grmovnice_senca","p"],"Kosmulja":["Ribes uva-crispa",8,"sadika v loncu","grmovnice_senca","p"],"Malina":["Rubus idaeus",4,"sadika","grmovnice_sonce","p"],"Robida brez trnov":["Rubus fruticosus 'Thornless'",8,"sadika v loncu","grmovnice_sonce","p"],"Črni bezeg":["Sambucus nigra",6,"sadika","ziva_meja","p"],"Dren":["Cornus mas",7,"sadika","ziva_meja","p"],"Leska":["Corylus avellana",6,"sadika","ziva_meja","j"],"Rakitovec":["Hippophae rhamnoides",9,"sadika","ziva_meja","j"],"Šipek":["Rosa canina",4,"sadika","ziva_meja","j"],"Vinska trta":["Vitis vinifera",6,"cepljenka","grmovnice_sonce","j"],"Drobnjak":["Allium schoenoprasum",3,"lonček","zacimbe_vlazne",""],"Koper":["Anethum graveolens",2,"lonček","zacimbe_vlazne",""],"Luštrek":["Levisticum officinale",4,"lonček","zacimbe_vlazne",""],"Melisa":["Melissa officinalis",3.5,"lonček","zacimbe_vlazne",""],"Meta (v koritu)":["Mentha × piperita",3.5,"lonček","zacimbe_vlazne",""],"Meta":["Mentha × piperita",3.5,"lonček","zacimbe_vlazne",""],"Origano":["Origanum vulgare",3.5,"lonček","zacimbe_suhe",""],"Peteršilj":["Petroselinum crispum",2,"lonček","zacimbe_vlazne",""],"Rožmarin":["Salvia rosmarinus",5,"lonček","zacimbe_suhe",""],"Sivka":["Lavandula angustifolia",4,"lonček","zacimbe_suhe",""],"Šetraj":["Satureja montana",3.5,"lonček","zacimbe_suhe",""],"Timijan":["Thymus vulgaris",3.5,"lonček","zacimbe_suhe",""],"Žajbelj":["Salvia officinalis",4,"lonček","zacimbe_suhe",""],"Gabez":["Symphytum officinale",6,"sadika"],"Česen":["Allium sativum",0.4,"strok"],"Narcise":["Narcissus",0.5,"čebulica"],"Bela detelja":["Trifolium repens",0.5,"seme za krog","pokrovne_sonce",""],"Boraga":["Borago officinalis",0.5,"seme za krog"],"Rman":["Achillea millefolium",3.5,"lonček","roze_sonce",""],"Gozdna jagoda":["Fragaria vesca",2.5,"lonček","zacimbe_vlazne",""],"Rabarbara":["Rheum rhabarbarum",8,"sadika","zacimbe_vlazne",""],"Ognjič":["Calendula officinalis",0.3,"seme za krog","zacimbe_suhe",""],"Kapucinka":["Tropaeolum majus",0.3,"seme za krog","zacimbe_suhe",""],"Topinambur":["Helianthus tuberosus",1,"gomolj","zacimbe_suhe",""],"Travniška kadulja":["Salvia pratensis",4,"lonček","roze_sonce",""],"Ivanjščica":["Leucanthemum vulgare",3.5,"lonček","roze_sonce",""],"Njivsko grabljišče":["Knautia arvensis",4,"lonček","roze_sonce",""],"Navadni glavinec":["Centaurea jacea",4,"lonček","roze_sonce",""],"Ameriški slamnik":["Echinacea purpurea",5,"lonček","roze_sonce",""],"Žafran":["Crocus vernus",4,"10 čebulic","roze_sonce",""],"Orlica":["Aquilegia vulgaris",4,"lonček","roze_senca",""],"Pljučnik":["Pulmonaria officinalis",4.5,"lonček","roze_senca",""],"Trobentica":["Primula vulgaris",3,"lonček","roze_senca",""],"Gozdna krvomočnica":["Geranium sylvaticum",5,"lonček","roze_senca",""],"Mali zvonček":["Galanthus nivalis",5,"10 čebulic","roze_senca",""],"Ovčja bilnica":["Festuca ovina",3.5,"lonček","trave_sonce",""],"Migalica":["Briza media",4,"lonček","trave_sonce",""],"Pokončna stoklasa":["Bromopsis erecta",4,"lonček","trave_sonce",""],"Rušnata masnica":["Deschampsia cespitosa",4.5,"lonček","trave_senca",""],"Gozdna bekica":["Luzula sylvatica",4.5,"lonček","trave_senca",""],"Gozdni šaš":["Carex sylvatica",4.5,"lonček","trave_senca",""],"Materina dušica":["Thymus serpyllum",9,"3 sadike za krog","pokrovne_sonce",""],"Navadna nokota":["Lotus corniculatus",0.5,"seme za krog","pokrovne_sonce",""],"Plazeči skrečnik":["Ajuga reptans",9,"3 sadike za krog","pokrovne_senca",""],"Dišeča perla":["Galium odoratum",9,"3 sadike za krog","pokrovne_senca",""],"Plahtica":["Alchemilla vulgaris",9,"2 sadiki za krog","pokrovne_senca",""],"Balkanska krvomočnica":["Geranium macrorrhizum",10,"2 sadiki za krog","pokrovne_senca",""]},"sloj":{"canopy":28,"low":18,"shrub":8,"hedge":6,"herb":3.5,"guild":1,"flower":4,"grass":4,"cover":5}}/*KONEC*/;
   // sloj → polja izbora rastlin; visoka in nizka drevesa so v izboru po višinskih pasovih
   const SLOJI = [["canopy", "Visoka drevesa", ["visoka"]], ["low", "Nizka drevesa in dušikovci", ["nizka"]], ["shrub", "Grmovnice", ["grmovnice_senca", "grmovnice_sonce"]],
     ["hedge", "Živa meja", ["ziva_meja"]], ["herb", "Začimbnice in zelišča", ["zacimbe_vlazne", "zacimbe_suhe"]]];
-  const SLOJI_3D = [...SLOJI.map(([k, ime]) => [k, ime]), ["guild", "Gilde pod drevesi"]];
+  // rože, trave in pokrovne rastline namesto trate (streznik/app/sadovnjak/cvetje.py): vrste izbere koda, uporabnik jih lahko izključi (cvetje_brez)
+  const CVETJE = [["flower", "Rože", ["roze_sonce", "roze_senca"]], ["grass", "Trave", ["trave_sonce", "trave_senca"]], ["cover", "Pokrovne rastline", ["pokrovne_sonce", "pokrovne_senca"]]];
+  const vrsteCvetja = (polja) => Object.keys(CENIK.vrste).filter((v) => polja.includes(CENIK.vrste[v][3]));
+  const SLOJI_3D = [...SLOJI, ["guild", "Gilde pod drevesi"], ...CVETJE].map(([k, ime]) => [k, ime]);
   const SKUPINE = ["jablane", "hruške", "češnje", "slive", "orehi", "kostanj", "jagodičevje", "vinska trta", "zelišča"];
-  const PRIVZETO = { zasaditev: 100, izklopljeni: [], jarki: true, poti: false, dodaj: [], odstrani: [], skrito: [] };
+  const PRIVZETO = { zasaditev: 100, izklopljeni: [], jarki: true, poti: false, dodaj: [], odstrani: [], skrito: [], cvetje: true, cvetje_brez: [], trata: true, igrisce: false };
   const CSS = `
   #vrtNast h3{font-size:16px;margin:20px 0 8px}
   #vrtNast .vn-s{display:flex;flex-wrap:wrap;gap:8px}
@@ -59,7 +63,7 @@
     const v = { ...PRIVZETO, ...((shranjeno || {}).vrt || {}) };
     const delez = Number((shranjeno || {}).delez);  // polje iz starejših projektov
     if (!(shranjeno || {}).vrt && delez >= 10 && delez <= 100) v.zasaditev = Math.round(delez / 5) * 5;
-    n = { ...v, izklopljeni: [...v.izklopljeni], dodaj: [...v.dodaj], odstrani: [...v.odstrani], skrito: [...v.skrito] };
+    n = { ...v, izklopljeni: [...v.izklopljeni], dodaj: [...v.dodaj], odstrani: [...v.odstrani], skrito: [...v.skrito], cvetje_brez: [...v.cvetje_brez] };
     if (r && n.osnova !== r._id) {
       const izklopljene = new Set(n.izklopljeni.flatMap((k) => izbor[k] || []));
       n.dodaj = n.dodaj.filter(vZasnovi);
@@ -98,17 +102,24 @@
   const kljukica = (ime, oznaka, da) => `<label class="chk"><input type="checkbox" name="${ime}" ${da ? "checked" : ""}><span>${oznaka}</span></label>`;
   function izrisi() {
     if (!el || !n) return;
-    const fokus = el.contains(document.activeElement) && document.activeElement.dataset.vrsta;
+    const fokus = el.contains(document.activeElement) && (document.activeElement.dataset.vrsta || document.activeElement.dataset.cvetje);
     const skupine = (shranjeno || {}).vrste || [];
     el.innerHTML = `${prikaz()}
       ${model ? '<h3 style="font-size:18px;margin-top:26px">Zasnova vrta</h3><p class="mut small">Te nastavitve spremenijo, kaj se posadi: mesto odstranjene vrste dobijo druge rastline. Veljajo po »Obdelaj vrt«.</p>' : ""}
       <h3><label for="vnDelez">Gostota zasaditve: <output id="vnOut">${n.zasaditev} %</output></label></h3>
       <input type="range" id="vnDelez" name="zasaditev" min="10" max="100" step="5" value="${n.zasaditev}">
-      <p class="mut small">100 % je poln gozdni vrt. Pri manj ostane enakomerno redkejša zasaditev z več trate; živa meja ostane strnjena.</p>
+      <p class="mut small">100 % je poln gozdni vrt. Pri manj ostane enakomerno redkejša zasaditev dreves, grmov in zelišč, živa meja ostane strnjena. Prostor med njimi zapolnijo rože in trave, če so vklopljene, sicer trata.</p>
       <h3>Kaj naj bo v vrtu</h3>
       <div class="vn-k">${SLOJI.map(([k, ime]) => kljukica("sloj-" + k, ime, !n.izklopljeni.includes(k))).join("")}
-        ${kljukica("jarki", "Jarki za vodo (na pobočju)", n.jarki)}${kljukica("poti", "Poti skozi vrt (1,2 m)", n.poti)}</div>
-      <h3>Vrste rastlin</h3>
+        ${kljukica("jarki", "Jarki za vodo (na pobočju)", n.jarki)}${n.cvetje ? "" : kljukica("poti", "Poti skozi vrt (1,2 m)", n.poti)}</div>
+      <div class="vn-p"><h3>Rože in trave brez košnje</h3>
+        <label><input type="checkbox" name="cvetje" ${n.cvetje ? "checked" : ""}><b>Posadi rože, trave in pokrovne rastline</b></label>
+        <p class="mut small">Po načelih permakulture zapolnijo prostor med drevjem namesto trate. Suha stebla porežete enkrat na leto, konec februarja; prvi dve leti je treba pleti in zalivati.</p>
+        ${n.cvetje ? `<h3>Kje se kosi</h3><div class="vn-k" style="padding-left:0">${kljukica("poti", "Poti skozi vrt (1,2 m)", n.poti)}${kljukica("trata", "Trata ob hiši (3 m)", n.trata)}${kljukica("igrisce", "Igrišče (približno 50 m²)", n.igrisce)}</div>
+        ${CVETJE.map(([k, ime, polja]) => { const v = vrsteCvetja(polja), da = v.filter((x) => !n.cvetje_brez.includes(x)).length;
+          return `<details data-sloj="${k}" ${odprti.has(k) ? "open" : ""}><summary>${ime}<small>${da} od ${v.length}</small></summary><div class="vn-s">${v.map((x) => { const j = !n.cvetje_brez.includes(x);
+            return `<button type="button" data-cvetje="${esc(x)}" data-st="${j ? "da" : ""}" aria-pressed="${j}" title="${{ s: "Za sonce", e: "Za polsenco" }[CENIK.vrste[x][3].endsWith("sonce") ? "s" : "e"]}">${j ? "✓ " : "+ "}${esc(x)}</button>`; }).join("")}</div></details>`; }).join("")}` : ""}</div>
+      <h3>Vrste dreves, grmov in zelišč</h3>
       <p class="mut small" style="margin-bottom:8px">${r ? "Zelene so v vrtu. Kliknite vrsto, da jo dodate ali odstranite." : "Vrste izbere Claude po legi parcele. Klik: vrsta naj bo v vrtu, drugi klik: naj je ne bo, tretji: po presoji."}</p>
       ${r ? "" : `<p class="small" style="margin:0 0 6px"><b>Najraje imam</b></p><div class="vn-s" style="margin-bottom:12px">${SKUPINE.map((s) => `<button type="button" data-skupina="${s}" data-st="${skupine.includes(s) ? "da" : ""}" aria-pressed="${skupine.includes(s)}">${s}</button>`).join("")}</div>`}
       <div class="vn-s" role="group" aria-label="Čas pridelka" style="margin-bottom:10px"><button type="button" data-sezona="p">Samo poletni pridelek</button><button type="button" data-sezona="j">Samo jesenski pridelek</button><button type="button" data-sezona="">Ponastavi vrste</button></div>
@@ -120,7 +131,7 @@
         }).join("")}</div></details>`;
       }).join("")}`;
     for (const i of el.querySelectorAll("[data-delno=true]")) i.indeterminate = true;
-    if (fokus) { const b = [...el.querySelectorAll("[data-vrsta]")].find((x) => x.dataset.vrsta === fokus); if (b) b.focus(); }
+    if (fokus) { const b = [...el.querySelectorAll("[data-vrsta],[data-cvetje]")].find((x) => (x.dataset.vrsta || x.dataset.cvetje) === fokus); if (b) b.focus(); }
   }
 
   function nastavi(ime, novo) {
@@ -152,6 +163,11 @@
       element.addEventListener("click", (e) => {
         const b = e.target.closest("button"); if (!b) return;
         if (b.dataset.vrsta) klikVrste(b.dataset.vrsta, b.closest("details").dataset.sloj);
+        else if (b.dataset.cvetje) {
+          const x = b.dataset.cvetje, je = n.cvetje_brez.includes(x);
+          n.cvetje_brez = n.cvetje_brez.filter((y) => y !== x);
+          if (!je) n.cvetje_brez.push(x); else n.skrito = n.skrito.filter((y) => !CVETJE.some(([k]) => y === k + "/" + x));
+        }
         else if (b.dataset.sezona !== undefined) sezona(b.dataset.sezona);
         else if (b.dataset.skupina) { const v = (shranjeno || {}).vrste || [], s = b.dataset.skupina; shranjeno = { ...shranjeno, vrste: v.includes(s) ? v.filter((x) => x !== s) : [...v, s] }; }
         else if (b.dataset.prikaz) { skrij(vModelu(), b.dataset.prikaz === "nic"); }
@@ -167,8 +183,10 @@
           const i = [...element.querySelectorAll(`[name="${name}"]`)].find((x) => x.value === value); if (i) i.focus();
           return;
         }
-        if (name === "jarki" || name === "poti") n[name] = checked;
-        else if (name.startsWith("sloj-")) { const k = name.slice(5); n.izklopljeni = n.izklopljeni.filter((x) => x !== k); if (!checked) n.izklopljeni.push(k); else n.skrito = n.skrito.filter((x) => !x.startsWith(k + "/")); }
+        if (["jarki", "poti", "cvetje", "trata", "igrisce"].includes(name)) {
+          n[name] = checked;
+          if (name === "cvetje" && checked) n.skrito = n.skrito.filter((x) => !CVETJE.some(([k]) => x.startsWith(k + "/")));  // vklopljeno naj bo tudi vidno
+        } else if (name.startsWith("sloj-")) { const k = name.slice(5); n.izklopljeni = n.izklopljeni.filter((x) => x !== k); if (!checked) n.izklopljeni.push(k); else n.skrito = n.skrito.filter((x) => !x.startsWith(k + "/")); }
         else return;
         spremenjeno(); izrisi(); element.querySelector(`[name="${name}"]`).focus();
       });
@@ -188,18 +206,26 @@
   }
   // v modelu ne bi ostala nobena rastlina (gilde brez dreves ne štejejo)
   const vseSkrite = () => { const v = vModelu().filter((x) => !x.startsWith("guild/")); return !!v.length && v.every((x) => n.skrito.includes(x)); };
-  const zaObdelavo = (vrt = n) => { if (!vrt) return null; const { osnova, ...v } = { ...PRIVZETO, ...vrt }; return v; };
+  const zaObdelavo = (vrt = n) => { const { osnova, ...v } = { ...PRIVZETO, ...(vrt || n) }; return v; };  // brez shranjenih veljajo privzete
 
   // kaj je drugače kot v zadnji zasnovi, za ploščo »Moje zahteve«; prazno = nič
   function sprememba() {
     if (!r) return "";
-    const p = { ...PRIVZETO, ...(r.nastavitve || {}) }, d = [], ime = (k) => SLOJI.find((s) => s[0] === k)[1].toLowerCase();
+    const p = { ...PRIVZETO, cvetje: false, ...(r.nastavitve || {}) }, d = [], ime = (k) => SLOJI.find((s) => s[0] === k)[1].toLowerCase();
     if (p.zasaditev !== n.zasaditev) d.push(`gostota ${n.zasaditev} %`);
     const vkl = p.izklopljeni.filter((k) => !n.izklopljeni.includes(k)), izk = n.izklopljeni.filter((k) => !p.izklopljeni.includes(k));
     if (vkl.length) d.push("dodan sloj: " + vkl.map(ime).join(", "));
     if (izk.length) d.push("brez sloja: " + izk.map(ime).join(", "));
     if (p.jarki !== n.jarki) d.push(n.jarki ? "z jarki" : "brez jarkov");
     if (p.poti !== n.poti) d.push(n.poti ? "s potmi" : "brez poti");
+    if (p.cvetje !== n.cvetje) d.push(n.cvetje ? "z rožami in travami" : "brez rož in trav");
+    else if (n.cvetje) {
+      const brez = n.cvetje_brez.filter((x) => !p.cvetje_brez.includes(x)), spet = p.cvetje_brez.filter((x) => !n.cvetje_brez.includes(x));
+      if (brez.length) d.push("brez rastlin: " + brez.join(", "));
+      if (spet.length) d.push("spet: " + spet.join(", "));
+      if (p.trata !== n.trata) d.push(n.trata ? "trata ob hiši" : "brez trate ob hiši");
+      if (p.igrisce !== n.igrisce) d.push(n.igrisce ? "z igriščem" : "brez igrišča");
+    }
     const dodane = n.dodaj.filter((x) => !vZasnovi(x)), odstranjene = n.odstrani.filter(vZasnovi);
     if (dodane.length) d.push("dodano: " + dodane.join(", "));
     if (odstranjene.length) d.push("odstranjeno: " + odstranjene.join(", "));
@@ -209,5 +235,5 @@
     if (vrnjene) d.push("znova prikazano: " + vrnjene);
     return d.join("; ");
   }
-  window.NGVrt = { pripravi, zasnova, preberi: () => shranjeno, zaObdelavo, sprememba, vseSkrite, vPogledu, pokaziVse, obPrikazu: (f) => { obPrikazu = f; }, prazen: () => n.izklopljeni.length === SLOJI.length };
+  window.NGVrt = { pripravi, zasnova, preberi: () => shranjeno, zaObdelavo, sprememba, vseSkrite, vPogledu, pokaziVse, obPrikazu: (f) => { obPrikazu = f; }, prazen: () => n.izklopljeni.length === SLOJI.length && !(n.cvetje && vrsteCvetja(CVETJE.flatMap((x) => x[2])).some((x) => !n.cvetje_brez.includes(x))) };
 })();
