@@ -67,6 +67,7 @@
       const m = (e && e.message) || "";
       if (/token has expired|invalid/i.test(m) && /otp|token/i.test(m)) return "Koda za prijavo ni pravilna ali je potekla.";
       if (/rate limit|security purposes/i.test(m)) return "Preveč zahtev. Počakajte minuto in poskusite znova.";
+      if (/(nastavitve|vhod)_check/.test(m)) return "Opisi projekta so skupaj predolgi (več kot približno 500.000 znakov). Skrajšajte jih in poskusite znova.";
       return m || "Prišlo je do napake.";
     };
     // administrator sme brati tudi tuje vrstice (RLS), zato svoje sezname omejimo na prijavljeni račun

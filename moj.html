@@ -293,7 +293,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
 
 <script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261228d"></script>
+<script src="js/zaledje.js?v=20261228e"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
 <script src="js/izvoz.js?v=20261225i"></script>
@@ -664,7 +664,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     html += `<fieldset class="sk" data-pl="parcela" data-korak="3 4"><legend data-korak="0">${gradnja ? "Vaše želje" : "Želje in popravki"}</legend>
       <p class="mut small" data-korak="0">${gradnja ? "Pritisnite »Govori« in povejte, kaj želite graditi, ali napišite: »zidanica s kletjo in teraso na jug«, »dve spalnici v mansardi«, »vhod s ceste«." : "Povejte v mikrofon ali napišite, kaj želite: »vhod na južni strani«, »teraso nad kletjo«, »več češenj ob poti«. Upoštevamo jih pri zasnovi."}</p>
       <div class="vrsta" data-korak="3"><button class="btn g mic" type="button" id="bMic" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Govori</span></button>
-      <textarea id="zeljaVnos" rows="1" placeholder="ali napišite željo in pritisnite Enter" style="flex:1 1 220px" maxlength="${NAJVEC_ZELJA}" aria-label="Nova želja"></textarea></div>
+      <textarea id="zeljaVnos" rows="1" placeholder="ali napišite željo in pritisnite Enter" style="flex:1 1 220px" aria-label="Nova želja"></textarea></div>
       <p class="mut small" data-korak="3" id="micStanje" role="status" style="margin-top:6px"></p>${gradnja && NG.nacin !== "demo" ? `
       <div class="vrsta" data-korak="4" style="margin-top:10px"><label class="btn g" for="vzorVnos" style="cursor:pointer">Naloži sliko primera</label><input type="file" id="vzorVnos" accept="image/*" multiple class="vzor-vnos">
       <span class="mut small" style="flex:1 1 220px">Objekt bo po zunanjem izgledu podoben sliki, kolikor dopuščata parcela in OPN. Največ 3 slike, prva je glavna. Nova slika pomeni novo zasnovo (polna gradnja).</span></div>
@@ -729,13 +729,12 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   }
 
   let zelje = [];
-  const NAJVEC_ZELJA = 1000;  // toliko znakov ene želje sprejme gradnja (zeljeVhod)
   function izrisiZelje(z) {
     zelje = z.slice();
     $("#zelje").innerHTML = zelje.map((x, i) => `<li><span>${esc(x.besedilo)} <span class="mut small">· ${x.glas ? "glas" : "besedilo"}, ${new Date(x.cas).toLocaleDateString("sl-SI")}</span></span><button type="button" data-i="${i}" aria-label="Odstrani željo">×</button></li>`).join("");
   }
   function dodajZeljo(besedilo, glas = false) {
-    const b = String(besedilo || "").trim().slice(0, NAJVEC_ZELJA);
+    const b = String(besedilo || "").trim();
     if (!b) return;
     izrisiZelje([...zelje, { besedilo: b, glas, cas: new Date().toISOString() }].slice(-100));
     oznaciSpremembo();
@@ -754,7 +753,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       navodilo: "Govorite. Ko končate, se besedilo doda.", niPodpore: "Želje lahko napišete.", obBesedilu: (t) => {
         if (!korak) { dodajZeljo(t, true); return; }
         // v korakih gre narek v polje, da ga je mogoče popraviti ali nadaljevati
-        const el = $("#zeljaVnos"); el.value = [el.value.trim(), t.trim()].filter(Boolean).join(" ").slice(0, NAJVEC_ZELJA); oznaciSpremembo();
+        const el = $("#zeljaVnos"); el.value = [el.value.trim(), t.trim()].filter(Boolean).join(" "); oznaciSpremembo();
       },
     });
   }
@@ -1017,7 +1016,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       <div class="opn-opozorilo">${esc(r.opozorilo)} <b>${esc(r.priporocilo)}</b></div>`;
   }
   const vhodObjekt = (obj) => Object.fromEntries(Object.entries({ vrsta: obj.vrsta || "enodružinska hiša", dolzina: obj.dolzina, sirina: obj.sirina, etaze: obj.etaze, naklon: obj.naklon, streha: obj.streha, kritina: obj.kritina, sleme: obj.sleme }).filter(([, v]) => v !== undefined && v !== ""));
-  const zeljeVhod = () => zelje.map((z) => String(z.besedilo).slice(0, 1000)).slice(-40);
+  const zeljeVhod = () => zelje.map((z) => String(z.besedilo)).slice(-40);
   // nastavitve vrta gredo posebej (vhod.vrt), da njihova sprememba ne zadeva 3D modela
   const brezNastavitevVrta = (projekt) => { const { vrt, ...ostalo } = projekt.sadovnjak || {}; const p = { ...projekt, sadovnjak: ostalo }; if (!Object.keys(ostalo).length) delete p.sadovnjak; return p; };
   function vhod3d(n) {
