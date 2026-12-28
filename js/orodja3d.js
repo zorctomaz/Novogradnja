@@ -35,6 +35,8 @@
   #orIme input{box-sizing:border-box;width:220px;height:40px;padding:0 12px;border:1px solid #cfb48c;border-radius:10px;background:#fffaf1;color:#4a2f22;font:700 15px system-ui,sans-serif;text-overflow:ellipsis}
   @supports(field-sizing:content){#orIme input{field-sizing:content;width:auto;min-width:120px;max-width:280px}}
   @media(max-width:1100px){#orIme label{display:none}#orIme input{width:160px;max-width:160px}}
+  :root #orIme.ogled label{display:block;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 10px;border-radius:999px;background:#b35234;color:#fff}
+  #orIme.ogled input{border-style:dashed}
   #orIme input:hover{background:#fff}
   #orIme input[aria-invalid=true]{border:2px solid #a3271a}
   #orImeNapaka{position:fixed;top:calc(var(--or-v) + 6px);right:12px;max-width:min(360px,calc(100vw - 24px));box-sizing:border-box;padding:8px 12px;border-radius:8px;background:#a3271a;color:#fff;font:14px/1.4 system-ui,sans-serif}
@@ -57,7 +59,7 @@
     el.innerHTML = '<label for="orImeVnos">Projekt</label><input id="orImeVnos" type="text" maxlength="120" autocomplete="off" enterkeyhint="done"><div id="orImeNapaka" role="alert"></div>';
     const vnos = el.querySelector("input"), napaka = el.querySelector("#orImeNapaka");
     let projekt = "", naziv = "", caka = null;  // caka: poslano ime, ki še ni potrjeno
-    const izpisi = (v) => { vnos.value = v; vnos.title = v + " (kliknite in prepišite ime projekta)"; };
+    const izpisi = (v) => { vnos.value = v; vnos.title = vnos.readOnly ? v : v + " (kliknite in prepišite ime projekta)"; };
     const javiNapako = (t) => { napaka.textContent = t; vnos.setAttribute("aria-invalid", String(!!t)); };
     function potrdi() {
       const v = vnos.value.trim();
@@ -73,7 +75,10 @@
     document.addEventListener("visibilitychange", () => { if (document.hidden) potrdi(); });
     return {
       el,
-      pokazi(id, n) {
+      // tuj: e-mail lastnika, kadar administrator projekt samo gleda
+      pokazi(id, n, tuj) {
+        vnos.readOnly = !!tuj; el.classList.toggle("ogled", !!tuj);
+        el.querySelector("label").textContent = tuj ? "Samo ogled: " + tuj : "Projekt";
         const drug = id !== projekt;
         projekt = id; naziv = n || ""; el.hidden = !id;
         if (drug) { caka = null; javiNapako(""); }
@@ -160,7 +165,7 @@
       if (d.ng === "zapri") return zapri();
       if (d.ng === "plosca") return odpri(d.plosca);
       if (d.ng === "ime") return ime.shranjeno(d);
-      if (d.ng === "projekt") ime.pokazi(d.projekt, d.naziv);
+      if (d.ng === "projekt") ime.pokazi(d.projekt, d.naziv, d.samoOgled && (d.email || "drug uporabnik"));
       if (d.ng === "prijava" || d.ng === "brezProjekta") ime.pokazi("", "");
       if (d.ng === "iskanje") return pas.classList.toggle("siroko", !!d.odprto);
       if (d.ng === "projekt") vr.querySelector("a").textContent = d.vec ? "← Moji projekti" : "← Moj projekt";
