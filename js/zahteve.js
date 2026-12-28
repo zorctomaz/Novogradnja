@@ -3,7 +3,7 @@
 // so samo v tabeli obdelave, zato je tam vsaka vrstica svoja zahteva.
 (() => {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const STANJE = { cakajoce: "Čaka na računalnik", v_teku: "V izdelavi", koncano: "Končano", napaka: "Ni uspelo", preklicano: "Nadomestila jo je novejša zahteva" };
+  const STANJE = { cakajoce: "Čaka na obdelavo", v_teku: "V izdelavi", koncano: "Končano", napaka: "Ni uspelo", preklicano: "Nadomestila jo je novejša zahteva" };
   const edinstveni = (a) => [...new Set(a.map((x) => String(x).trim()).filter(Boolean))];
   const seznamHtml = (a) => `<ul>${a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
 
