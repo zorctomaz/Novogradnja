@@ -2,7 +2,7 @@
 
 ## Kako deluje
 
-1. **narocilo.html**: kupec izbere paket (29,99 €), zasaditev (20 €) ali iskalnik (10 €), vpiše e-mail in potrdi soglasji (pogoji, odpoved odstopu pri digitalni vsebini).
+1. **narocilo.html**: kupec izbere paket (39,99 €), zasaditev (20 €) ali iskalnik (10 €), vpiše e-mail in potrdi soglasji (pogoji, odpoved odstopu pri digitalni vsebini).
 2. **Plačilo**: zaenkrat simulirano (`NACIN_PLACILA=simulacija`). S Stripom (`NACIN_PLACILA=stripe`) se odpre Stripe Checkout, plačilo pa potrdi `stripe-webhook`.
 3. Po plačilu gre kupcu **en e-mail**: gumb »Odpri projekt«, ki ga prijavi (enkraten žeton Supabase Auth, velja eno uro), koda za prijavo na odprti strani in na dnu **koda projekta** `NG-XXXXX-XXXXX` za prijavo z drugim e-mailom. V bazi je shranjen le hash kode NG.
 4. **moj.html**: prijava z **Googlom**, **Facebookom** ali **kodo po e-mailu** (Supabase Auth). Po plačilu je e-mail že izpolnjen in polje za kodo odprto. Nakup na potrjeni e-mail se odklene sam, nastane **projekt** v lasti kupca in odpre se vnos parcele. Kodo NG vnese le, kdor je kupil z drugim e-mailom.
@@ -27,7 +27,7 @@ Brez nastavljenega Supabasea (`js/nastavitve.js` prazen) stran deluje v **predst
 | `supabase/templates/prijava.html` | e-mail s kodo za prijavo |
 | `.github/workflows/supabase.yml` | ob spremembi `supabase/` objavi bazo in funkcije |
 
-Kratka pot (21. 12. 2026): na vseh straneh je v meniju gumb »Naročite · 29,99 €« in povezava »Prijava« (`js/meni.js` jo preimenuje v »Moj projekt«, ko je seja odprta). Po plačilu Stripe vrne na `narocilo.html?placano=1`, ta pa takoj na `moj.html?placano=1`. Po prijavi z istim e-mailom `aktiviraj_moje_nakupe()` (migracija `20261221150000_aktivacija_po_emailu.sql`) sama odklene plačana naročila na potrjeni e-mail; koda iz e-maila ostane rezerva.
+Kratka pot (21. 12. 2026): na vseh straneh je v meniju gumb »Naročite · 39,99 €« in povezava »Prijava« (`js/meni.js` jo preimenuje v »Moj projekt«, ko je seja odprta). Po plačilu Stripe vrne na `narocilo.html?placano=1`, ta pa takoj na `moj.html?placano=1`. Po prijavi z istim e-mailom `aktiviraj_moje_nakupe()` (migracija `20261221150000_aktivacija_po_emailu.sql`) sama odklene plačana naročila na potrjeni e-mail; koda iz e-maila ostane rezerva.
 
 Gumb v e-mailu in koda za prijavo sta isti zapis v Supabase Auth: raba enega porabi drugega, nova koda pa razveljavi oba. Zato stran po plačilu ne pošlje še svoje kode. Žeton je v naslovu za `#`, da ne pride v dnevnike, in nikoli v odgovoru funkcije. Če ga ni mogoče ustvariti, e-mail vseeno odide, gumb pa odpre prijavo.
 

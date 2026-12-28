@@ -7,7 +7,7 @@
   const SB_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js";
 
   const IZDELKI = [
-    { id: "paket", naziv: "Paket: projekt na eni parceli", cena_centi: 2999,
+    { id: "paket", naziv: "Paket: projekt na eni parceli", cena_centi: 3999,
       funkcije: ["parcela", "opn", "model3d", "izkop", "sadovnjak", "iskalnik", "izvoz", "vodnik", "plosca", "glas"] },
     { id: "sadovnjak", naziv: "Zasaditev: gozdni sadovnjak", cena_centi: 2000, funkcije: ["parcela", "sadovnjak"] },
     { id: "iskalnik", naziv: "Iskalnik parcel", cena_centi: 1000, funkcije: ["iskalnik"] },
