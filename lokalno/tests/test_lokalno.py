@@ -65,6 +65,24 @@ def test_stream_brez_kljuca_api_in_orodij(lazni, monkeypatch):
     assert c.zetoni == 115 and c.klici == 1
 
 
+def test_odgovor_daljsi_od_meje_zetonov_se_sestavi():
+    """Dogodki, kot jih izpiše claude 2.1.358, ko odgovor dvakrat doseže mejo; »result« ima le zadnji kos."""
+    from claude_cli import _izid
+
+    def claude(i, *t):
+        return {"type": "assistant", "message": {"id": i, "content": [{"type": "text", "text": x} for x in t]}}
+
+    naprej = {"type": "user", "isSynthetic": True, "message": {"role": "user", "content": [
+        {"type": "text", "text": "Output token limit hit. Resume directly — no apology, no recap of what you were doing."}]}}
+    premislek = {"type": "assistant", "message": {"id": "m1", "content": [{"type": "thinking", "thinking": "hm"}]}}
+    konec = {"type": "result", "is_error": False, "result": "3</html>"}
+    izpis = [{"type": "system"}, premislek, claude("m1", "<html>1"), naprej, claude("m2", "2"), naprej, claude("m3", "3</html>"), konec]
+    assert _izid("\n".join(map(json.dumps, izpis)))["result"] == "<html>123</html>"
+    # brez nadaljevanja velja končni odgovor, npr. pri iskanju po spletu, kjer so vmes še druga sporočila
+    izpis = [claude("m1", "Iščem …"), claude("m2", "3</html>"), konec]
+    assert _izid("\n".join(map(json.dumps, izpis)))["result"] == "3</html>"
+
+
 def test_parse_ponovi_ob_napacni_shemi_in_sesteje(lazni):
     c, klici = lazni({"result": '{"ime": "a"}'}, {"result": '```json\n{"ime": "a", "st": 2}\n```'})
     o = c.beta.messages.parse(output_format=Shema, **KW)
