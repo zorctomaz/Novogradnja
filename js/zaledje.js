@@ -19,7 +19,11 @@
   class Napaka extends Error {}
   // starejše napake obdelav (pred razumljivimi sporočili strežnika) prevede v besedilo za stranko
   const ZACASNO = "To je začasna težava zunanjega strežnika, ne vaših podatkov. Poskusite znova čez nekaj minut.";
+  // starejše napake in strani imajo zapisano porabo žetonov oziroma strošek; na strani se ne prikazuje
+  const brezPorabe = (t) => t && t.replace(/\s*\([^()]*strošek [\d.]+ USD\)/g, "");
+  const brezOznakePorabe = (html) => html.replace(/<div id="ng-cena"[^]*?<\/div>/, "");
   function razloziNapako(t) {
+    t = brezPorabe(t);
     const m = /^Napaka pri obdelavi \((\w+)\)\.?$/.exec(t || "");
     if (!m) return t;
     if (/^(Connect|Read|Write|Pool|Remote|Network)\w*(Error|Timeout)$|^(ConnectTimeout|ReadTimeout|APIConnectionError|APITimeoutError)$/.test(m[1]))
@@ -231,24 +235,27 @@
         const { data, error } = await (await c()).from("lokalna_opravila")
           .select("id,projekt_id,stanje,napredek,rezultati,napaka").eq("id", id).maybeSingle();
         if (error) throw new Napaka(prevod(error));
+        if (data) data.napaka = brezPorabe(data.napaka);
         return data;
       },
       // zadnje lokalno opravilo projekta in zadnje, ki ima kaj pokazati
       async lokalnaOpravila(projektId) {
         const q = (await c()).from("lokalna_opravila")
-          .select("id,stanje,napredek,rezultati,poraba,napaka,ustvarjeno,osvezeno,konec")
+          .select("id,stanje,napredek,rezultati,nacin:poraba->>nacin,napaka,ustvarjeno,osvezeno,konec")
           .eq("projekt_id", projektId).neq("stanje", "preklicano").order("ustvarjeno", { ascending: false }).limit(20);
         const { data, error } = await q;
         if (error) throw new Napaka(prevod(error));
         const v = data || [];
+        for (const o of v) o.napaka = brezPorabe(o.napaka);
         return { zadnje: v[0] || null, odprta: v.filter((o) => !o.konec).length, rezultat: v.find((o) => o.konec && (o.rezultati.zgradi || o.rezultati.sadovnjak)) || null };
       },
       // vsa poslana opravila projekta z vsebino, najnovejše prvo (plošča »Moje zahteve«)
       async zahteve(projektId) {
         const { data, error } = await (await c()).from("lokalna_opravila")
-          .select("id,vhod,stanje,napredek,rezultati,poraba,napaka,ustvarjeno,konec")
+          .select("id,vhod,stanje,napredek,rezultati,nacin:poraba->>nacin,napaka,ustvarjeno,konec")
           .eq("projekt_id", projektId).order("ustvarjeno", { ascending: false }).limit(200);
         if (error) throw new Napaka(prevod(error));
+        for (const o of data || []) o.napaka = brezPorabe(o.napaka);
         for (const { vhod } of data || []) if (vhod && vhod.zgradi)
           vhod.zgradi.objekt = window.NGNamembnost.prikazana({ ...vhod.zgradi, izbrana: ((vhod.zgradi.projekt || {}).objekt || {}).vrsta });
         return data || [];
@@ -265,7 +272,7 @@
       async seznamObdelav() {
         const { data, error } = await (await c()).from("obdelave")
           .select("id,projekt_id,vrsta,stanje,delavec,napaka,datoteke,ustvarjeno,zacetek,konec,ko:vhod->>ko,st:vhod->>st,objekt:vhod->objekt,zelje:vhod->zelje,izbrana:vhod->projekt->objekt->>vrsta,"
-            + "sifra_ko:rezultat->parcela->>ko,stroski:rezultat->stroski,ocena:rezultat->skladnost->>skupna_ocena,stevilo:rezultat->stevilo")
+            + "sifra_ko:rezultat->parcela->>ko,popravek:rezultat->stroski->popravek,ocena:rezultat->skladnost->>skupna_ocena,stevilo:rezultat->stevilo")
           .in("vrsta", ["opn", "zgradi", "sadovnjak"]).order("ustvarjeno", { ascending: false }).limit(500);
         if (error) throw new Napaka(prevod(error));
         return (data || []).map((o) => Object.assign(o, { napaka: razloziNapako(o.napaka), objekt: window.NGNamembnost.prikazana(o) }));
@@ -288,7 +295,7 @@
       async datotekaRezultata(pot) {
         const { data, error } = await (await c()).storage.from("rezultati").download(pot);
         if (error || !data) throw new Napaka("Datoteke ni bilo mogoče prenesti. Prijavite se znova in poskusite še enkrat.");
-        return data.text();
+        return /\.html$/.test(pot) ? brezOznakePorabe(await data.text()) : data.text();
       },
       // slika primera objekta v zasebnem vedru »vzori«; vrne pot <projekt>/<ime>.jpg
       async naloziVzor(projektId, slika) {

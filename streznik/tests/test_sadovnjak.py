@@ -61,16 +61,17 @@ def test_izberi_in_stran():
     assert s["skupaj_usd"] == pytest.approx(0.08)  # 5000*4 + 3000*20 = 80000 / 1e6
     kw = c.klici[0]
     assert kw["max_tokens"] == 8000 and kw["output_config"] == {"effort": "low"} and "več češenj" in kw["messages"][0]["content"]
-    html = sadovnjak.stran(T, sadovnjak.razporedi(T, izbor, st), izbor, s)
-    assert sadovnjak.MESTO not in html and '"st":"861"' in html and "0.08 USD" in html
+    html = sadovnjak.stran(T, sadovnjak.razporedi(T, izbor, st), izbor)
+    assert sadovnjak.MESTO not in html and '"st":"861"' in html and "USD" not in html
     assert "<\\/script>" in html and html.count("</script>") == html.count("<script")
     assert "zidanica.gltf" not in html
 
 
-def test_nedokoncan_odgovor_pove_zetone():
+def test_nedokoncan_odgovor_zetoni_le_v_dnevniku(caplog):
     c = LazniClaude(None, stop="max_tokens")
-    with pytest.raises(sadovnjak.NapakaSadovnjaka, match="izhodnih žetonov.*razmišljanje"):
+    with pytest.raises(sadovnjak.NapakaSadovnjaka, match="ni bil popoln") as e:
         sadovnjak.izberi(c, T, sadovnjak.statistika(T), [], {}, model="claude-opus-5-5", napor="low")
+    assert "žeton" not in str(e.value) and "izhodnih žetonov" in caplog.text
 
 
 def test_vrt_na_okoliski_parceli():

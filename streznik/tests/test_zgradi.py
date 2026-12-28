@@ -69,9 +69,9 @@ def test_napisi_vstavi_teren_in_strosek():
     assert s["vhod"] == 31000 and s["izhod"] == 40000
     kw = c.klici[0]
     assert kw["system"][1]["cache_control"] == {"type": "ephemeral"} and "TEREN" in kw["system"][0]["text"]
-    koncna = zgradi.vstavi(html, T, s)
+    koncna = zgradi.vstavi(html, T)
     assert zgradi.MESTO not in koncna and '"st":"861"' in koncna
-    assert "0.95 USD" in koncna and koncna.index('id="ng-cena"') < koncna.index("</body>")
+    assert "USD" not in koncna and "ng-cena" not in koncna
 
 
 @pytest.mark.parametrize("besedilo,napaka", [
@@ -87,13 +87,14 @@ def test_slaba_stran(besedilo, napaka):
 def test_stran_brez_zakljucnih_oznak():
     stran = STRAN.replace("</body></html>", "")
     html, _ = zgradi.napisi(LazniClaude(stran), T, None, {}, model="claude-opus-5-5", napor="medium")
-    assert html.endswith("</script>") and 'id="ng-cena"' in zgradi.vstavi(html, T, {"skupaj_usd": 1, "vhod": 1, "izhod": 1, "model": "m", "cas_s": 1})
+    assert html.endswith("</script>") and '"st":"861"' in zgradi.vstavi(html, T)
 
 
-def test_nedokoncana_stran_pove_strosek():
-    with pytest.raises(zgradi.NapakaZgradi, match="razmišljanje.*USD"):
+def test_nedokoncana_stran_strosek_le_v_dnevniku(caplog):
+    with pytest.raises(zgradi.NapakaZgradi, match="ni bila dokončana") as e:
         zgradi.napisi(LazniClaude(STRAN[: len(STRAN) // 2], stop="max_tokens"), T, None, {},
                       model="claude-opus-5-5", napor="medium")
+    assert "USD" not in str(e.value) and "USD" in caplog.text
 
 
 def test_cela_stran_ob_max_tokens_obvelja():
@@ -109,7 +110,7 @@ def test_obdelaj(monkeypatch):
     r = vrsta.obdelaj(vrsta.Vhod(ko="1432", st="861", zelje=["klet za vino"]), nastavitve=n, claude=LazniClaude(STRAN))
     assert set(r.datoteke) == {"model.html", "teren.json"}
     assert r.povzetek["stroski"]["skupaj_usd"] == pytest.approx(0.954 + 0.25)
-    assert b"1.20 USD" in r.datoteke["model.html"][0]
+    assert b"USD" not in r.datoteke["model.html"][0]
 
 
 @pytest.mark.parametrize("ime", ["opn", "parcela", "sadovnjak", "zgradi"])

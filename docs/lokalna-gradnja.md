@@ -8,7 +8,7 @@ Claude pa teče prek Claude Code (`claude -p`), zato poraba gre v naročnino in 
    preveri bazo, prevzame vsa čakajoča opravila (glej »Več opravil hkrati«) in za vsako požene iste vrste kot
    strežnik (`streznik/app/vrste`: `opn`, nato hkrati `zgradi` in `sadovnjak`).
 3. Vsak končan del naloži v vedro `rezultati` in vpiše kot novo vrstico v `obdelave`, zato je takoj med verzijami.
-4. Na koncu izpiše porabo žetonov in »KONČANO«; stran isto pokaže pod gumboma. Nov model se v konfiguratorju pokaže sam.
+4. Na koncu izpiše porabo žetonov in »KONČANO«; stran pod gumboma pokaže le stanje, porabe ne prikazuje. Nov model se v konfiguratorju pokaže sam.
    Nato ukaz spet čaka na naslednji klik (glej »Čakanje na zahtevke«).
 
 ## Čakanje na zahtevke

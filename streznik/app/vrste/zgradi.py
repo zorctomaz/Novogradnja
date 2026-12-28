@@ -1,7 +1,7 @@
 """Opravilo »zgradi«: 3D predstavitev objekta na parceli stranke, kot jo da postopek /zgradi1.
 
 Koda pripravi teren (vrsta parcela) in pogoje OPN (vrsta opn, predpomnjeni), Claude iz želja
-zasnuje objekt in napiše stran, koda vanjo vstavi teren in zapiše strošek izdelave.
+zasnuje objekt in napiše stran, koda vanjo vstavi teren.
 Rezultat: model.html (stran) in teren.json; povzetek ima strošek in čas.
 """
 
@@ -74,7 +74,7 @@ def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None, sl
     strosek["opn_usd"] = round(opn_usd, 4)
     strosek["izdelava_usd"] = strosek["skupaj_usd"]
     strosek["skupaj_usd"] = round(strosek["skupaj_usd"] + opn_usd, 4)
-    html = zgradi.vstavi(html, T, strosek)
+    html = zgradi.vstavi(html, T)
 
     povzetek = {
         "parcela": {k: T[k] for k in ("ko", "st", "area", "naklon", "az", "zone_m2", "raba")},
