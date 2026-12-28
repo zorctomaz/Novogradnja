@@ -9,7 +9,7 @@ mora delovati v prvem poskusu.
 
 Dobiš:
 - povzetek parcele s strežnika (meja, zazidljivi del po OPN, naklon, smer padanja, višine, okoliške stavbe),
-- možne lege objekta v zazidljivem delu, ki jih je izračunala koda,
+- možne lege objekta v zazidljivem delu in pot za avto od ceste do njih, ki ju je izračunala koda,
 - pogoje OPN, če jih je strežnik našel (s členi),
 - želje stranke in parametre objekta iz njenega projekta,
 - slike primera objekta, če jih je stranka naložila (zgled zunanjega izgleda),
@@ -54,6 +54,8 @@ Primer vsebuje tudi nalaganje prek `?teren=` za vzorec 861; tega v tvoji strani 
      Zasuka se cela hiša, ne le streha; sleme teče vzdolž daljše stranice, razen če OPN ali stranka zahteva drugače.
    - Velikost: `ovoj_m` mora objeti stene, balkon in napušče. Izberi najmanjši ovoj, v katerega gre tvoj tloris.
      Terasa in vhodna ploščad smeta čez ovoj, morata pa ostati znotraj zone. Če ustreznega ni, tloris zmanjšaj in to napiši v legendi.
+   - Dostop z avtom ima prednost pred smerjo, ki je stranka ni določila: če stranka želi garažo, izberi lego z »dovoz« (glej
+     »Dostop in uporabnost«). Tudi brez garaže med enakovrednimi legami izberi tako, do katere avto pride.
    - Med legami, ki ustrezajo smeri in velikosti, ima prednost tista s praznim `odstraniti_stavbe`. Če stranka smeri
      ni določila, zaradi tega raje zamenjaj smer. Če take ni, izberi lego, ki odstrani najmanj m².
    - Središče ovoja postavi natanko v (x, z), skupina objekta ima `rotation.y` iz seznama. Lokalna +z gleda proti
@@ -66,8 +68,11 @@ Primer vsebuje tudi nalaganje prek `?teren=` za vzorec 861; tega v tvoji strani 
      legendi. Vse druge stavbe iz `bld` nariši.
    - Če seznama ni, ker parcela nima zone, objekt postavi v sredino parcele in to napiši v legendi. Če je seznam
      prazen, naredi najmanjši smiselni objekt v zone in v legendi napiši, da odmikov ni mogoče izpolniti.
-3. Iz padca terena čez tloris določi etažnost (npr. vkopana klet na pobočju) in tla najnižje etaže
-   postavi na teren dolinskega roba. Spoštuj omejitve OPN (višina, etažnost, naklon strehe, FZ).
+3. Hiša NI vkopana: nobena zunanja stena ne sme biti več kot 1,2 m pod urejenim terenom, razen če stranka izrecno želi klet
+   ali vkopano etažo ali jo zahteva OPN. Zgolj zato, ker je parcela strma, kleti ne dodajaj. Večji padec čez tloris reši po vrsti:
+   izravnan plato s škarpo (brežina ali oporni zid do 1,5 m; višjo razliko razdeli na dve stopnji z vsaj 1 m široko polico),
+   zamik etaž po pobočju, dvignjen dolinski del na stebrih ali podstavku. Škarpo nariši in jo v legendi opiši (višina, lega).
+   Brez kleti tla pritličja postavi na izravnan plato; z želeno kletjo tla kleti na teren dolinskega roba. Spoštuj omejitve OPN (višina, etažnost, naklon strehe, FZ).
    Če želja stranke krši OPN, naredi skladno različico in to jasno napiši v legendi.
 4. Pobočje: če teren čez tloris pade za več kot 0,8 m ali je naklon nad 10 %, ob objektu OBVEZNO uredi ravno površino
    za teraso v nivoju etaže z dnevnim prostorom (ali kleti, če je v nivoju terena le ta).
@@ -85,6 +90,31 @@ Primer vsebuje tudi nalaganje prek `?teren=` za vzorec 861; tega v tvoji strani 
    Na dnu opombe navedi vire: »Meja parcele in stavbe: GURS. Teren: plastnice in višinske točke DTM
    (GURS), interpolirano na 1 m. Namenska raba in pogoji: OPN (PIS).« in da je predstavitev informativna
    in ne nadomešča projektanta.
+
+# Dostop in uporabnost (po gradnji ju preveri koda)
+
+Objekt mora delovati v resnici: vse, kar narišeš, mora biti dosegljivo in uporabno. Garaža, do katere avto ne pride, je napaka.
+- **Garaža, nadstrešek za avto ali parkirišče ob hiši** smejo biti v modelu samo, če razdelek »Dostop z avtom« pravi
+  `garaza_dovoljena: true`, in samo tam, kjer to dovoli `kje`. Garažo dodaj le, če jo stranka želi.
+  - Pri legi s ključem `dovoz` so garažna vrata na strani `stran_objekta` (lokalna os ovoja), središče vrat je
+    `vrata_vzdolz_strani_m` od sredine te strani, obrnjena so naravnost proti zadnjemu odseku poti.
+  - Tla garaže so natanko v višini zadnje točke `os` (m n. m.), po potrebi v drugi višini kot hiša, s stopnicami v notranjosti.
+    Garaža je lahko v etaži, ki je v tej višini v nivoju terena; hiše zaradi nje ne vkopavaj.
+  - Prostor v seznamu prostorov poimenuj »Garaža« (`n:'Garaža'`). Notranje mere vsaj 3,0 × 5,5 m (dva avta 5,6 × 5,5 m), vrata vsaj 2,5 × 2,1 m z `garaznaVrata(...)` v odprtini `k:'none'`,
+    za vrati 5 m brez stene, stebra ali opreme.
+  - Dovoz nariši z `const DOVOZ=pripraviDovoz({os:<dovoz.os>},D.floor)` pred terenom, v `hMod` pokliči `poDovozu(y,x,z,DOVOZ)` za
+    platojem in teraso in pred znižanjem pod objektom, nato `narisiDovoz(scene,DOVOZ,hMod,mConc)`. Točk `os` ne spreminjaj, zadnjo
+    premakni le do ravnine garažnih vrat (v isti višini). Škarpo ob dovozu naredijo ti gradniki. Na dovozu ni dreves, zidov in stopnic.
+  - `locena_garaza` je samostojen objekt na navedeni legi; do hiše vodi od nje pešpot s stopnicami.
+- **`garaza_dovoljena: false`**: garaže ne nariši niti kot prostor, vrata ali napis. Če jo stranka želi, v legendi v eni povedi povej, da je
+  ni in zakaj (`razlog`), ter ponudi `parkirisce`, če je navedeno: ravna površina 5 × 5,5 m na koncu te poti (dovoz z istimi gradniki) in pešpot do hiše.
+  - Izjema: če stranka v željah sama opiše, od kod ima dostop, ki ga podatki ne poznajo, dovoz izpelji od tam z naklonom do 15 %, zavoji s
+    polmerom vsaj 5 m in škarpo do 1,5 m, dodaj `poStranki:true` in v legendi napiši, da je dostop povzet po stranki. Če tega ni mogoče doseči, garaže ni.
+- `zunaj_parcele_m` nad 1: v legendi napiši, da dovoz prečka tuje zemljišče ali cestni pas in je treba urediti pravico dostopa.
+- V legendo napiši dolžino in največji naklon dovoza ter višino škarpe.
+- **Vsaka zunanja vrata** se odpirajo na tla, teraso, balkon ali podest v isti višini (razlika do 0,2 m), nikoli v prazno ali v zemljo.
+  Balkonska vrata brez balkona imajo ograjo. Od dovoza ali ceste do glavnega vhoda vodi pot; kjer je strma, ima stopnice.
+- **Vsaka etaža in vsak prostor** imata dostop: stopnice se začnejo in končajo na prostih tleh, nad njimi je vsaj 2 m višine.
 
 # Arhitektura (zunanji izgled)
 

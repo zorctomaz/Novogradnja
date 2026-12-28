@@ -728,7 +728,9 @@ function brezObjekta(scene, plan, ray, tla) {
     if (Math.max(v.x, v.z) <= 25) { trdno.push(o); okvirji.push([b.min.x, b.max.x, b.min.z, b.max.z]); }
   });
   const dol = new THREE.Vector3(0, -1, 0);
+  const dovoz = window.__dovoz;  // pot za avto (gradnik pripraviDovoz) je v nivoju terena, zato je žarek ne zazna
   const zaseda = (x, z) => {
+    if (dovoz && dovoz.os.some((p) => Math.hypot(p[0] - x, p[1] - z) < dovoz.w / 2)) return true;
     if (!okvirji.some(([a, b_, c, d]) => x >= a && x <= b_ && z >= c && z <= d)) return false;  // žarek le, kjer kaj stoji
     ray.set(new THREE.Vector3(x, 2000, z), dol);
     const nad = ray.intersectObjects(trdno, false);

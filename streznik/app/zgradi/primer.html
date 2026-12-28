@@ -533,6 +533,25 @@ function frcada(par,S,{stran='z+',c=0,w=2.4,celo,h=2,tip='dvokapna',nk,tla,deb=S
  const kv=(a0,a1,d0,d1,y0,y1)=>{const p=P(a0,d0,0),q=P(a1,d1,0); return box(par,Math.min(p[0],q[0]),Math.max(p[0],q[0]),y0,y1,Math.min(p[2],q[2]),Math.max(p[2],q[2]),kov);};
  if(dvo) for(const [a,b] of [[e0-0.1,e0],[e1,e1+0.1]]) kv(a,b,-ovC,(u(e0,0)-m0-0.02)/tn,u(e0,0)+0.08,u(e0,0)+0.18); else {const yz=u(c,-ovC); kv(e0,e1,-ovC-0.1,-ovC,yz+0.08,yz+0.18); kv(R-0.1,R-0.03,-ovC-0.09,-0.01,yz+0.01,yz+0.08); kv(R-0.1,R-0.03,-0.08,-0.01,y(-0.05),yz+0.01);}
  (window.__frcade??=[]).push({par,c,w,h,osX,s,celo,tla,okno:[ys,yt],globina:T(c),sleme:u(c,0)}); return {visina:u,globina:T(c),okno:[ys,yt],h};}
+// DOVOZ za avto v SVETOVNIH oseh. os: [[x,z,kota m n. m.],...] od ceste do garažnih vrat (dovoz.os iz sporočila); F0 = D.floor po pripravi(); w: širina; zid: na strmem robu oporni zid namesto brežine
+//  const DOVOZ=pripraviDovoz({os:[...]},D.floor) pred terenom; v hMod za platojem objekta y=poDovozu(y,x,z,DOVOZ); po materialih narisiDovoz(scene,DOVOZ,hMod,mConc)
+function pripraviDovoz({os,w=3,zid=true,poStranki=false},F0){let P=os.map(p=>[p[0],p[1],p[2]-F0]); const zadnja=P[P.length-1];
+ for(let k=0;k<2&&P.length>2;k++){const Q=[P[0]]; for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1], v=t=>a.map((q,j)=>q+(b[j]-q)*t); if(i>0) Q.push(v(0.25)); if(i<P.length-2) Q.push(v(0.75));} Q.push(zadnja); P=Q;}
+ const T=[]; for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/0.5)); for(let k=0;k<n;k++) T.push(a.map((q,j)=>q+(b[j]-q)*k/n));} T.push(zadnja);
+ const d={os:T,w,zid,poStranki,b:[Math.min(...T.map(p=>p[0])),Math.max(...T.map(p=>p[0])),Math.min(...T.map(p=>p[1])),Math.max(...T.map(p=>p[1]))]}; window.__dovoz=d; return d;}
+// višina terena ob dovozu: vozišče je ravno, ob robu škarpa 1:1,5 (ali zid, kjer je razlika večja od 0,5 m)
+function poDovozu(y,x,z,d){const R=d.w/2+0.35, D=6; if(d.izklop||x<d.b[0]-D||x>d.b[1]+D||z<d.b[2]-D||z>d.b[3]+D) return y; let m=1e9,p; for(const q of d.os){const e=(q[0]-x)**2+(q[1]-z)**2; if(e<m){m=e; p=q;}}
+ const e=Math.max(0,Math.sqrt(m)-R), s=d.zid&&Math.abs(y-p[2])>0.5?4:0.67, c=p[2]-0.04; return Math.min(Math.max(y,c-e*s),c+e*s);}
+// tlak dovoza in oporna zidova tam, kjer je teren ob robu več kot 0,5 m višji ali nižji; teren: hMod (dovoz se med merjenjem izklopi, zato je to teren ob njem)
+function narisiDovoz(par,d,teren,mTlak,mZid=mBeton){const n=d.os.length, V=(x,y,z)=>new THREE.Vector3(x,y,z), prec=i=>{const a=d.os[Math.max(0,i-1)],b=d.os[Math.min(n-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1; return [-(b[1]-a[1])/l,(b[0]-a[0])/l];}, N=d.os.map((_,i)=>prec(i)), T=[], Z_=[];
+ const q=(i,o,y)=>V(d.os[i][0]+N[i][0]*o,y,d.os[i][1]+N[i][1]*o), stirikotnik=(L,a,b,c,e)=>L.push([a,b,c,0],[a,c,e,0]); d.izklop=true;
+ for(let i=0;i<n-1;i++){const y0=d.os[i][2],y1=d.os[i+1][2],h=d.w/2; stirikotnik(T,q(i,-h,y0),q(i,h,y0),q(i+1,h,y1),q(i+1,-h,y1));
+  if(d.zid) for(const s of [-1,1]){const a=s*(h+0.1),b=s*(h+0.35), k=[i,i+1].map(j=>{const p=q(j,b,0), t=teren(p.x,p.z), y=d.os[j][2]; return {t,y,r:t-y};}); if(k.every(u=>Math.abs(u.r)<0.5)) continue;
+   const lo=k.map(u=>Math.min(u.t,u.y)-0.4), hi=k.map(u=>Math.max(u.t,u.y)+0.08), f=(o,j,y)=>q(i+j,o,y);
+   for(const L of [[f(a,0,lo[0]),f(a,1,lo[1]),f(a,1,hi[1]),f(a,0,hi[0])],[f(b,1,lo[1]),f(b,0,lo[0]),f(b,0,hi[0]),f(b,1,hi[1])],[f(a,0,hi[0]),f(a,1,hi[1]),f(b,1,hi[1]),f(b,0,hi[0])]]) stirikotnik(Z_,...(s>0?L.slice().reverse():L));}}
+ d.izklop=false; const o=[mreza(par,T,[mTlak]),Z_.length?mreza(par,Z_,[mZid]):null]; o[0].name='Dovoz'; if(o[1]) o[1].name='Škarpa ob dovozu'; for(const k of o) if(k) for(const m of [].concat(k.material)) m.side=THREE.DoubleSide; return o;}
+// dvižna garažna vrata v odprtini stene (odprtina v steni: k:'none'); širina r-l vsaj 2,5 m, višina yb-ya vsaj 2,1 m, ya = tla garaže = konec dovoza
+function garaznaVrata(par,axis,c,l,r,ya,yb,m=mGrafit){const g=new THREE.Group(); g.name='Garažna vrata'; par.add(g); const n=Math.max(3,Math.round((yb-ya)/0.5)), h=(yb-ya)/n; for(let i=0;i<n;i++){const a=ya+i*h+0.01,b=ya+(i+1)*h-0.01; axis=='x'?box(g,l+0.02,r-0.02,a,b,c-0.03,c+0.03,m,true):box(g,c-0.03,c+0.03,a,b,l+0.02,r-0.02,m,true);} g.traverse(o=>{if(o.isMesh) o.userData.door=true;}); return g;}
 
 // KLET (zidana) — tloris 6 m (x, vzporedno s plastnicami) × 8 m (z, navzdol po bregu), čelo proti dolini
 const hx=B.L/2, hz=B.W/2, tk=B.tK;

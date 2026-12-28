@@ -17,7 +17,7 @@ from pathlib import Path
 from ..napake import NapakaObdelave
 from ..opn.branje import strosek_usd
 from ..opn.viri import sestej_porabo
-from .lega import najdi_lege
+from .dostop import lege_z_dostopom
 
 log = logging.getLogger(__name__)
 MAPA = Path(__file__).parent
@@ -126,15 +126,18 @@ def sporocilo(T: dict, opn: dict | None, vhod: dict, st_slik: int = 0) -> str:
     parcela["zone"] = T.get("zone")
     parcela["okoliske_stavbe"] = [{"p": b["p"], "tem": b["tem"], "slem": b["slem"],
                                    "na_parceli": bool(b.get("na_parceli"))} for b in T.get("bld", [])][:40]
+    parcela["ceste"] = T.get("roads", [])
     deli = [
         "## Parcela (s strežnika)\n" + json.dumps(parcela, ensure_ascii=False),
         "## Naravni teren, vzorec na 4 m (za oceno padca; celoten teren vstavi strežnik)\n"
         + json.dumps(_vzorec_visin(T), ensure_ascii=False),
     ]
-    lege = najdi_lege(T, opn)
+    lege, dostop = lege_z_dostopom(T, opn)
     if lege:
         deli.append("## Možne lege (izračunala koda; ovoj je v celoti v zazidljivem delu)\n"
                     + json.dumps(lege, ensure_ascii=False))
+    deli.append("## Dostop z avtom (izračunala koda; naklon do 15 %, škarpa do 1,5 m, zavoji za osebni avto; os: [x, z, kota m n. m.])\n"
+                + json.dumps(dostop, ensure_ascii=False))
     if opn:
         deli.append("## Pogoji OPN (strežnik, s členi)\n" + json.dumps(opn, ensure_ascii=False))
     else:

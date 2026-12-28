@@ -233,7 +233,8 @@ def test_prazna_povezava_ne_zablokira_vnosa_kljuca():
 # ---------------------------------------------------------------- popravek iste parcele
 import popravek as pp  # noqa: E402
 
-TEREN = {"ko": "1432", "st": "1", "raba": [{"raba": "SK; };"}], "grid": {"h": [1, 2]}}
+TEREN = {"ko": "1432", "st": "1", "raba": [{"raba": "SK; };"}], "parcel": [[0, 0], [9, 0], [9, 9], [0, 9]],
+         "floor": 300, "grid": {"x0": 0, "z0": 9, "nx": 2, "ny": 2, "h": [1, 2, 1, 2]}}
 STRAN = ('<html><script type="module">import "three@0.160.0";\nconst TEREN=/*TEREN*/null;\nconst naklon=30;\n'
          'const kritina="siva";\n</script><body></body></html>')
 MENJAVA = "<<<<<<< ISCI\nconst naklon=30;\n=======\nconst naklon=35;\n>>>>>>> ZAMENJAJ"

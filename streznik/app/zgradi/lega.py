@@ -17,6 +17,7 @@ from shapely.validation import make_valid
 ODMIK_M = 4.0          # od meje parcele, če OPN ne pove drugače
 ODMIK_STAVBE_M = 2.0   # od obstoječe stavbe, ki ostane
 KORAK_M = 0.5
+POSKUSOV_DOVOZA = 14   # toliko leg iste velikosti in smeri preizkusi, preden odneha z iskanjem dovoza
 # (dolžina, širina) ovoja v metrih
 OVOJI = [(20, 14), (18, 12), (16, 12), (14, 12), (14, 10), (13, 11), (13, 9), (12, 10), (12, 8), (11, 9),
          (10, 8), (9, 7), (8, 6), (6, 5)]
@@ -40,8 +41,27 @@ def _odmik(opn: dict | None) -> float:
     return max(v) if v else ODMIK_M
 
 
-def najdi_lege(T: dict, opn: dict | None = None) -> dict | None:
-    """Možne lege po smereh in velikostih; None, če zazidljivega dela ni."""
+def _z_dovozom(vrsta, opis, xs, zs, podrto, dovoz):
+    """Prva lega po vrsti, do katere pride avto; preizkusi med seboj oddaljene lege z enako malo rušenja."""
+    preizkusene: list[tuple[float, float]] = []
+    for n in vrsta:
+        if podrto[n] > podrto[vrsta[0]] + 0.1 or len(preizkusene) >= POSKUSOV_DOVOZA:
+            break
+        if any(math.hypot(xs[n] - x, zs[n] - z) < 3 for x, z in preizkusene):
+            continue
+        preizkusene.append((xs[n], zs[n]))
+        lega = opis(n)
+        lega["dovoz"] = dovoz(lega)
+        if lega["dovoz"]:
+            return lega
+    return None
+
+
+def najdi_lege(T: dict, opn: dict | None = None, *, ovoji=OVOJI, dovoz=None) -> dict | None:
+    """Možne lege po smereh in velikostih; None, če zazidljivega dela ni.
+
+    dovoz(lega) → pot za avto ali None: z njim ima prednost lega, do katere avto pride, vsaka lega pa dobi ključ »dovoz«.
+    """
     if len(T.get("zone") or []) < 3 or len(T.get("parcel") or []) < 3:
         return None
     odmik = _odmik(opn)
@@ -65,24 +85,31 @@ def najdi_lege(T: dict, opn: dict | None = None) -> dict | None:
     lege = []
     for ime, (rot, po_z) in _smeri(float(T["az"])).items():
         c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot))
-        for dolzina, sirina in OVOJI:
+        for dolzina, sirina in ovoji:
             lx, lz = (sirina, dolzina) if po_z else (dolzina, sirina)
             vogali = np.array([[-lx, -lz], [lx, -lz], [lx, lz], [-lx, lz]]) / 2
             wx = vogali[:, 0] * c + vogali[:, 1] * s   # enako kot three.js rotation.y
             wz = -vogali[:, 0] * s + vogali[:, 1] * c
-            ovoji = shapely.polygons(np.stack([X[:, None] + wx, Z[:, None] + wz], axis=-1))
-            ok = shapely.covers(prostor, ovoji)
+            obrisi = shapely.polygons(np.stack([X[:, None] + wx, Z[:, None] + wz], axis=-1))
+            ok = shapely.covers(prostor, obrisi)
             if not ok.any():
                 continue
-            ovoji, xs, zs = ovoji[ok], X[ok], Z[ok]
-            zadete = np.zeros((len(svoje), len(ovoji)), bool)
+            obrisi, xs, zs = obrisi[ok], X[ok], Z[ok]
+            zadete = np.zeros((len(svoje), len(obrisi)), bool)
             for k, (_, g) in enumerate(svoje):
-                zadete[k] = shapely.distance(ovoji, g) < ODMIK_STAVBE_M
-            podrto = sum((zadete[k] * g.area for k, (_, g) in enumerate(svoje)), np.zeros(len(ovoji)))
-            n = np.lexsort((np.hypot(xs - sred.x, zs - sred.y), podrto.round(1)))[0]
-            lege.append({
-                "smer": ime, "ovoj_m": [dolzina, sirina], "lokalna_x_m": lx, "lokalna_z_m": lz,
-                "x": round(float(xs[n]), 2), "z": round(float(zs[n]), 2), "rotation_y_stopinj": round(rot, 1),
-                "odstraniti_stavbe": [{"bld": i, "m2": round(g.area)} for k, (i, g) in enumerate(svoje) if zadete[k, n]],
-            })
+                zadete[k] = shapely.distance(obrisi, g) < ODMIK_STAVBE_M
+            podrto = sum((zadete[k] * g.area for k, (_, g) in enumerate(svoje)), np.zeros(len(obrisi)))
+            vrsta = np.lexsort((np.hypot(xs - sred.x, zs - sred.y), podrto.round(1)))
+
+            def opis(n):
+                return {
+                    "smer": ime, "ovoj_m": [dolzina, sirina], "lokalna_x_m": lx, "lokalna_z_m": lz,
+                    "x": round(float(xs[n]), 2), "z": round(float(zs[n]), 2), "rotation_y_stopinj": round(rot, 1),
+                    "odstraniti_stavbe": [{"bld": i, "m2": round(g.area)} for k, (i, g) in enumerate(svoje) if zadete[k, n]],
+                }
+
+            if dovoz:
+                lege.append(_z_dovozom(vrsta, opis, xs, zs, podrto, dovoz) or opis(vrsta[0]) | {"dovoz": None})
+            else:
+                lege.append(opis(vrsta[0]))
     return {"odmik_od_meje_m": odmik, "lege": lege}

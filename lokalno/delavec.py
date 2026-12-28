@@ -124,7 +124,8 @@ class Gradnja:
             if not pot:
                 raise NapakaObdelave("prejšnja različica nima datoteke model.html; označite »Zgradi vse znova«")
             self._osnova_html = self.seja.prenesi(pot).decode("utf-8")
-            rez = pp.popravi_zgradi(self.claude, self._osnova_html, prej, n.spremembe,
+            tloris = pv.preveri(self._osnova_html).tloris if pp.zadeva_garazo(self._osnova_html, n.spremembe) else None
+            rez = pp.popravi_zgradi(self.claude, self._osnova_html, prej, n.spremembe, tloris=tloris,
                                     model=NASTAVITVE.zgradi_model, napor=NASTAVITVE.zgradi_napor)
         else:
             if not prej.get("izbor"):
@@ -167,7 +168,7 @@ class Gradnja:
             prvi, prej = rez, izid
             try:
                 rez = pp.popravi_zgradi(self.claude, prvi.datoteke["model.html"][0].decode("utf-8"), prvi.povzetek,
-                                        [NAPAKA_PREVERBE + n for n in izid.napake[:12]], model=NASTAVITVE.zgradi_model, napor=NASTAVITVE.zgradi_napor)
+                                        [NAPAKA_PREVERBE + n for n in izid.napake[:12]], tloris=izid.tloris, model=NASTAVITVE.zgradi_model, napor=NASTAVITVE.zgradi_napor)
                 rez.povzetek.pop("porocilo", None)  # o napakah preverbe; stranko zanima poročilo o njenih zahtevah
                 rez.povzetek["stroski"] = _sestej_stroske(prvi.povzetek["stroski"], rez.povzetek["stroski"])
                 izid = self._preveri_html(rez, "po-popravku-")

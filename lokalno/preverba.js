@@ -1,7 +1,8 @@
 // Geometrijska preverba 3D modela po gradnji (požene jo lokalno/preverba.py v brskalniku brez okna).
-// Napake: okno frčade gleda v strešnike, frčada ni povezana s prostorom, steber ali del objekta visi v zraku, prevelik previs.
+// Napake: okno frčade gleda v strešnike, frčada ni povezana s prostorom, steber ali del objekta visi v zraku, prevelik previs,
+// garaža, do katere avto ne pride, zunanja vrata v prazno ali v zemljo.
 // Vse računa v lokalnih oseh objekta (y navzgor) iz trikotnikov mrež; opreme in vratnih kril ne upošteva.
-// Izid: {napake:[besedilo], slike:[{ime,jpg}], frcade:n}
+// Izid: {napake:[besedilo], slike:[{ime,jpg}], frcade:n, tloris:{x,z,lx,lz,rot}}
 import * as THREE from 'three';
 
 const NAJVEC_PREVIS = 2.4, REZA = 0.08;   // m
@@ -39,7 +40,8 @@ function preveri(renderer, scene) {
   const napake = [], kraji = [];
   const dodaj = (besedilo, tocka, smer) => { napake.push(besedilo); kraji.push({ tocka, smer }); };
   steklo(M, dodaj); frcade(M, inv, dodaj); stebri(M, visinaTerena, dodaj); viseci(M, visinaTerena, dodaj); previsi(M, visinaTerena, dodaj);
-  return { napake: [...new Set(napake)], frcade: (window.__frcade || []).length, slike: slike(renderer, scene, objekt, M, kraji) };
+  const V = vrata(objekt, inv, viden); zunanjaVrata(M, V, visinaTerena, dodaj); garaza(scene, objekt, inv, M, V, viden, dodaj);
+  return { napake: [...new Set(napake)], tloris: tloris(objekt, M), frcade: (window.__frcade || []).length, slike: slike(renderer, scene, objekt, M, kraji) };
 }
 
 function najdiObjekt(scene) {
@@ -233,6 +235,79 @@ function ovojnica(p) {
   p = [...p].sort((a, b) => a[0] - b[0] || a[1] - b[1]); if (p.length < 3) return p;
   const k = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), pol = (L) => { const h = []; for (const q of L) { while (h.length > 1 && k(h[h.length - 2], h[h.length - 1], q) <= 1e-9) h.pop(); h.push(q); } h.pop(); return h; };
   return pol(p).concat(pol([...p].reverse()));
+}
+
+// ---- dostop: obris objekta, zunanja vrata, garaža in dovoz
+function tloris(objekt, M) {
+  const S = M.filter((m) => !m.steklo && m.b[4] - m.b[1] > 1.8 && Math.max(m.b[3] - m.b[0], m.b[5] - m.b[2]) > 0.5);  // stene, brez teras in poti
+  if (!S.length) return null;
+  const b = S.map((m) => m.b).reduce((a, q) => a.map((x, k) => (k < 3 ? Math.min(x, q[k]) : Math.max(x, q[k]))));
+  const c = new THREE.Vector3((b[0] + b[3]) / 2, 0, (b[2] + b[5]) / 2).applyMatrix4(objekt.matrixWorld), e = objekt.matrixWorld.elements;
+  return { x: c.x, z: c.z, lx: b[3] - b[0], lz: b[5] - b[2], rot: Math.atan2(e[8], e[10]) * 180 / Math.PI };
+}
+// krila vrat z istim tečajem ali skupino so ena vrata: {b: ovoj, k: os, ki gre skozi vrata (0 = x, 2 = z)}
+function vrata(objekt, inv, viden) {
+  const n = new Map();
+  objekt.traverse((o) => { if (o.isMesh && o.userData.door && viden(o)) { const q = n.get(o.parent), b = mreza(o, inv).b; n.set(o.parent, q ? q.map((x, k) => (k < 3 ? Math.min(x, b[k]) : Math.max(x, b[k]))) : [...b]); } });
+  return [...n.values()].filter((b) => b[4] - b[1] > 1.6).map((b) => ({ b, k: b[3] - b[0] < b[5] - b[2] ? 0 : 2 }));
+}
+function zunanjaVrata(M, V, teren, dodaj) {
+  const trdno = M.filter((m) => !m.steklo);
+  for (const { b, k } of V) for (const s of [-1, 1]) {
+    const c = [(b[0] + b[3]) / 2, b[1], (b[2] + b[5]) / 2], p = [...c], d = [0, 0, 0]; p[k] += s * 0.7; d[k] = s;
+    const t = teren(p[0], p[2]); if (t < -1e8) continue;
+    const h = zarek(trdno, [p[0], b[1] + 0.6, p[2]], [0, -1, 0], 30)[0], tla = h ? b[1] + 0.6 - h.d : -1e9;
+    if (t > b[1] + 0.35 && t > tla) { dodaj(`Vrata pri ${kje(c)} so na zunanji strani zasuta: teren je ${f2(t - b[1])} m nad pragom. Dvigni prag ali znižaj teren s škarpo.`, c, d); continue; }
+    const pod = b[1] - Math.max(t, tla); if (pod < 0.45) continue;
+    if (zarek(M, [c[0], b[1] + 0.8, c[2]], d, 0.6)[0]) continue;  // ograja pred vrati
+    dodaj(`Vrata pri ${kje(c)} se odpirajo v prazno: tla so ${f2(pod)} m pod pragom. Dodaj podest, stopnice ali balkon ali prestavi vrata.`, c, d);
+  }
+}
+// prostor z imenom »Garaža …« v seznamu prostorov (enako išče lokalno/popravek.py); omemba v legendi ni garaža
+const PROSTOR_GARAZA = /\b(?:n|ime|name|naziv)\s*:\s*(['"`])(?!brez )[^'"`\n]*?(?:gara[zž]|carport|nadstrešek za avt)[^'"`\n]*\1/i;
+function garaza(scene, objekt, inv, M, V, viden, dodaj) {
+  const koda = [...document.scripts].filter((s) => s.type === 'module' && !s.src).map((s) => s.textContent).join('\n');
+  const d = window.__dovoz, jeGaraza = PROSTOR_GARAZA.test(koda) || !!scene.getObjectByName('Garažna vrata');
+  if (!jeGaraza && !d) return;
+  const sredina = [0, 1, 2].map((k) => { const L = M.map((m) => m.b); return (Math.min(...L.map((b) => b[k])) + Math.max(...L.map((b) => b[k + 3]))) / 2; });
+  const odstrani = 'Popravi dovoz po razdelku »Dostop z avtom«; če tam piše, da garaža ni dovoljena, garažo odstrani.';
+  if (!d) { dodaj(`Garaža nima dovoza: v modelu ni poti, po kateri bi avto s ceste prišel do nje. ${odstrani}`, sredina); return; }
+  // svetovne osi → osi objekta
+  const L = d.os.map((p) => { const v = new THREE.Vector3(...[p[0], p[2], p[1]]).applyMatrix4(inv); return [v.x, v.y, v.z]; }), n = L.length;
+  const napaka = (t, i) => dodaj(`${t} ${odstrani}`, L[Math.max(0, Math.min(n - 1, i))]);
+  const ceste = (window.__okolica && window.__okolica.roads) || null;
+  if (!d.poStranki && ceste) {
+    const doCeste = Math.min(1e9, ...ceste.flatMap((c) => c.p.slice(1).map((q, i) => { const a = c.p[i], ux = q[0] - a[0], uz = q[1] - a[1], t = Math.max(0, Math.min(1, ((d.os[0][0] - a[0]) * ux + (d.os[0][1] - a[1]) * uz) / (ux * ux + uz * uz || 1))); return Math.hypot(a[0] + ux * t - d.os[0][0], a[1] + uz * t - d.os[0][1]) - c.w / 2; })));
+    if (doCeste > 2) napaka(doCeste > 1e8 ? 'Ob parceli ni znane ceste, zato avto do garaže ne pride.' : `Dovoz se začne ${f2(doCeste)} m od roba ceste.`, 0);
+  }
+  // urejen teren in vse zunaj objekta; črte mej in cone (cevi) niso ovira
+  const zunaj = []; scene.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || !viden(o) || !o.geometry.attributes.position || o.geometry.type === 'TubeGeometry') return; for (let p = o; p; p = p.parent) if (p === objekt) return; zunaj.push(mreza(o, inv)); });
+  const tla = zunaj.filter((m) => m.b[3] - m.b[0] > 30 && m.b[5] - m.b[2] > 30 && m.t.length > 9e4), ovire = zunaj.filter((m) => !tla.includes(m) && m.o.name !== 'Dovoz' && m.b[4] - m.b[1] > 1.9 || m.o.name === 'Škarpa ob dovozu').concat(M);
+  const smer = (i) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1; return [(b[0] - a[0]) / l, (b[2] - a[2]) / l]; };
+  const s = [0]; for (let i = 1; i < n; i++) s.push(s[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][2] - L[i - 1][2]));
+  const visina = (x, z, y) => { const h = zarek(tla, [x, y + 40, z], [0, -1, 0], 120)[0]; return h ? y + 40 - h.d : null; };
+  let nk = [0, 0], zv = [0, 0], tr = [0, 0], ov = -1;
+  for (let i = 0; i < n; i++) {
+    const [ux, uz] = smer(i), p = L[i];
+    let j = i; while (j < n - 1 && s[j] - s[i] < 3) j++;
+    if (s[j] - s[i] > 1.5) nk = [Math.abs(L[j][1] - p[1]) / (s[j] - s[i]), i].map((x, k, a) => (a[0] > nk[0] ? x : nk[k]));
+    let q = i; while (q < n - 1 && s[q] - s[i] < 4) q++;
+    const w = smer(q), kot = Math.acos(Math.max(-1, Math.min(1, ux * w[0] + uz * w[1]))) * 180 / Math.PI; if (s[q] - s[i] > 2 && kot > zv[0]) zv = [kot, i];
+    if (s[n - 1] - s[i] > 0.6 && s[i] > 1) for (const o of [-1.1, 0, 1.1]) { const h = visina(p[0] - uz * o, p[2] + ux * o, p[1]); if (h !== null && Math.abs(h - p[1]) > tr[0]) tr = [Math.abs(h - p[1]), i]; }
+    if (ov < 0 && i < n - 1 && s[n - 1] - s[i] > 0.5) for (const o of [-1, 0, 1]) for (const y of [0.5, 1.4]) if (zarek(ovire, [p[0] - uz * o, p[1] + y, p[2] + ux * o], [ux, 0, uz], Math.min(0.6, s[n - 1] - s[i] - 0.2)).some((h) => !h.m.steklo)) ov = i;
+  }
+  if (nk[0] > 0.17) napaka(`Dovoz je prestrm: ${Math.round(nk[0] * 100)} %, dovoljeno je 15 %.`, nk[1]);
+  if (zv[0] > 65) napaka(`Zavoj dovoza je preoster za avto (${Math.round(zv[0])}° na 4 m); polmer naj bo vsaj 5 m.`, zv[1]);
+  if (tr[0] > 0.45) napaka(`Teren na dovozu ni urejen: od vozišča odstopa ${f2(tr[0])} m. V hMod pokliči poDovozu().`, tr[1]);
+  if (ov >= 0) napaka(`Na dovozu je ovira ${f2(s[n - 1] - s[ov])} m pred koncem poti.`, ov);
+  if (!jeGaraza) return;  // dovoz do parkirišča
+  const e = L[n - 1], u = smer(n - 1), G = V.filter(({ b }) => Math.max(b[3] - b[0], b[5] - b[2]) >= 2.2 && Math.hypot((b[0] + b[3]) / 2 - e[0], (b[2] + b[5]) / 2 - e[2]) < 1.8);
+  const g = G.sort((a, b) => Math.abs(a.b[1] - e[1]) - Math.abs(b.b[1] - e[1]))[0];
+  if (!g) { napaka('Na koncu dovoza ni garažnih vrat, širokih vsaj 2,5 m (garaznaVrata).', n - 1); return; }
+  if (Math.abs(g.b[1] - e[1]) > 0.2) napaka(`Tla garaže so ${f2(Math.abs(g.b[1] - e[1]))} m ${g.b[1] > e[1] ? 'nad' : 'pod'} koncem dovoza.`, n - 1);
+  if (Math.abs(g.k ? u[1] : u[0]) < 0.85) napaka('Dovoz ne pripelje naravnost v garažna vrata.', n - 1);
+  const noter = [0, 0, 0]; noter[g.k] = Math.sign(g.k ? u[1] : u[0]); const c = [(g.b[0] + g.b[3]) / 2, g.b[1] + 1, (g.b[2] + g.b[5]) / 2];
+  const zid = zarek(M, c.map((x, k) => x + noter[k] * 0.1), noter, 4.8)[0]; if (zid) napaka(`Garaža je preplitva za avto: ${f2(zid.d + 0.1)} m za vrati je ovira, potrebnih je 5 m.`, n - 1);
 }
 
 // ---- posnetki: cel objekt, vsaka napaka, frčada od zunaj in od znotraj
