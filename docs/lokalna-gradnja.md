@@ -80,6 +80,20 @@ izmišljuje posebnosti; povezav in slik ni videl. Zdaj velja:
 - Povezav gradnja ne odpira; konfigurator na to opozori.
 - Na pobočju (padec čez tloris nad 0,8 m ali naklon nad 10 %) gradnja ob objektu izravna teraso z izkopom, nasipom ali opornim zidom.
 
+## Preverba logike pred izdelavo modela
+
+Od 28. 12. 2026 (želja: pred vsako izdelavo preveriti, ali je objekt zgrajen logično) polna gradnja poteka v dveh korakih, `app/zgradi/nacrt.py`:
+
+1. Claude napiše le načrt s številkami: lega, etaže, prostori, vrata, okna, stopnice, stebri, terase, streha.
+2. Koda ga preveri: vsak prostor je dosegljiv od vhoda in ne le skozi spalnico ali kopalnico, vrata in okna so na pravih stenah, bivalni prostori imajo okno, mere
+   prostorov in stopnic so uporabne, zgornja etaža ne visi, zunanja vrata ne vodijo v prazno, streha se računsko ujema, garaža je le tam, kamor pride avto, hiša ni
+   vkopana in ne lebdi, tloris ostane v ovoju lege, naklon strehe in površina sta po OPN.
+3. Napake gredo v popravek načrta (največ dvakrat). 3D stran se piše šele nato in načrt prevzame. Če napaka ostane, obvelja načrt z najmanj napakami, izpis pa opozori.
+
+Načrt je v strani v `<script id="nacrt">`. Ob popravku ga Claude spremeni skupaj z modelom; če bi popravek vnesel logično napako, se enkrat ponovi, nato se odda z opozorilom.
+Modeli izpred te spremembe načrta nimajo, zanje velja le preverba po gradnji; načrt dobijo s polno gradnjo. Enako dela gradnja na strežniku.
+Izid je v `rezultat.nacrt` (`narejen`, `napake`, `manjka` = prostori iz načrta, ki jih v kodi modela ni).
+
 ## Preverba modela po gradnji
 
 Popravek z 25. 12. 2026 je frčado (parcela 3061) naredil kot škatlo na zaprti strehi, polna gradnja pa steber brez podpore (720/1): pravila in

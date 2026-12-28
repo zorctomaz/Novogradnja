@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field, create_model
 
 from app import sadovnjak, zgradi
 from app.zgradi import dostop
+from app.zgradi import nacrt as nc
 from app.napake import NapakaObdelave
 from app.opn.branje import strosek_usd
 from app.opn.viri import sestej_porabo
@@ -261,26 +262,37 @@ def popravi_zgradi(claude, stara: str, povzetek: dict, seznam: list[str], *, mod
     osnova, T = izlusci_teren(stara.replace("\r\n", "\n"))
     if any(KONSTRUKCIJA.search(s) for s in seznam):
         osnova = zgradi.dodaj_gradnike(osnova)
-    dovoz = ""
+    dovoz, opis_dostopa = "", None
     if zadeva_garazo(osnova, seznam):
         osnova = zgradi.dodaj_gradnike(osnova, ("pripraviDovoz", "poDovozu", "narisiDovoz", "garaznaVrata"))
-        dovoz = "\n\n## Dostop z avtom (izračunala koda)\n" + json.dumps(dostop.do_obstojecega(T, tloris), ensure_ascii=False)
+        dovoz = "\n\n## Dostop z avtom (izračunala koda)\n" + json.dumps(opis_dostopa := dostop.do_obstojecega(T, tloris), ensure_ascii=False)
     vprasanje = "## Zahtevane spremembe\n" + "\n".join(f"- {s}" for s in seznam) + dovoz + "\n\n## Obstoječa stran\n" + osnova
-    poraba, tezave = {}, []
+    poraba, tezave, nelogicno, rezerva = {}, [], [], None
+    navodila = NAVODILA_ZGRADI + (nc.ZA_POPRAVEK if nc.OZNAKA.search(osnova) else "")
     for _ in range(2):
         dodatek = "\n\n## Prejšnji poskus ni uspel\n" + "\n".join(tezave) + "\nNapiši vse zamenjave znova." if tezave else ""
         with claude.beta.messages.stream(
-            model=model, max_tokens=60_000, system=NAVODILA_ZGRADI,
+            model=model, max_tokens=60_000, system=navodila,
             messages=[{"role": "user", "content": vprasanje + dodatek}], output_config={"effort": napor},
         ) as tok:
             odg = tok.get_final_message()
         poraba = sestej_porabo(poraba, odg.usage)
         besedilo = "".join(b.text for b in odg.content if getattr(b, "type", "") == "text").strip()
         if odg.stop_reason == "end_turn" and besedilo.startswith("BREZ SPREMEMB"):
+            if rezerva:
+                break
             raise BrezSprememb(_zetoni(poraba), porocilo(besedilo))
         html, tezave = uporabi(osnova, besedilo) if odg.stop_reason == "end_turn" else (osnova, ["odgovor ni bil dokončan"])
-        if not tezave:
+        if tezave:
+            continue
+        nelogicno = nc.nove_napake(osnova, html, opis_dostopa)
+        if rezerva is None or len(nelogicno) < len(rezerva[1]):
+            rezerva = html, nelogicno, besedilo
+        if not nelogicno:
             break
+        tezave = ["Po popravku objekt ne bi bil logičen; popravi načrt IN model:", *nelogicno]
+    if rezerva:  # logična napaka, ki ostane tudi po drugem poskusu, gre v izpis kot opozorilo
+        html, nelogicno, besedilo = rezerva
     else:
         raise NapakaObdelave("Popravka ni bilo mogoče vnesti v obstoječo stran (" + "; ".join(tezave)[:300]
                              + "). Prejšnja različica je ostala. Popravek opišite drugače ali označite »Zgradi vse znova«.")
@@ -289,6 +301,8 @@ def popravi_zgradi(claude, stara: str, povzetek: dict, seznam: list[str], *, mod
          "poraba": poraba | {"model": model}, "izdelava_usd": usd, "opn_usd": 0.0, "skupaj_usd": usd,
          "cas_s": round(time.monotonic() - zacetek, 1)}
     html = zgradi.vstavi(html, T)
+    if nc.OZNAKA.search(osnova):
+        povzetek = povzetek | {"nacrt": {"narejen": True, "napake": list(dict.fromkeys(nelogicno + nc.napake_strani(html)))}}
     return Rezultat(povzetek | {"stroski": s, "velikost_kb": round(len(html.encode()) / 1024),
                                 "porocilo": porocilo(besedilo)}, {
         "model.html": (html.encode(), "text/html; charset=utf-8"),
