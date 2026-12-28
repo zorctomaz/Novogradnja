@@ -33,9 +33,9 @@ NAJVEC_ZELJA = 40  # moj.html pošlje zadnjih 40 želja; starejše niso odstranj
 class BrezSprememb(Exception):
     """Zahtevana sprememba tega dela ne zadeva; ostane prejšnja različica."""
 
-    def __init__(self, zetoni: int):
+    def __init__(self, zetoni: int, porocilo: dict | None = None):
         super().__init__("brez sprememb")
-        self.zetoni = zetoni
+        self.zetoni, self.porocilo = zetoni, porocilo
 
 
 @dataclass
@@ -176,22 +176,39 @@ Vsak dodan ali spremenjen del naredi tako, kot bi ga zgradili v resnici, in prav
   previs brez stebrov sega največ 2 m, nič ne visi v zraku.
 Mesto `/*TEREN*/null` pusti pri miru: tja koda vstavi teren.
 
-Odgovori samo z zamenjavami, brez razlage in brez oznak ```. Vsaka ima natanko to obliko:
+Odgovori samo z zamenjavami in poročilom, brez druge razlage in brez oznak ```. Vsaka ima natanko to obliko:
 <<<<<<< ISCI
 vrstice, dobesedno prepisane iz strani
 =======
 nove vrstice
 >>>>>>> ZAMENJAJ
 
+Pri daljšem opisu pojdi skozi vse zahteve po vrsti. Sprememba napisa ali legende ni izvedba zahteve: šteje le, kar se vidi v modelu.
+Za zamenjavami dodaj poročilo za stranko, vsako zahtevo v svojo vrstico, s kratkimi vsakdanjimi besedami:
+IZVEDENO: kaj je v modelu zdaj drugače
+NI IZVEDENO: katera zahteva ni uresničena ali je le delno, in zakaj (npr. zahteva nov tloris, krši OPN, velja za drugo parcelo)
+Zahtev, ki jih je izpolnjevala že prejšnja stran, ne naštevaj.
+
 Besedilo za ISCI se mora v strani pojaviti natanko enkrat; naj bo čim krajše, a enolično. Zamenjave se izvedejo po
 vrsti in se ne smejo prekrivati. Nove spremenljivke definiraj pred uporabo. Če nobena sprememba te strani ne zadeva,
-odgovori samo: BREZ SPREMEMB
+namesto zamenjav napiši: BREZ SPREMEMB
+in pod to vrstice NI IZVEDENO.
 Gozdnega vrta (drevja, grmov in zelišč ob objektu) ne riši in ne popravljaj: zasnuje ga ločen del s seznamom rastlin."""
 
 # pri teh spremembah dobi stran gradnike za frčado in steber, če jih še nima
 KONSTRUKCIJA = re.compile(r"fr[cč]ad|streh|stre[sš]n|mansard|podstre[sš]|steb|nosil|gred|okn|balkon|previs|nadstre[sš]|teras|v zraku", re.I)
 
 BLOK = re.compile(r"^<{7} ISCI\n(.*?)\n={7}\n(.*?)\n?^>{7} ZAMENJAJ\s*$", re.S | re.M)
+
+
+POROCILO = re.compile(r"^[ \t*-]*(NI )?IZVEDENO:[ \t*]*(\S.*)$", re.M)
+
+
+def porocilo(odgovor: str) -> dict:
+    """Kaj je Claude po svojih besedah spremenil in česa ni mogel; stranka to vidi ob koncu popravka."""
+    vrstice = POROCILO.findall(BLOK.sub("", odgovor.replace("\r\n", "\n")))
+    return {"izvedeno": [b.strip()[:300] for ni, b in vrstice if not ni][:40],
+            "neizvedeno": [b.strip()[:300] for ni, b in vrstice if ni][:40]}
 
 
 def izlusci_teren(html: str) -> tuple[str, dict]:
@@ -236,7 +253,7 @@ def popravi_zgradi(claude, stara: str, povzetek: dict, seznam: list[str], *, mod
         poraba = sestej_porabo(poraba, odg.usage)
         besedilo = "".join(b.text for b in odg.content if getattr(b, "type", "") == "text").strip()
         if odg.stop_reason == "end_turn" and besedilo.startswith("BREZ SPREMEMB"):
-            raise BrezSprememb(_zetoni(poraba))
+            raise BrezSprememb(_zetoni(poraba), porocilo(besedilo))
         html, tezave = uporabi(osnova, besedilo) if odg.stop_reason == "end_turn" else (osnova, ["odgovor ni bil dokončan"])
         if not tezave:
             break
@@ -248,7 +265,8 @@ def popravi_zgradi(claude, stara: str, povzetek: dict, seznam: list[str], *, mod
          "poraba": poraba | {"model": model}, "izdelava_usd": usd, "opn_usd": 0.0, "skupaj_usd": usd,
          "cas_s": round(time.monotonic() - zacetek, 1)}
     html = zgradi.vstavi(html, T)
-    return Rezultat(povzetek | {"stroski": s, "velikost_kb": round(len(html.encode()) / 1024)}, {
+    return Rezultat(povzetek | {"stroski": s, "velikost_kb": round(len(html.encode()) / 1024),
+                                "porocilo": porocilo(besedilo)}, {
         "model.html": (html.encode(), "text/html; charset=utf-8"),
         "teren.json": (json.dumps(T, separators=(",", ":")).encode(), "application/json"),
     })
