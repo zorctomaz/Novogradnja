@@ -20,7 +20,7 @@ def test_znane_vrste_in_gilde_imajo_ceno():
 
 def test_katalog_ima_veljavna_polja_izbora():
     from app.sadovnjak.nastavitve import KATALOG
-    pasovna, cvetje = {"visoka", "nizka"}, set(sadovnjak.cvetje.POLJA.values())
+    pasovna, cvetje = {"visoka", "nizka"}, set(sadovnjak.cvetje.POLJA.values()) | {"pas_sonce", "pas_senca"}
     assert set(KATALOG.values()) == pasovna | {"grmovnice_senca", "grmovnice_sonce", "ziva_meja", "zacimbe_vlazne", "zacimbe_suhe"} | cvetje
     assert set(KATALOG.values()) - pasovna - cvetje <= set(sadovnjak.Izbor.model_fields)
     assert all(len(v) == 3 or v[4] in ("", "p", "j") for v in CENIK["vrste"].values())

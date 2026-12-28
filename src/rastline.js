@@ -107,6 +107,18 @@ def(['Plazeči skrečnik'],{f:'preproga',lt:'oval',lc:'#4a6a40',ls:.05,n:38,fl:'
 def(['Dišeča perla'],{f:'preproga',lt:'compound',lc:'#5a9a48',ls:.05,n:42,fl:'#ffffff',flT:'umbel',flN:28,flR:.068});
 def(['Plahtica'],{f:'preproga',lt:'lobed',lc:'#86aa5a',ls:.06,n:36,fl:'#d2d850',flT:'umbel',flN:20,flR:.121});
 def(['Balkanska krvomočnica'],{f:'preproga',lt:'lobed',lc:'#5f9048',ls:.06,n:40,fl:'#d873a8',flT:'flower',flN:25,flR:.061});
+/* rože v pasu ob hiši (vsak mesec prevladuje druga) */
+def(['Narcise (pas)'],{f:'roza',lt:'needle',lc:'#5a8a4a',ls:.06,n:16,fl:'#f7d63a',flT:'flower',flN:12,flR:.1});
+def(['Teloh'],{f:'roza',lt:'lobed',lc:'#3f6a3c',ls:.06,n:22,fl:'#fbf7ee',flT:'flower',flN:13,flR:.12});
+def(['Spomladanska resa'],{f:'preproga',lt:'needle',lc:'#4f7a48',ls:.05,n:40,fl:'#d85f98',flT:'klas',flN:46,flR:.13});
+def(['Nizka rudbekija'],{f:'roza',lt:'oval',lc:'#4a7a38',ls:.06,n:24,fl:'#f2b81e',flT:'slamnik',flN:20,flR:.12});
+def(['Hermelika'],{f:'roza',lt:'round',lc:'#86a883',ls:.06,n:26,fl:'#c9587a',flT:'umbel',flN:13,flR:.17});
+def(['Grmičasta astra'],{f:'roza',lt:'narrow',lc:'#4f7c40',ls:.05,n:28,fl:'#8d78d6',flT:'marjetica',flN:38,flR:.075});
+def(['Vrtna krizantema'],{f:'roza',lt:'lobed',lc:'#557a48',ls:.05,n:28,fl:'#d9783a',flT:'marjetica',flN:32,flR:.09});
+def(['Astilba'],{f:'roza',lt:'feather',lc:'#4a7a3c',ls:.08,n:24,fl:'#e08ab4',flT:'klas',flN:16,flR:.3});
+def(['Hosta'],{f:'roza',lt:'oval',lc:'#6d9a58',ls:.1,n:26,fl:'#b7a3dc',flT:'klas',flN:11,flR:.24});
+def(['Japonska anemona'],{f:'roza',lt:'lobed',lc:'#4d7c40',ls:.07,n:24,fl:'#f3c3d6',flT:'flower',flN:18,flR:.105});
+def(['Bršljanasta ciklama'],{f:'roza',lt:'round',lc:'#5d8462',ls:.045,n:20,fl:'#e58ab6',flT:'flower',flN:22,flR:.06});
 /* razlike v rasti: k višina najširšega dela krošnje, vod = osrednji poganjek do vrha (hruška, češnja) */
 for(const [v,o] of Object.entries({Jablana:{k:.5},'Hruška':{k:.3,vod:1},'Češnja':{k:.42,vod:1},'Češplja':{k:.52},Renkloda:{k:.5},Vinogradniška:{k:.62},Marelica:{k:.58},Kutina:{k:.5},'Mušmula':{k:.48},Sibirska:{k:.66},Goumi:{k:.5},'Kovačnik':{k:.55}}))for(const n in SPEC)if(n.split(' ')[0]==v)SPEC[n]={...SPEC[n],...o};
 /* drevesa okolice (niso v načrtu vrta) */
