@@ -715,13 +715,14 @@ function drsnikLeta(obdobje, obLetu) {
   return { vidno: (da) => { if (!da) ustavi(); sk.style.display = da ? sonce ? '' : 'flex' : 'none'; } };
 }
 
-// Vrt okoli hiše (plan.okoli_hise): načrt pozna le okvirno mesto hiše, zato izpustimo rastline, ki bi stale v objektu,
-// na terasi ali poti. Teren in druge velike ploskve ne štejejo, drevesa okolice tudi ne.
-function brezObjekta(scene, plan, ray, tla, samoCvetje) {
-  const drevo = (o) => { for (let g = o.parent; g && g !== scene; g = g.parent) if (g.children.length <= 8 && g.children.some((x) => x.geometry && /^(Icosahedron|Dodecahedron)G/.test(x.geometry.type))) return true; return false; };
+// Načrt vrta pozna le zazidljivi del ali okvirno mesto hiše, ne pa njene prave lege in terase (ta lahko sega tudi čez
+// zazidljivi del), zato izpustimo rastline, ki bi stale v objektu, na terasi ali poti. Teren in druge velike ploskve ne štejejo, drevesa okolice tudi ne.
+function brezObjekta(scene, plan, ray, tla) {
+  const drevo = (o) => { for (let g = o.parent; g && g !== scene; g = g.parent) if (g.children.length <= 8 && (g.children.some((x) => x.geometry && /^(Icosahedron|Dodecahedron)G/.test(x.geometry.type))
+    || g.children.length > 1 && g.children.every((x) => x.geometry && /^(Cylinder|Sphere|Cone)G/.test(x.geometry.type)))) return true; return false; };
   const b = new THREE.Box3(), v = new THREE.Vector3(), trdno = [], okvirji = [];
   scene.updateMatrixWorld(true);
-  scene.traverse((o) => {
+  scene.traverseVisible((o) => {
     if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.geometry.attributes.position || drevo(o)) return;
     b.setFromObject(o).getSize(v);
     if (Math.max(v.x, v.z) <= 25) { trdno.push(o); okvirji.push([b.min.x, b.max.x, b.min.z, b.max.z]); }
@@ -729,18 +730,20 @@ function brezObjekta(scene, plan, ray, tla, samoCvetje) {
   const dol = new THREE.Vector3(0, -1, 0);
   const zaseda = (x, z) => {
     if (!okvirji.some(([a, b_, c, d]) => x >= a && x <= b_ && z >= c && z <= d)) return false;  // žarek le, kjer kaj stoji
-    const y = tla(x, z);
     ray.set(new THREE.Vector3(x, 2000, z), dol);
-    return y != null && ray.intersectObjects(trdno, false).some((h) => h.point.y > y + 0.12);
+    const nad = ray.intersectObjects(trdno, false);
+    if (!nad.length) return false;  // višina terena je počasna, zato jo iščemo le pod objektom
+    const y = tla(x, z);
+    return y != null && nad[0].point.y > y + 0.12;
   };
   const ODMIK = { canopy: 2, low: 1.5, shrub: 0.8, hedge: 0.8, herb: 0.4, flower: 1, grass: 1, cover: 1 };  // 1 m: pred vrati ostane prehod
   const prosto = (k, x, z) => { const r = ODMIK[k] || 0.3; return ![[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([a, c]) => zaseda(x + a, z + c)); };
-  const plants = plan.plants.filter((p) => samoCvetje && !CVETJE.has(p.k) || prosto(p.k, p.p[0], p.p[2]));
+  const plants = plan.plants.filter((p) => prosto(p.k, p.p[0], p.p[2]));
   // če bi odpadla večina, prizora nismo prav prepoznali: raje pokažemo cel načrt
   if (plants.length < plan.plants.length * 0.4) return plan;
   const count = {};
   for (const k of ['canopy', 'low', 'shrub', 'hedge', 'herb', ...CVETJE]) count[k] = plants.filter((p) => p.k === k).length;
-  return { ...plan, plants, guild: (plan.guild || []).filter((g) => samoCvetje || prosto('guild', g[1], g[3])), stats: { ...plan.stats, count } };
+  return { ...plan, plants, guild: (plan.guild || []).filter((g) => prosto('guild', g[1], g[3])), stats: { ...plan.stats, count } };
 }
 
 const KOSENO = '#93b45a';  // pokošena trata: poti in igrišče
@@ -757,7 +760,7 @@ function dodaj(renderer, scene, camera) {
     return z_.length ? z_[z_.length - 1].point.y : null; // najnižji zadetek = teren
   };
   const imaCvetje = plan.plants.some((p) => CVETJE.has(p.k));
-  if (plan.okoli_hise || imaCvetje) plan = brezObjekta(scene, plan, ray, tla, !plan.okoli_hise);
+  plan = brezObjekta(scene, plan, ray, tla);
   const drevje = plan.plants.filter((p) => p.k === 'canopy' || p.k === 'low'), vz = (drevje.length ? drevje : plan.plants).slice(0, 15);
   const razlike = vz.map((p) => { const y = tla(p.p[0], p.p[2]); return y == null ? null : y - p.p[1]; }).filter((v) => v != null).sort((a, b) => a - b);
   const dy = razlike.length ? razlike[Math.floor(razlike.length / 2)] : 0;
@@ -850,12 +853,25 @@ function dodaj(renderer, scene, camera) {
     d.addEventListener('toggle', () => { razprto = d.open; });
     kart.append(d);
   };
-  obSkritih = () => { if (naCas(danIzbirnika(obdobje), leto) && vrt.visible) risi(); };
+  // opozorilo, kadar so rastline skrite na plošči »Vrt« (sicer je videti, kot da vrta ni); gumb jih tam znova vklopi
+  const opoz = document.createElement('div'), opozT = document.createElement('div'), opozG = document.createElement('button');
+  opoz.style.cssText = 'order:-1;background:#b35234;color:#fff;border-radius:10px;padding:8px 10px';
+  opozG.type = 'button'; opozG.textContent = 'Pokaži rastline';
+  opozG.style.cssText = 'display:block;margin-top:6px;min-height:36px;padding:0 14px;border:0;border-radius:999px;background:#fffaf1;color:#4a2f22;font:600 13px system-ui,sans-serif;cursor:pointer';
+  opozG.addEventListener('click', () => parent.postMessage({ ng: 'pokaziRastline' }, '*'));
+  opoz.append(opozT, opozG); c.append(opoz);
+  const opozori = () => {
+    const s = vse.filter((p) => skrite.has(p.k + '/' + p.sp)).length;  // brez slojev, ki jih izklopi gumb v pogledu
+    opoz.hidden = !s || !vrt.visible;
+    opozT.textContent = `${s === vse.length ? 'Vse rastline so skrite' : `Skritih je ${s} od ${vse.length} rastlin`} (plošča »Vrt«, »Prikaz v 3D modelu«).`;
+  };
+  opozori();
+  obSkritih = () => { opozori(); if (naCas(danIzbirnika(obdobje), leto) && vrt.visible) risi(); };
   const drsnik = drsnikLeta(obdobje, (l) => { leto = l; if (naCas(danIzbirnika(obdobje), leto)) { pokaziLeto(); if (vrt.visible) risi(); } });
   for (const [g, kaj] of [[gumb, 'gozd'], [gCvet, 'cvetje']]) if (g) g.addEventListener('click', () => {
     const da = vidno[kaj] = !vidno[kaj];
     prikazi(); naCas(danIzbirnika(obdobje), leto);
-    g.setAttribute('aria-pressed', da); g.style.background = da ? '#b35234' : '#6b4f3f'; drsnik.vidno(vrt.visible); risi();
+    g.setAttribute('aria-pressed', da); g.style.background = da ? '#b35234' : '#6b4f3f'; drsnik.vidno(vrt.visible); opozori(); risi();
   });
   if (!document.documentElement.classList.contains('tour')) {
     let g = document.getElementById('ngDesno');

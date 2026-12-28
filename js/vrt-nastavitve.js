@@ -197,6 +197,8 @@
   }
   // rastline odprtega 3D pogleda (ogled.html); null = vrta v pogledu ni
   function vPogledu(m) { model = m; izrisi(); }
+  // gumb »Pokaži rastline« v 3D pogledu: vse, kar je v odprtem modelu; iz modela že izpuščene ostanejo izpuščene
+  function pokaziVse() { if (!n || !model) return; skrij(model.rastline, false); spremenjeno(); izrisi(); }
   // zadnja zasnova vrta za vpisano parcelo (rezultat obdelave) ali null
   function zasnova(rezultat) {
     r = rezultat && rezultat.izbor ? rezultat : null; izbor = izIzbora(r && r.izbor);
@@ -233,5 +235,5 @@
     if (vrnjene) d.push("znova prikazano: " + vrnjene);
     return d.join("; ");
   }
-  window.NGVrt = { pripravi, zasnova, preberi: () => shranjeno, zaObdelavo, sprememba, vseSkrite, vPogledu, obPrikazu: (f) => { obPrikazu = f; }, prazen: () => n.izklopljeni.length === SLOJI.length && !(n.cvetje && vrsteCvetja(CVETJE.flatMap((x) => x[2])).some((x) => !n.cvetje_brez.includes(x))) };
+  window.NGVrt = { pripravi, zasnova, preberi: () => shranjeno, zaObdelavo, sprememba, vseSkrite, vPogledu, pokaziVse, obPrikazu: (f) => { obPrikazu = f; }, prazen: () => n.izklopljeni.length === SLOJI.length && !(n.cvetje && vrsteCvetja(CVETJE.flatMap((x) => x[2])).some((x) => !n.cvetje_brez.includes(x))) };
 })();

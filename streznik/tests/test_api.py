@@ -81,6 +81,20 @@ def test_neznana_vrsta_in_slab_vhod(odjemalec, supabase, zeton):
     assert odjemalec.post("/opravila", headers=h, json={"projekt_id": "x", "vrsta": "preizkus"}).status_code == 422
 
 
+def test_dolg_opis_je_sprejet(odjemalec, supabase, zeton, monkeypatch):
+    from dataclasses import replace
+    from app import vrste
+    from app.vrste import Rezultat
+    monkeypatch.setitem(vrste.VRSTE, "sadovnjak", replace(vrste.VRSTE["sadovnjak"], obdelaj=lambda *a, **k: Rezultat({})))
+    projekt(supabase, funkcije=("sadovnjak",))
+    h = {"Authorization": f"Bearer {zeton('u-1')}"}
+    telo = lambda zelja: {"projekt_id": P1, "vrsta": "sadovnjak", "vhod": {"ko": "1432", "st": "861", "zelje": [zelja]}}
+    opis = "več češenj " * 9000
+    assert odjemalec.post("/opravila", headers=h, json=telo(opis)).status_code == 202
+    assert supabase.obdelave[0]["vhod"]["zelje"] == [opis]
+    assert odjemalec.post("/opravila", headers=h, json=telo("č" * 800_000)).status_code == 413
+
+
 def test_funkcija_ni_v_narocilu(odjemalec, supabase, zeton, monkeypatch):
     from app import vrste
     monkeypatch.setitem(vrste.VRSTE, "samo_opn", vrste.Vrsta(vrste.preizkus.Vhod, vrste.preizkus.obdelaj, "opn"))

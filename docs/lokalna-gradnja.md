@@ -108,6 +108,7 @@ Plošča »Vrt« (`js/vrt-nastavitve.js`) nastavi vrste rastlin, gostoto (10–1
 Shrani se v `vrt.skrito` kot »sloj/vrsta«. Ob »Posodobi« (tudi brez besedila) ali »Obdelaj vrt« koda skrite rastline izpusti iz
 končnega razporeda, brez žetonov: mesta ostanejo prazna, vse drugo je enako, seznam pa ostane v `plan.json` (`skrito`), da jih je mogoče
 vrniti. Odstranjena vrsta (`vrt.odstrani`) je drugo: njena mesta dobijo druge vrste. Do obdelave cene in izvoz štejejo tudi skrite rastline.
+Dokler je kaj skrito, 3D pogled nad kartico vrta kaže opozorilo z gumbom »Pokaži rastline«, ki kljukice znova vklopi in shrani.
 
 Rože, trave in pokrovne rastline namesto trate (`vrt.cvetje`, `cvetje_brez`, `trata`, `igrisce`) so opisane v
 [vrt-brez-kosnje.md](vrt-brez-kosnje.md). Plošča jih privzeto vklopi; vrt brez ključa `cvetje` jih nima.
