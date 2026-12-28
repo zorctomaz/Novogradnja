@@ -179,7 +179,7 @@
       if (odprta === b.dataset.plosca) zapri(); else odpri(b.dataset.plosca);
     });
     pas.querySelector("header button").addEventListener("click", () => {
-      if (vKorakih()) location.href = "moj.html"; else zapri();  // vnos ostane v osnutku in v projektu
+      if (vKorakih()) location.href = "moj.html"; else zapri();  // nedokončan prvi zahtevek se v projekt ne shrani
     });
     addEventListener("keydown", (e) => { if (e.key === "Escape" && !vKorakih()) zapri(); });
     addEventListener("message", (e) => {

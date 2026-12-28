@@ -74,6 +74,20 @@
     const mojId = async () => { const { data } = await (await c()).auth.getSession(); return data.session ? data.session.user.id : null; };
     const uporabnikIz = (u) => u && { id: u.id, email: u.email, ponudnik: (u.app_metadata && u.app_metadata.provider) || "email" };
 
+    // pobriše vse datoteke v mapi vedra, tudi v podmapah (podmapa na seznamu nima id)
+    async function pobrisiMapo(vedro, mapa) {
+      for (let i = 0; i < 50; i++) {
+        const { data, error } = await vedro.list(mapa, { limit: 1000 });
+        if (error) throw error;
+        if (!data.length) return;
+        for (const m of data.filter((x) => !x.id)) await pobrisiMapo(vedro, `${mapa}/${m.name}`);
+        const poti = data.filter((x) => x.id).map((x) => `${mapa}/${x.name}`);
+        if (!poti.length) continue;
+        const r = await vedro.remove(poti);
+        if (r.error || !r.data.length) throw r.error || new Error("shramba izbrisa ni dovolila");
+      }
+      throw new Error("mapa ni prazna");
+    }
     // predpona popravka, ki ga delavec uveljavi brez Claude (lokalno/popravek.py)
     const NASTAVITVE_VRTA = "Nastavitve vrta: ";
     async function vhodVerzije(db, projektId, verzija, vrsta) {
@@ -181,6 +195,24 @@
       async smemNovProjekt() {
         const { data, error } = await (await c()).rpc("smem_nov_projekt");
         return !error && data === true;
+      },
+      // trajen izbris lastnega projekta (RPC preveri lastnika); datoteke se pobrišejo takoj za njim
+      async izbrisiProjekt(id) {
+        const { error } = await (await c()).rpc("izbrisi_projekt", { p_projekt: id });
+        if (error) throw new Napaka(prevod(error));
+        await this.pospraviIzbrisane();
+      },
+      // pobriše datoteke izbrisanih projektov; kar ne uspe, ostane za naslednje odprtje strani
+      async pospraviIzbrisane() {
+        try {
+          const db = await c(), { data, error } = await db.from("izbrisani_projekti").select("id").is("ocisceno", null);
+          if (error) throw error;
+          for (const { id } of data) {
+            for (const vedro of ["rezultati", "vzori"]) await pobrisiMapo(db.storage.from(vedro), id);
+            const { error: e2 } = await db.rpc("potrdi_ocisceno", { p_projekt: id });
+            if (e2) throw e2;
+          }
+        } catch (e) { console.warn("Datotek izbrisanega projekta še ni bilo mogoče pobrisati:", (e && e.message) || e); }
       },
       async shraniProjekt(id, sprememba) {
         const { data, error } = await (await c()).from("projekti").update(sprememba).eq("id", id).select().single();
@@ -455,6 +487,14 @@
         Object.assign(p, sprememba, { spremenjeno: new Date().toISOString() }); shrani();
         return p;
       },
+      async izbrisiProjekt(pid) {
+        await zakasni(200);
+        if (!st.projekti.some((x) => x.id === pid && st.uporabnik && x.lastnik === st.uporabnik.id)) throw new Napaka("Projekt ne obstaja.");
+        st.projekti = st.projekti.filter((x) => x.id !== pid);
+        st.spremembe = st.spremembe.filter((x) => x.projekt_id !== pid);
+        st.obdelave = st.obdelave.filter((x) => x.projekt_id !== pid); shrani();
+      },
+      async pospraviIzbrisane() {},
       async zgodovina(pid) { return st.spremembe.filter((s) => s.projekt_id === pid).slice().reverse().slice(0, 50); },
       // samo v predstavitvenem načinu: »nabiralnik« namesto pravega e-maila
       nabiralnik() { return st.posta.slice(0, 20); },

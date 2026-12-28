@@ -55,6 +55,12 @@
   .vd body fieldset.sk{margin-top:8px}
   .zacetek{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:20px}
   .projekti button small{display:block;font-weight:400;font-size:13px;opacity:.8}
+  .projekti .pr{display:flex;align-items:center;max-width:100%}.projekti .pr [data-id]{border-radius:999px 0 0 999px;border-right:0;min-width:0;overflow-wrap:anywhere;text-align:left}
+  .projekti .pr [data-izbrisi]{align-self:stretch;min-width:44px;padding:0 6px 0 0;border-radius:0 999px 999px 0;font-size:22px;line-height:1;color:var(--mut)}
+  .projekti .pr:has([aria-pressed=true]) [data-izbrisi]{border-color:var(--brick)}.projekti .pr [data-izbrisi]:hover{color:var(--err)}
+  #izbrisOkno{width:min(440px,calc(100vw - 32px));box-sizing:border-box;border:0;border-radius:16px;padding:22px 24px;background:var(--card);color:var(--ink)}
+  #izbrisOkno::backdrop{background:rgba(46,29,21,.6)}#izbrisOkno p{margin:10px 0 0;overflow-wrap:anywhere}
+  #izbrisOkno .vrsta{justify-content:flex-end;margin-top:18px}#bIzbrisi{background:var(--err);color:var(--card)}
   .zacetek>.btn{min-height:56px;padding:0 30px;font-size:18px}
   .zacetek details{flex:1 1 260px}.zacetek summary{cursor:pointer;color:var(--mut);font-size:15px;min-height:44px;display:flex;align-items:center}
 .vzor-vnos{position:absolute;width:1px;height:1px;opacity:0}label[for=vzorVnos]:has(+ .vzor-vnos:focus-visible){outline:3px solid currentColor;outline-offset:2px}
@@ -161,6 +167,13 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
           </form>
         </details>
       </div>
+      <dialog id="izbrisOkno" aria-labelledby="izbrisNaslov">
+        <h2 id="izbrisNaslov">Izbrišem projekt za vedno?</h2>
+        <p>Projekt <b id="izbrisIme"></b> bo izbrisan za vedno, skupaj z vsemi 3D modeli, zasnovami vrta, slikami in zgodovino. Tega ni mogoče razveljaviti.</p>
+        <p id="izbrisPlacan" hidden>Projekt ste plačali. Z izbrisom se plačilo ne povrne, za nov projekt je potrebno novo naročilo.</p>
+        <div id="izbrisNapaka" class="obv err" role="alert" style="margin-top:12px" hidden></div>
+        <div class="vrsta"><button class="btn g" type="button" id="bIzbrisNe" autofocus>Prekliči</button><button class="btn" type="button" id="bIzbrisi">Izbriši za vedno</button></div>
+      </dialog>
       <div id="obvKoda" class="obv" role="status" style="margin-top:12px" hidden></div>
       <!-- samo dokler uporabnik nima nobenega projekta -->
       <div class="izbire" id="izbire" role="list" style="margin-top:18px" hidden></div>
@@ -205,6 +218,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
           <button class="btn g" type="button" id="krNazaj">Nazaj</button>
           <button class="btn p" type="submit" id="krNaprej" disabled>Naprej</button>
         </div>
+        <p class="kr-le mut small" data-pl="parcela" style="margin-top:12px">Vneseno se shrani v projekt šele, ko kliknete »Obdelaj«.</p>
       </form>
 
       <div>
@@ -293,7 +307,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
 
 <script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261228f"></script>
+<script src="js/zaledje.js?v=20261228h"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
 <script src="js/izvoz.js?v=20261228b"></script>
@@ -381,8 +395,8 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     const vec = projekti.length > 1;
     $("#hApp").textContent = vec ? "Moji projekti" : "Moj projekt";
     if (!VD) document.title = $("#hApp").textContent + " · Zgradimo";
-    $("#izbiraProjekta").hidden = !vec;
-    $("#izbiraProjekta").innerHTML = vec ? projekti.map((p) => { const par = parcelaProjekta(p); return `<button type="button" data-id="${esc(p.id)}">${esc(p.naziv)}<small>${par.st ? "parcela " + esc(par.st) + (par.ko ? ", k. o. " + esc(par.ko) : "") : "brez parcele"}</small></button>`; }).join("") : "";
+    $("#izbiraProjekta").hidden = !ima;
+    $("#izbiraProjekta").innerHTML = projekti.map((p) => { const par = parcelaProjekta(p); return `<div class="pr"><button type="button" data-id="${esc(p.id)}">${esc(p.naziv)}<small>${par.st ? "parcela " + esc(par.st) + (par.ko ? ", k. o. " + esc(par.ko) : "") : "brez parcele"}</small></button><button type="button" data-izbrisi="${esc(p.id)}" aria-label="Izbriši projekt ${esc(p.naziv)}" title="Izbriši projekt">×</button></div>`; }).join("");
     izberiDoma((privzetiProjekt(domaId) || {}).id);
     oznaciNov();
     $("#izbire").innerHTML = ima ? "" : IZBIRE.map(([k, naslov, opis, , izd, cena, ikona]) => `<article class="izb zakl" role="listitem">
@@ -394,7 +408,36 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       </article>`).join("");
   }
 
-  // še nedotaknjen prazen projekt gradnje: »Nov projekt« ga odpre znova, da se prazni ne nabirajo
+  // Nov projekt brez naročila je do »Obdelaj« samo na strani (nov: true); v bazi nastane v shraniVnos.
+  const NOV = "nov";
+  async function osnutekProjekta() {
+    const paket = (await NG.izdelki()).find((i) => i.id === "paket");
+    return { id: NOV, nov: true, izdelek: "paket", funkcije: paket.funkcije, naziv: `Projekt ${projekti.length + 1}`, nastavitve: {}, stanje: "prejeto" };
+  }
+  // izbris projekta: »×« na seznamu odpre opozorilo, izbriše šele »Izbriši za vedno«
+  let zaIzbris = null;
+  function vprasajIzbris(id) {
+    zaIzbris = projekti.find((p) => p.id === id);
+    if (!zaIzbris) return;
+    $("#izbrisIme").textContent = `»${zaIzbris.naziv}«`; $("#izbrisPlacan").hidden = !zaIzbris.narocilo_id;
+    obvesti($("#izbrisNapaka"), ""); $("#izbrisOkno").showModal();
+  }
+  async function izbrisi() {
+    const p = zaIzbris, b = $("#bIzbrisi");
+    b.disabled = true; b.textContent = "Brišem …"; obvesti($("#izbrisNapaka"), "");
+    try {
+      await NG.izbrisiProjekt(p.id);
+      localStorage.removeItem(kljucOsnutka(p)); sessionStorage.removeItem("ng-opn-" + p.id);
+      if (localStorage.getItem("ng-projekt") === p.id) localStorage.removeItem("ng-projekt");
+      $("#izbrisOkno").close();
+      if (domaId === p.id) domaId = "";
+      await naloziProjekte();
+      obvesti($("#obvKoda"), `Projekt »${p.naziv}« je izbrisan.`, "ok");
+    } catch (e) { obvesti($("#izbrisNapaka"), e.message); }
+    finally { b.disabled = false; b.textContent = "Izbriši za vedno"; }
+  }
+
+  // še nedotaknjen prazen projekt gradnje (npr. plačan): »Nov projekt« ga odpre znova, da se prazni ne nabirajo
   const prazenProjekt = () => projekti.find((x) => x.funkcije.includes("model3d") && !Object.keys(x.nastavitve || {}).length && !verzije.some((o) => o.projekt_id === x.id));
   // cena na gumbu, kadar klik vodi na plačilo
   async function oznaciNov() {
@@ -419,7 +462,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     domaId = id || "";
     if (VD) return;
     if (id) { localStorage.setItem("ng-projekt", id); $("#bKonf").href = "ogled.html?projekt=" + encodeURIComponent(id); }
-    document.querySelectorAll("#izbiraProjekta button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.id === id)));
+    document.querySelectorAll("#izbiraProjekta [data-id]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.id === id)));
   }
 
   // ------------------------------------------------ konfigurator: ta stran je vdelana v ogled.html
@@ -437,12 +480,15 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     // zavihek »Iskalnik parcel« je kar zemljevid čez celo ploščo
     if (pl === "iskalnik" && izbran && izbran.funkcije.includes("iskalnik")) odpriIskalnik(true); else NGIskalnik.zapri();
   }
+  function izrisiProjekte(id) {
+    $("#projekti").innerHTML = projekti.length > 1 ? projekti.map((x) => `<button type="button" data-id="${x.id}" aria-pressed="${x.id === id}">${esc(x.naziv)}</button>`).join("") : "";
+  }
   function odpriProjekt(id) {
     const p = privzetiProjekt(id || (izbran && izbran.id));
     $("#delo").hidden = !p;
     if (!p) { izberiProjekt(null); javi("brezProjekta"); return; }
-    $("#projekti").innerHTML = projekti.length > 1 ? projekti.map((x) => `<button type="button" data-id="${x.id}" aria-pressed="${x.id === p.id}">${esc(x.naziv)}</button>`).join("") : "";
-    if (!samoOgled) localStorage.setItem("ng-projekt", p.id);
+    izrisiProjekte(p.id);
+    if (!samoOgled && !p.nov) localStorage.setItem("ng-projekt", p.id);
     izberiProjekt(p);
   }
   // ------------------------------------------------ prvi zahtevek po korakih na sredini zaslona
@@ -560,7 +606,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 
   // konfigurator z odprtim prvim vnosom: parcela, pri nakupu samega iskalnika pa iskalnik
   function odpriVnos(p) {
-    localStorage.setItem("ng-projekt", p.id);
+    if (!p.nov) localStorage.setItem("ng-projekt", p.id);
     location.href = `ogled.html?plosca=${p.funkcije.includes("parcela") ? "parcela" : "iskalnik"}&projekt=${encodeURIComponent(p.id)}`;
   }
 
@@ -590,13 +636,15 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   async function naloziProjekte() {
     try { projekti = await NG.projekti(); } catch (e) { projekti = []; obvesti($("#obvKoda"), e.message); }
     const zeleni = izbran ? izbran.id : qs.get("projekt");
-    const tuj = VD && zeleni && !projekti.some((p) => p.id === zeleni) ? await NG.tujProjekt(zeleni).catch(() => null) : null;
+    // tudi po osvežitvi strani: vnos se nadaljuje iz osnutka v brskalniku
+    if (VD && zeleni === NOV && await NG.smemNovProjekt()) projekti.unshift(await osnutekProjekta());
+    const tuj = VD && zeleni && zeleni !== NOV && !projekti.some((p) => p.id === zeleni) ? await NG.tujProjekt(zeleni).catch(() => null) : null;
     samoOgled = !!tuj;
     if (tuj) projekti = [{ ...tuj, funkcije: tuj.funkcije.filter((f) => f !== "iskalnik") }];
     pripraviOgled();
     await osveziVerzije();  // pred izbiro: privzet je projekt, ki je že zgrajen
     izrisiIzbire(); izrisiVerzije();
-    if (!VD) { naloziTuje(); return; }
+    if (!VD) { naloziTuje(); NG.pospraviIzbrisane(); return; }
     const opn = qs.get("opn");
     odpriProjekt(zeleni);
     pokaziPlosco();
@@ -688,6 +736,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 
   // slike primera: v nastavitvah projekta je [{ pot, ime }], datoteke so v zasebnem vedru »vzori«
   let vzori = [];
+  const vzorCaka = {};  // začasna pot -> slika prvega zahtevka; v shrambo gre šele ob »Obdelaj« (naloziCakajoce)
   const vzorUrl = {};  // pot -> naslov sličice, da se slika ne prenaša ob vsakem izrisu
   const JE_POVEZAVA = /https?:\/\/|www\./i;
   function izrisiVzore(v) {
@@ -719,13 +768,26 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       let slika;
       try { slika = await pomanjsaj(f); } catch { sporocilo = napaka = `Slike »${f.name}« ni mogoče odpreti. Shranite jo kot JPG ali PNG.`; continue; }
       try {
-        const pot = await NG.naloziVzor(p.id, slika);
+        let pot;
+        if (korak) { pot = "caka/" + crypto.randomUUID(); vzorCaka[pot] = slika; vzorUrl[pot] = URL.createObjectURL(slika); }
+        else pot = await NG.naloziVzor(p.id, slika);
         if (izbran !== p) return napaka;
         izrisiVzore([...vzori, { pot, ime: f.name.slice(0, 80) }]); oznaciSpremembo();
       } catch (e) { sporocilo = napaka = e.message; break; }
     }
     if (izbran === p) $("#vzorStanje").textContent = sporocilo;
     return napaka;
+  }
+
+  async function naloziCakajoce(projektId) {
+    if (!vzori.some((v) => vzorCaka[v.pot])) return;
+    const v = [];
+    for (const x of vzori) {
+      if (!vzorCaka[x.pot]) { v.push(x); continue; }
+      const pot = await NG.naloziVzor(projektId, vzorCaka[x.pot]);
+      vzorUrl[pot] = vzorUrl[x.pot]; v.push({ ...x, pot });
+    }
+    izrisiVzore(v);
   }
 
   let zelje = [];
@@ -791,7 +853,8 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   // ------------------------------------------------ samodejno shranjevanje
   // Vsaka sprememba gre takoj v osnutek v brskalniku (preživi osvežitev strani), v projekt pa se zapiše ob
   // »Obdelaj«, menjavi ali zaprtju plošče, menjavi projekta in izvozu. Tako zgodovina ne dobi zapisa za vsako črko.
-  const kljucOsnutka = (p) => "ng-osnutek-" + p.id;
+  // Prvi zahtevek po korakih se v projekt zapiše samo ob »Obdelaj«: nedokončan vnos projekta ne ustvari in ne spremeni.
+  const kljucOsnutka = (p) => "ng-osnutek-" + (p.nov ? NOV + "-" + uporabnik.id : p.id);
   const izBaze = (p) => zapis([p.naziv, p.nastavitve || {}]);  // osnutek velja le za različico, iz katere je nastal
   function oznaciSpremembo() {
     if (!izbran || samoOgled) return;
@@ -806,7 +869,10 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     let o = null;
     try { o = JSON.parse(localStorage.getItem(kljucOsnutka(p)) || "null"); } catch { o = null; }
     if (!o || o.osnova !== izBaze(p)) { localStorage.removeItem(kljucOsnutka(p)); return; }
-    izrisiPolja({ ...p, nastavitve: o.nastavitve });
+    // slike, ki še niso bile v shrambi, osvežitve strani ne preživijo
+    const n = o.nastavitve, vz = (n.vzori || []).filter((v) => !v.pot.startsWith("caka/") || vzorCaka[v.pot]), brezSlik = vz.length < (n.vzori || []).length;
+    izrisiPolja({ ...p, nastavitve: { ...n, vzori: vz } });
+    if (brezSlik) $("#vzorStanje").textContent = "Stran je bila osvežena, zato sliko dodajte znova.";
     $("#zeljaVnos").value = o.zelja || "";
     nastaviKorake(korak > 0);
     shraniVnos();
@@ -826,18 +892,31 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   }
   // zapiše vnos v projekt, ne da bi na novo izrisal polja (uporabnik lahko medtem piše naprej); vrne besedilo napake ali ""
   let shranjevanje = Promise.resolve("");
-  function shraniVnos() {
+  // obdelaj: klic iz »Obdelaj«; med prvim zahtevkom po korakih shrani samo ta
+  function shraniVnos(obdelaj = false) {
     const p = izbran;
-    if (!p || samoOgled) return Promise.resolve("");
+    if (!p || samoOgled || (korak && !obdelaj)) return Promise.resolve("");
     return (shranjevanje = shranjevanje.then(async () => {
       if (izbran !== p) return "";
-      const poslano = trenutno();
-      if (poslano === osnova) return "";
-      const prej = zapis(parcelaProjekta(p));
+      if (!p.nov && trenutno() === osnova) return "";
+      const prej = zapis(parcelaProjekta(p)), osnutek = kljucOsnutka(p);
+      let poslano, nov = null;
       try {
+        if (p.nov && !(nov = await NG.novProjekt())) throw new Error("ta račun novega projekta ne more ustvariti brez naročila.");
+        const id = nov ? nov.id : p.id;
+        await naloziCakajoce(id);
+        poslano = zapis({ ...vnos(), naziv: nov ? nov.naziv : p.naziv });
         // isti objekt, da tekoča opravila (nalaganje slik, spremljanje gradnje) ostanejo vezana na projekt
-        Object.assign(p, await NG.shraniProjekt(p.id, JSON.parse(poslano)));
-      } catch (e) { return e.message || "neznana napaka"; }
+        Object.assign(p, await NG.shraniProjekt(id, JSON.parse(poslano)));
+      } catch (e) {
+        if (nov) await NG.izbrisiProjekt(nov.id).catch(() => {});  // brez vnosa ne sme ostati prazen projekt
+        return e.message || "neznana napaka";
+      }
+      if (nov) {
+        delete p.nov; localStorage.removeItem(osnutek);
+        localStorage.setItem("ng-projekt", p.id); izrisiProjekte(p.id);
+        javiProjekt(p); javiRezultat();
+      }
       if (izbran !== p) { localStorage.removeItem(kljucOsnutka(p)); return ""; }
       osnova = poslano; oznaciSpremembo();
       javiProjekt(p); naloziZgodovino();
@@ -1036,7 +1115,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   function pripraviPaket(p) {
     $("#kartPaket").hidden = !imaPaket(p) || samoOgled;
     $("#paketNapake").hidden = true;
-    if (imaPaket(p) && NG.nacin !== "demo") osveziNapake(p);
+    if (imaPaket(p) && !p.nov && NG.nacin !== "demo") osveziNapake(p);
     lokHref = ""; lokTeklo = null; $("#bLokPrikazi").disabled = true; $("#lokStanje").hidden = true; obvesti($("#lokNapaka"), "");
     osveziLokalno(p);
   }
@@ -1061,7 +1140,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   }
   async function osveziLokalno(p) {
     clearTimeout(lokTik);
-    if (!imaPaket(p) || NG.nacin === "demo") return;
+    if (!imaPaket(p) || p.nov || NG.nacin === "demo") return;
     let v;
     try { v = await NG.lokalnaOpravila(p.id); } catch { if (izbran === p) lokTik = setTimeout(osveziLokalno, 30000, p); return; }
     if (izbran !== p) return;
@@ -1107,7 +1186,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       // potrjena vrsta objekta se shrani v projekt, da jo kažejo tudi vodnik, izvoz in seznam verzij
       const poljeVrste = $("#f-objekt-vrsta");
       if (izbor.vrsta && poljeVrste) poljeVrste.value = izbor.vrsta;
-      const napakaShr = await shraniVnos();
+      const napakaShr = await shraniVnos(true);
       if (napakaShr) { napaka("Sprememb ni bilo mogoče shraniti: " + napakaShr); return; }
       const p = izbran, n = preberiObrazec(), ima = (f) => p.funkcije.includes(f), vhod = {};
       if (ima("opn")) vhod.opn = { ko: String(n.parcela.ko), st: String(n.parcela.st), objekt: vhodObjekt(n.objekt || {}) };
@@ -1255,7 +1334,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     povezavaSkupaj();
   }
   async function naloziZgodovino() {
-    try { zgod = await NG.zgodovina(izbran.id); } catch { zgod = []; }
+    try { zgod = izbran.nov ? [] : await NG.zgodovina(izbran.id); } catch { zgod = []; }
     $("#zgod").innerHTML = zgod.length ? zgod.slice(0, 10).map((z, i) => `<li><span>${new Date(z.cas).toLocaleString("sl-SI", { dateStyle: "short", timeStyle: "short" })} <span class="mut">· ${esc(z.naziv)}</span></span>${samoOgled ? "" : `<button class="povezava small" type="button" data-i="${i}">Obnovi</button>`}</li>`).join("") : '<li class="mut">Ko projekt spremenite, se tu pokaže prejšnja različica.</li>';
   }
 
@@ -1317,12 +1396,15 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     finally { b.disabled = false; }
   });
   $("#bDrugEmail").addEventListener("click", () => { $("#fOtp").hidden = true; $("#fEmail").hidden = false; $("#prOtp").value = ""; });
-  $("#izbiraProjekta").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) { vseVerzije = false; izberiDoma(b.dataset.id); izrisiVerzije(); } });
+  $("#bIzbrisNe").addEventListener("click", () => $("#izbrisOkno").close());
+  $("#bIzbrisi").addEventListener("click", izbrisi);
+  $("#izbrisOkno").addEventListener("cancel", (e) => { if ($("#bIzbrisi").disabled) e.preventDefault(); });
+  $("#izbiraProjekta").addEventListener("click", (e) => { const x = e.target.closest("[data-izbrisi]"); if (x) { vprasajIzbris(x.dataset.izbrisi); return; } const b = e.target.closest("button[data-id]"); if (b) { vseVerzije = false; izberiDoma(b.dataset.id); izrisiVerzije(); } });
   $("#bNov").addEventListener("click", async () => {
     const b = $("#bNov"); b.disabled = true; obvesti($("#obvKoda"), "");
     try {
-      const p = prazenProjekt() || await NG.novProjekt();
-      if (p) odpriVnos(p); else location.href = "narocilo.html?izdelek=paket";
+      const p = prazenProjekt() || (await NG.smemNovProjekt() ? await osnutekProjekta() : null);
+      if (p) { localStorage.removeItem(kljucOsnutka(p)); odpriVnos(p); } else location.href = "narocilo.html?izdelek=paket";
     } catch (e) { obvesti($("#obvKoda"), e.message); }
     finally { b.disabled = false; }
   });
