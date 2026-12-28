@@ -42,12 +42,12 @@ def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None):
             osnova = teren_parcele(http, vhod.ko, vhod.st, vrt=True)
     except NapakaPIS as e:
         raise NapakaObdelave(str(e)) from e
-    T = sadovnjak.zemljisce_vrta(osnova)
+    povsod = bool(vhod.vrt and vhod.vrt.zazidljivo)
+    # mere objekta pridejo v podatkih projekta, tako kot pri 3D modelu
+    T = sadovnjak.zemljisce(osnova, vhod.projekt.get("objekt"), povsod)
     if T.get("area", 0) > sadovnjak.NAJVEC_M2:
         raise NapakaObdelave(f"Parcela je prevelika za samodejno zasnovo (največ {sadovnjak.NAJVEC_M2:,} m²).".replace(",", "."))
 
-    # mere objekta pridejo v podatkih projekta, tako kot pri 3D modelu
-    T = sadovnjak.okoli_hise(T, vhod.projekt.get("objekt"))
     stats = sadovnjak.statistika(T)
     sadovnjak.preveri_prostor(T, stats, vhod.vrt)  # pred klicem Claude, da žetoni ne gredo v nič
     navodilo = vhod.vrt.navodilo() if vhod.vrt else ""
@@ -58,11 +58,14 @@ def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None):
         izbor, izklopljeni = sadovnjak.uporabi(izbor, nas)
         nas = nas.model_copy(update={"izklopljeni": sorted(izklopljeni)})
     if osnova.get("vrt"):
-        izbor.opombe = [f"Vrt je na okoliški parceli {osnova['vrt']['st']}, ker na gradbeni parceli {vhod.st} zanj ni prostora. "
+        kje = (f"Vrt je na gradbeni parceli {vhod.st} in na okoliški parceli {osnova['vrt']['st']}." if povsod
+               else f"Vrt je na okoliški parceli {osnova['vrt']['st']}, ker na gradbeni parceli {vhod.st} zanj ni prostora.")
+        izbor.opombe = [f"{kje} "
                         "Preverite, da je parcela vaša.", *(o for o in izbor.opombe if "okoliški parceli" not in o)][:5]
     if T.get("okoli_hise"):
         prosto = "mesto za hišo in dovoz" if T["dovoz"] else "le mesto za hišo, ker ceste ob parceli nismo našli; dovoz določite sami"
-        izbor.opombe = [f"Vrt je okoli hiše, ker je parcela zazidljiva. Prosto je ostalo {prosto}.",
+        zakaj = "Vrt je okoli hiše, tudi na zazidljivem delu parcele." if povsod else "Vrt je okoli hiše, ker je parcela zazidljiva."
+        izbor.opombe = [f"{zakaj} Prosto je ostalo {prosto}.",
                         *(o for o in izbor.opombe if "Vrt je okoli hiše" not in o)][:5]
     plan = sadovnjak.razporedi(T, izbor, stats, nas)
     brez_mesta = sorted(set(nas.dodaj) - set(nas.odstrani) - {s.partition("/")[2] for s in nas.skrito} - {p["sp"] for p in plan["plants"]}) if nas else []
