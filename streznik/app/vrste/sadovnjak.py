@@ -68,6 +68,8 @@ def obdelaj(vhod: Vhod, *, nastavitve: Nastavitve | None = None, claude=None):
     brez_mesta = sorted(set(nas.dodaj) - set(nas.odstrani) - {s.partition("/")[2] for s in nas.skrito} - {p["sp"] for p in plan["plants"]}) if nas else []
     izbor.opombe = [*([f"Za te dodane vrste ni bilo mesta: {', '.join(brez_mesta)}."] if brez_mesta else []),
                     *(o for o in izbor.opombe if "ni bilo mesta" not in o)][:5]
+    zeleno = plan.get("cvetje")
+    izbor.opombe = [*([sadovnjak.cvetje.opomba(zeleno)] if zeleno else []), *(o for o in izbor.opombe if not o.startswith("Vrt brez košnje"))][:5]
     if osnova.get("vrt"):
         plan["vrt"] = osnova["vrt"]["st"]
     html = sadovnjak.stran(T, plan, izbor)

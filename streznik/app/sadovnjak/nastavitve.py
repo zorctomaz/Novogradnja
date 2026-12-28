@@ -32,6 +32,10 @@ class NastavitveVrta(BaseModel):
     izklopljeni: list[Sloj] = Field(default_factory=list, max_length=5)
     jarki: bool = True
     poti: bool = False
+    cvetje: bool = Field(default=False, description="rože, trave in pokrovne rastline namesto trate (cvetje.py); plošča »Vrt« ga privzeto vklopi")
+    cvetje_brez: list[Ime] = Field(default_factory=list, max_length=80, description="vrste rož, trav in pokrovnih rastlin, ki jih stranka ne želi")
+    trata: bool = Field(default=True, description="košen pas ob hiši, kadar je vklopljeno cvetje")
+    igrisce: bool = Field(default=False, description="košeno igrišče, kadar je vklopljeno cvetje")
     dodaj: list[Ime] = Field(default_factory=list, max_length=80)
     odstrani: list[Ime] = Field(default_factory=list, max_length=80)
     skrito: list[Ime] = Field(default_factory=list, max_length=200, description="»sloj/vrsta« (tudi sloj guild), skrito v 3D pogledu: "

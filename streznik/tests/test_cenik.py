@@ -13,16 +13,16 @@ def test_znane_vrste_in_gilde_imajo_ceno():
     manjka = [s for s in [*sadovnjak.ZNANE, "Gabez", "Česen", "Narcise", "Bela detelja", "Rman", "Boraga"]
               if s not in CENIK["vrste"]]
     assert not manjka, manjka
-    assert set(CENIK["sloj"]) == {"canopy", "low", "shrub", "hedge", "herb", "guild"}
+    assert set(CENIK["sloj"]) == {"canopy", "low", "shrub", "hedge", "herb", "guild", "flower", "grass", "cover"}
     for ime, (lat, cena, enota, *_) in CENIK["vrste"].items():
         assert lat and enota and cena > 0, ime
 
 
 def test_katalog_ima_veljavna_polja_izbora():
     from app.sadovnjak.nastavitve import KATALOG
-    pasovna = {"visoka", "nizka"}
-    assert set(KATALOG.values()) == pasovna | {"grmovnice_senca", "grmovnice_sonce", "ziva_meja", "zacimbe_vlazne", "zacimbe_suhe"}
-    assert set(KATALOG.values()) - pasovna <= set(sadovnjak.Izbor.model_fields)
+    pasovna, cvetje = {"visoka", "nizka"}, set(sadovnjak.cvetje.POLJA.values())
+    assert set(KATALOG.values()) == pasovna | {"grmovnice_senca", "grmovnice_sonce", "ziva_meja", "zacimbe_vlazne", "zacimbe_suhe"} | cvetje
+    assert set(KATALOG.values()) - pasovna - cvetje <= set(sadovnjak.Izbor.model_fields)
     assert all(len(v) == 3 or v[4] in ("", "p", "j") for v in CENIK["vrste"].values())
     assert set(sadovnjak.ZNANE) <= set(KATALOG)
 

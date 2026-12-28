@@ -335,7 +335,9 @@
   "Bela detelja": [
    "Trifolium repens",
    0.5,
-   "seme za krog"
+   "seme za krog",
+   "pokrovne_sonce",
+   ""
   ],
   "Boraga": [
    "Borago officinalis",
@@ -345,7 +347,9 @@
   "Rman": [
    "Achillea millefolium",
    3.5,
-   "lonček"
+   "lonček",
+   "roze_sonce",
+   ""
   ],
   "Gozdna jagoda": [
    "Fragaria vesca",
@@ -381,6 +385,167 @@
    "gomolj",
    "zacimbe_suhe",
    ""
+  ],
+  "Travniška kadulja": [
+   "Salvia pratensis",
+   4,
+   "lonček",
+   "roze_sonce",
+   ""
+  ],
+  "Ivanjščica": [
+   "Leucanthemum vulgare",
+   3.5,
+   "lonček",
+   "roze_sonce",
+   ""
+  ],
+  "Njivsko grabljišče": [
+   "Knautia arvensis",
+   4,
+   "lonček",
+   "roze_sonce",
+   ""
+  ],
+  "Navadni glavinec": [
+   "Centaurea jacea",
+   4,
+   "lonček",
+   "roze_sonce",
+   ""
+  ],
+  "Ameriški slamnik": [
+   "Echinacea purpurea",
+   5,
+   "lonček",
+   "roze_sonce",
+   ""
+  ],
+  "Žafran": [
+   "Crocus vernus",
+   4,
+   "10 čebulic",
+   "roze_sonce",
+   ""
+  ],
+  "Orlica": [
+   "Aquilegia vulgaris",
+   4,
+   "lonček",
+   "roze_senca",
+   ""
+  ],
+  "Pljučnik": [
+   "Pulmonaria officinalis",
+   4.5,
+   "lonček",
+   "roze_senca",
+   ""
+  ],
+  "Trobentica": [
+   "Primula vulgaris",
+   3,
+   "lonček",
+   "roze_senca",
+   ""
+  ],
+  "Gozdna krvomočnica": [
+   "Geranium sylvaticum",
+   5,
+   "lonček",
+   "roze_senca",
+   ""
+  ],
+  "Mali zvonček": [
+   "Galanthus nivalis",
+   5,
+   "10 čebulic",
+   "roze_senca",
+   ""
+  ],
+  "Ovčja bilnica": [
+   "Festuca ovina",
+   3.5,
+   "lonček",
+   "trave_sonce",
+   ""
+  ],
+  "Migalica": [
+   "Briza media",
+   4,
+   "lonček",
+   "trave_sonce",
+   ""
+  ],
+  "Pokončna stoklasa": [
+   "Bromopsis erecta",
+   4,
+   "lonček",
+   "trave_sonce",
+   ""
+  ],
+  "Rušnata masnica": [
+   "Deschampsia cespitosa",
+   4.5,
+   "lonček",
+   "trave_senca",
+   ""
+  ],
+  "Gozdna bekica": [
+   "Luzula sylvatica",
+   4.5,
+   "lonček",
+   "trave_senca",
+   ""
+  ],
+  "Gozdni šaš": [
+   "Carex sylvatica",
+   4.5,
+   "lonček",
+   "trave_senca",
+   ""
+  ],
+  "Materina dušica": [
+   "Thymus serpyllum",
+   9,
+   "3 sadike za krog",
+   "pokrovne_sonce",
+   ""
+  ],
+  "Navadna nokota": [
+   "Lotus corniculatus",
+   0.5,
+   "seme za krog",
+   "pokrovne_sonce",
+   ""
+  ],
+  "Plazeči skrečnik": [
+   "Ajuga reptans",
+   9,
+   "3 sadike za krog",
+   "pokrovne_senca",
+   ""
+  ],
+  "Dišeča perla": [
+   "Galium odoratum",
+   9,
+   "3 sadike za krog",
+   "pokrovne_senca",
+   ""
+  ],
+  "Plahtica": [
+   "Alchemilla vulgaris",
+   9,
+   "2 sadiki za krog",
+   "pokrovne_senca",
+   ""
+  ],
+  "Balkanska krvomočnica": [
+   "Geranium macrorrhizum",
+   10,
+   "2 sadiki za krog",
+   "pokrovne_senca",
+   ""
   ]
  },
  "sloj": {
@@ -389,6 +554,9 @@
   "shrub": 8,
   "hedge": 6,
   "herb": 3.5,
-  "guild": 1
+  "guild": 1,
+  "flower": 4,
+  "grass": 4,
+  "cover": 5
  }
 }

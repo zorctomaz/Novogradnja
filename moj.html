@@ -254,7 +254,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       <div class="glava" style="margin-bottom:0">
         <div>
           <h2 id="hVrt">Zasnova gozdnega vrta</h2>
-          <p class="mut small" style="margin-top:6px">Na terenu vaše parcele zasnujemo gozdni sadovnjak: visoka in nizka drevesa po višinskih pasovih, grmovnice, živo mejo, gilde, jarke po plastnicah in gredice začimb. Vrste, gostoto, sloje, jarke in poti lahko določite sami.</p>
+          <p class="mut small" style="margin-top:6px">Na terenu vaše parcele zasnujemo gozdni sadovnjak: visoka in nizka drevesa po višinskih pasovih, grmovnice, živo mejo, gilde, jarke po plastnicah in gredice začimb. Tla med njimi zapolnijo rože, trave in pokrovne rastline, zato kosite le poti in trato ob hiši. Vse to lahko izklopite ali določite sami.</p>
         </div>
       </div>
       <div id="vrtRezultat"></div>
@@ -296,7 +296,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/zaledje.js?v=20261228e"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
-<script src="js/izvoz.js?v=20261225i"></script>
+<script src="js/izvoz.js?v=20261228a"></script>
 <script src="js/izvoz-cad.js?v=20261225a"></script>
 <script src="js/izvoz-pdf.js?v=20261225a"></script>
 <script src="js/izvoz-izbira.js?v=20261225c"></script>
@@ -305,7 +305,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/verzije.js?v=20261228a"></script>
 <script src="js/zahteve.js?v=20261228a"></script>
 <script src="js/namembnost.js?v=20261223x"></script>
-<script src="js/vrt-nastavitve.js?v=20261225b"></script>
+<script src="js/vrt-nastavitve.js?v=20261228a"></script>
 <script src="js/iskalnik.js?v=20261225d"></script>
 <script src="js/potrdi-obdelavo.js?v=20261223a"></script>
 <script>
@@ -1194,7 +1194,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       stanje("Zbiram podatke projekta …");
       const z3d0 = zadnji3d, vrt0 = zadnjiVrt, [v, opn] = await Promise.all([izvozViri(p), izvozOpn(p)]);
       const html3d = v.html ? await NGIzvoz.zOpremo(await NGIzvoz.sClovekom(v.html)) : null;
-      const vrtPrizor = v.model && v.plan && !demo ? { plants: v.plan.plants, guild: v.plan.guild, swales: v.plan.swales, paths: v.plan.paths, stats: v.plan.stats } : null;
+      const vrtPrizor = v.model && v.plan && !demo ? { plants: v.plan.plants, guild: v.plan.guild, swales: v.plan.swales, paths: v.plan.paths, stats: v.plan.stats, obmocje: v.plan.obmocje, okoli_hise: v.plan.okoli_hise, vrt: v.plan.vrt, igrisce: v.plan.igrisce } : null;
       const z = html3d && (i.zelja.slike || i.zelja.modeli) ? await NGIzvoz.zajemi3d(html3d, i.zelja.slike ? vrtPrizor : null, i.zelja, stanje) : { slike: [], paket: null };
       const podatki = { projekt: p, opn, z3d: demo ? (v.model ? {} : null) : z3d0, vrt: v.plan ? { rezultat: demo ? null : vrt0, plan: v.plan } : null, slike: z.slike, deli: i.deli, primer: demo };
       const ime = NGIzvoz.imeDatoteke(p.naziv);
@@ -1251,7 +1251,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     $("#vrtRezultat").innerHTML = `
       <p style="margin-top:12px"><a class="btn p" id="vrtOdpri" href="ogled.html?pot=${encodeURIComponent(pot)}" target="_blank" rel="noopener">Odpri gozdni vrt</a></p><div id="vrtSkupaj"></div>
       ${r.izbor && r.izbor.povzetek ? `<p class="small" style="margin-top:8px">${esc(r.izbor.povzetek)}</p>` : ""}
-      <p class="mut small" style="margin-top:8px">${kdaj ? "Zasnovano " + esc(kdaj) + " · " : ""}${c.canopy || 0} visokih, ${c.low || 0} nizkih dreves, ${c.shrub || 0} grmovnic, ${c.hedge || 0} v živi meji, ${c.herb || 0} gredic začimb, ${c.jarki || 0} jarkov</p>`;
+      <p class="mut small" style="margin-top:8px">${kdaj ? "Zasnovano " + esc(kdaj) + " · " : ""}${c.canopy || 0} visokih, ${c.low || 0} nizkih dreves, ${c.shrub || 0} grmovnic, ${c.hedge || 0} v živi meji, ${c.herb || 0} gredic začimb, ${c.cover ? `${(c.flower || 0) + (c.grass || 0) + c.cover} rož, trav in pokrovnih rastlin, ` : ""}${c.jarki || 0} jarkov</p>`;
     povezavaSkupaj();
   }
   async function naloziZgodovino() {

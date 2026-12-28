@@ -11,7 +11,11 @@ let plan = window.__NG_VRT;
 // Skrite rastline (»sloj/vrsta«) s plošče »Vrt« pošlje ogled.html. Skrivanje je le prikaz: načrt in cene ostanejo.
 const skrite = new Set();
 let obSkritih = () => {};  // nastavi dodaj(), ko je vrt v prizoru
-const skrita = (p) => skrite.has(p.k + '/' + p.sp);
+// rože, trave in pokrovne rastline namesto trate imajo svoj gumb, ločen od gumba »Gozdni vrt«
+const CVETJE = new Set(['flower', 'grass', 'cover']);
+const vidno = { gozd: true, cvetje: true };
+const skrita = (p) => skrite.has(p.k + '/' + p.sp) || !vidno[CVETJE.has(p.k) ? 'cvetje' : 'gozd'];
+const kljucSkritih = () => vidno.gozd + '|' + vidno.cvetje + '|' + [...skrite].join('|');
 addEventListener('message', (e) => {
   if (e.source !== parent || !e.data || e.data.ng !== 'prikazRastlin' || !Array.isArray(e.data.skrito)) return;
   skrite.clear(); for (const x of e.data.skrito) skrite.add(String(x));
@@ -35,10 +39,11 @@ if (plan && Array.isArray(plan.plants)) {
 for (const t of ['pointermove', 'input']) { try { window.dispatchEvent(new Event(t)); document.dispatchEvent(new Event(t)); } catch { /* ni pomembno */ } }
 
 // imena vrst za kartico ob kliku
-const IME = { canopy: 'Visoko drevo', low: 'Nizko drevo', hedge: 'Živa meja', shrub: 'Grmovnica', herb: 'Začimbnica', guild: 'Gilda pod drevesom' };
+const IME = { canopy: 'Visoko drevo', low: 'Nizko drevo', hedge: 'Živa meja', shrub: 'Grmovnica', herb: 'Začimbnica', guild: 'Gilda pod drevesom', flower: 'Roža', grass: 'Trava', cover: 'Pokrovna rastlina' };
+const ZAKAJ = { flower: 'Hrana za opraševalce od pomladi do jeseni.', grass: 'Zapolni tla brez košnje; suha čez zimo ščiti tla in žuželke.', cover: 'Sklene tla, zadržuje vlago in duši plevel.' };
 // cenik: okvirne cene na kos (vir streznik/app/sadovnjak/cenik.json, kopijo tu osveži src/cenik.py)
-const CENIK = /*CENIK*/{"opomba":"Okvirne maloprodajne cene slovenskih drevesnic in vrtnih centrov (december 2026), brez dostave in sajenja. Pred nakupom preveri pri drevesnici.","polja":["latinsko ime","cena","enota","polje izbora (kam gre vrsta, ki jo uporabnik doda)","pridelek: p = poletje, j = jesen"],"valuta":"EUR","vrste":{"Jablana bobovec":["Malus domestica 'Bobovec'",28,"drevo","visoka","j"],"Jablana boskop":["Malus domestica 'Schöner aus Boskoop'",28,"drevo","visoka","j"],"Jablana carjevič":["Malus domestica 'Carjevič'",28,"drevo","visoka","p"],"Jablana jonatan":["Malus domestica 'Jonathan'",28,"drevo","visoka","j"],"Jablana kanadka":["Malus domestica 'Kanadska reneta'",28,"drevo","visoka","j"],"Jablana krivopecelj":["Malus domestica 'Krivopecelj'",28,"drevo","visoka","j"],"Hruška tepka":["Pyrus communis 'Tepka'",30,"drevo","visoka","j"],"Hruška viljamovka":["Pyrus communis 'Williams'",30,"drevo","visoka","p"],"Češnja":["Prunus avium",32,"drevo","visoka","p"],"Češplja":["Prunus domestica",26,"drevo","visoka","j"],"Renkloda":["Prunus domestica subsp. italica",26,"drevo","visoka","p"],"Kutina":["Cydonia oblonga",26,"drevo","nizka","j"],"Vinogradniška breskev":["Prunus persica",22,"drevo","visoka","j"],"Marelica":["Prunus armeniaca",28,"drevo","visoka","p"],"Mušmula":["Mespilus germanica",25,"sadika v loncu","nizka","j"],"Goumi":["Elaeagnus multiflora",18,"sadika v loncu","nizka","p"],"Kovačnik":["Lonicera caerulea (užitno kosteničevje)",12,"sadika v loncu","nizka","p"],"Sibirska akacija":["Caragana arborescens",10,"sadika","nizka",""],"Aronija":["Aronia melanocarpa",9,"sadika v loncu","grmovnice_sonce","p"],"Črni ribez":["Ribes nigrum",7,"sadika v loncu","grmovnice_senca","p"],"Rdeči ribez":["Ribes rubrum",7,"sadika v loncu","grmovnice_senca","p"],"Josta":["Ribes × nidigrolaria",9,"sadika v loncu","grmovnice_senca","p"],"Kosmulja":["Ribes uva-crispa",8,"sadika v loncu","grmovnice_senca","p"],"Malina":["Rubus idaeus",4,"sadika","grmovnice_sonce","p"],"Robida brez trnov":["Rubus fruticosus 'Thornless'",8,"sadika v loncu","grmovnice_sonce","p"],"Črni bezeg":["Sambucus nigra",6,"sadika","ziva_meja","p"],"Dren":["Cornus mas",7,"sadika","ziva_meja","p"],"Leska":["Corylus avellana",6,"sadika","ziva_meja","j"],"Rakitovec":["Hippophae rhamnoides",9,"sadika","ziva_meja","j"],"Šipek":["Rosa canina",4,"sadika","ziva_meja","j"],"Vinska trta":["Vitis vinifera",6,"cepljenka","grmovnice_sonce","j"],"Drobnjak":["Allium schoenoprasum",3,"lonček","zacimbe_vlazne",""],"Koper":["Anethum graveolens",2,"lonček","zacimbe_vlazne",""],"Luštrek":["Levisticum officinale",4,"lonček","zacimbe_vlazne",""],"Melisa":["Melissa officinalis",3.5,"lonček","zacimbe_vlazne",""],"Meta (v koritu)":["Mentha × piperita",3.5,"lonček","zacimbe_vlazne",""],"Meta":["Mentha × piperita",3.5,"lonček","zacimbe_vlazne",""],"Origano":["Origanum vulgare",3.5,"lonček","zacimbe_suhe",""],"Peteršilj":["Petroselinum crispum",2,"lonček","zacimbe_vlazne",""],"Rožmarin":["Salvia rosmarinus",5,"lonček","zacimbe_suhe",""],"Sivka":["Lavandula angustifolia",4,"lonček","zacimbe_suhe",""],"Šetraj":["Satureja montana",3.5,"lonček","zacimbe_suhe",""],"Timijan":["Thymus vulgaris",3.5,"lonček","zacimbe_suhe",""],"Žajbelj":["Salvia officinalis",4,"lonček","zacimbe_suhe",""],"Gabez":["Symphytum officinale",6,"sadika"],"Česen":["Allium sativum",0.4,"strok"],"Narcise":["Narcissus",0.5,"čebulica"],"Bela detelja":["Trifolium repens",0.5,"seme za krog"],"Boraga":["Borago officinalis",0.5,"seme za krog"],"Rman":["Achillea millefolium",3.5,"lonček"],"Gozdna jagoda":["Fragaria vesca",2.5,"lonček","zacimbe_vlazne",""],"Rabarbara":["Rheum rhabarbarum",8,"sadika","zacimbe_vlazne",""],"Ognjič":["Calendula officinalis",0.3,"seme za krog","zacimbe_suhe",""],"Kapucinka":["Tropaeolum majus",0.3,"seme za krog","zacimbe_suhe",""],"Topinambur":["Helianthus tuberosus",1,"gomolj","zacimbe_suhe",""]},"sloj":{"canopy":28,"low":18,"shrub":8,"hedge":6,"herb":3.5,"guild":1}}/*KONEC*/;
-const SLOJ = [['canopy', 'Visoka drevesa'], ['low', 'Nizka drevesa in dušikovci'], ['shrub', 'Grmovnice'], ['hedge', 'Živa meja'], ['herb', 'Začimbnice'], ['guild', 'Gilde pod drevesi']];
+const CENIK = /*CENIK*/{"opomba":"Okvirne maloprodajne cene slovenskih drevesnic in vrtnih centrov (december 2026), brez dostave in sajenja. Pred nakupom preveri pri drevesnici.","polja":["latinsko ime","cena","enota","polje izbora (kam gre vrsta, ki jo uporabnik doda)","pridelek: p = poletje, j = jesen"],"valuta":"EUR","vrste":{"Jablana bobovec":["Malus domestica 'Bobovec'",28,"drevo","visoka","j"],"Jablana boskop":["Malus domestica 'Schöner aus Boskoop'",28,"drevo","visoka","j"],"Jablana carjevič":["Malus domestica 'Carjevič'",28,"drevo","visoka","p"],"Jablana jonatan":["Malus domestica 'Jonathan'",28,"drevo","visoka","j"],"Jablana kanadka":["Malus domestica 'Kanadska reneta'",28,"drevo","visoka","j"],"Jablana krivopecelj":["Malus domestica 'Krivopecelj'",28,"drevo","visoka","j"],"Hruška tepka":["Pyrus communis 'Tepka'",30,"drevo","visoka","j"],"Hruška viljamovka":["Pyrus communis 'Williams'",30,"drevo","visoka","p"],"Češnja":["Prunus avium",32,"drevo","visoka","p"],"Češplja":["Prunus domestica",26,"drevo","visoka","j"],"Renkloda":["Prunus domestica subsp. italica",26,"drevo","visoka","p"],"Kutina":["Cydonia oblonga",26,"drevo","nizka","j"],"Vinogradniška breskev":["Prunus persica",22,"drevo","visoka","j"],"Marelica":["Prunus armeniaca",28,"drevo","visoka","p"],"Mušmula":["Mespilus germanica",25,"sadika v loncu","nizka","j"],"Goumi":["Elaeagnus multiflora",18,"sadika v loncu","nizka","p"],"Kovačnik":["Lonicera caerulea (užitno kosteničevje)",12,"sadika v loncu","nizka","p"],"Sibirska akacija":["Caragana arborescens",10,"sadika","nizka",""],"Aronija":["Aronia melanocarpa",9,"sadika v loncu","grmovnice_sonce","p"],"Črni ribez":["Ribes nigrum",7,"sadika v loncu","grmovnice_senca","p"],"Rdeči ribez":["Ribes rubrum",7,"sadika v loncu","grmovnice_senca","p"],"Josta":["Ribes × nidigrolaria",9,"sadika v loncu","grmovnice_senca","p"],"Kosmulja":["Ribes uva-crispa",8,"sadika v loncu","grmovnice_senca","p"],"Malina":["Rubus idaeus",4,"sadika","grmovnice_sonce","p"],"Robida brez trnov":["Rubus fruticosus 'Thornless'",8,"sadika v loncu","grmovnice_sonce","p"],"Črni bezeg":["Sambucus nigra",6,"sadika","ziva_meja","p"],"Dren":["Cornus mas",7,"sadika","ziva_meja","p"],"Leska":["Corylus avellana",6,"sadika","ziva_meja","j"],"Rakitovec":["Hippophae rhamnoides",9,"sadika","ziva_meja","j"],"Šipek":["Rosa canina",4,"sadika","ziva_meja","j"],"Vinska trta":["Vitis vinifera",6,"cepljenka","grmovnice_sonce","j"],"Drobnjak":["Allium schoenoprasum",3,"lonček","zacimbe_vlazne",""],"Koper":["Anethum graveolens",2,"lonček","zacimbe_vlazne",""],"Luštrek":["Levisticum officinale",4,"lonček","zacimbe_vlazne",""],"Melisa":["Melissa officinalis",3.5,"lonček","zacimbe_vlazne",""],"Meta (v koritu)":["Mentha × piperita",3.5,"lonček","zacimbe_vlazne",""],"Meta":["Mentha × piperita",3.5,"lonček","zacimbe_vlazne",""],"Origano":["Origanum vulgare",3.5,"lonček","zacimbe_suhe",""],"Peteršilj":["Petroselinum crispum",2,"lonček","zacimbe_vlazne",""],"Rožmarin":["Salvia rosmarinus",5,"lonček","zacimbe_suhe",""],"Sivka":["Lavandula angustifolia",4,"lonček","zacimbe_suhe",""],"Šetraj":["Satureja montana",3.5,"lonček","zacimbe_suhe",""],"Timijan":["Thymus vulgaris",3.5,"lonček","zacimbe_suhe",""],"Žajbelj":["Salvia officinalis",4,"lonček","zacimbe_suhe",""],"Gabez":["Symphytum officinale",6,"sadika"],"Česen":["Allium sativum",0.4,"strok"],"Narcise":["Narcissus",0.5,"čebulica"],"Bela detelja":["Trifolium repens",0.5,"seme za krog","pokrovne_sonce",""],"Boraga":["Borago officinalis",0.5,"seme za krog"],"Rman":["Achillea millefolium",3.5,"lonček","roze_sonce",""],"Gozdna jagoda":["Fragaria vesca",2.5,"lonček","zacimbe_vlazne",""],"Rabarbara":["Rheum rhabarbarum",8,"sadika","zacimbe_vlazne",""],"Ognjič":["Calendula officinalis",0.3,"seme za krog","zacimbe_suhe",""],"Kapucinka":["Tropaeolum majus",0.3,"seme za krog","zacimbe_suhe",""],"Topinambur":["Helianthus tuberosus",1,"gomolj","zacimbe_suhe",""],"Travniška kadulja":["Salvia pratensis",4,"lonček","roze_sonce",""],"Ivanjščica":["Leucanthemum vulgare",3.5,"lonček","roze_sonce",""],"Njivsko grabljišče":["Knautia arvensis",4,"lonček","roze_sonce",""],"Navadni glavinec":["Centaurea jacea",4,"lonček","roze_sonce",""],"Ameriški slamnik":["Echinacea purpurea",5,"lonček","roze_sonce",""],"Žafran":["Crocus vernus",4,"10 čebulic","roze_sonce",""],"Orlica":["Aquilegia vulgaris",4,"lonček","roze_senca",""],"Pljučnik":["Pulmonaria officinalis",4.5,"lonček","roze_senca",""],"Trobentica":["Primula vulgaris",3,"lonček","roze_senca",""],"Gozdna krvomočnica":["Geranium sylvaticum",5,"lonček","roze_senca",""],"Mali zvonček":["Galanthus nivalis",5,"10 čebulic","roze_senca",""],"Ovčja bilnica":["Festuca ovina",3.5,"lonček","trave_sonce",""],"Migalica":["Briza media",4,"lonček","trave_sonce",""],"Pokončna stoklasa":["Bromopsis erecta",4,"lonček","trave_sonce",""],"Rušnata masnica":["Deschampsia cespitosa",4.5,"lonček","trave_senca",""],"Gozdna bekica":["Luzula sylvatica",4.5,"lonček","trave_senca",""],"Gozdni šaš":["Carex sylvatica",4.5,"lonček","trave_senca",""],"Materina dušica":["Thymus serpyllum",9,"3 sadike za krog","pokrovne_sonce",""],"Navadna nokota":["Lotus corniculatus",0.5,"seme za krog","pokrovne_sonce",""],"Plazeči skrečnik":["Ajuga reptans",9,"3 sadike za krog","pokrovne_senca",""],"Dišeča perla":["Galium odoratum",9,"3 sadike za krog","pokrovne_senca",""],"Plahtica":["Alchemilla vulgaris",9,"2 sadiki za krog","pokrovne_senca",""],"Balkanska krvomočnica":["Geranium macrorrhizum",10,"2 sadiki za krog","pokrovne_senca",""]},"sloj":{"canopy":28,"low":18,"shrub":8,"hedge":6,"herb":3.5,"guild":1,"flower":4,"grass":4,"cover":5}}/*KONEC*/;
+const SLOJ = [['canopy', 'Visoka drevesa'], ['low', 'Nizka drevesa in dušikovci'], ['shrub', 'Grmovnice'], ['hedge', 'Živa meja'], ['herb', 'Začimbnice'], ['guild', 'Gilde pod drevesi'], ['flower', 'Rože'], ['grass', 'Trave'], ['cover', 'Pokrovne rastline']];
 const evri = (v) => v.toLocaleString('sl-SI', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €';
 function cenaVrste(sp, k) { const v = CENIK.vrste[sp]; return v ? { c: v[1], e: v[2], lat: v[0], oc: false } : { c: CENIK.sloj[k] || 0, e: 'kos', lat: '', oc: true }; }
 // seznam rastlin po slojih: [[sloj, ime sloja, [[vrsta, kosov, cena], …], vsota], …] in skupni znesek
@@ -76,7 +81,7 @@ function ploscaCen(cen) {
 // ---------------- izris rastlin (vir src/rastline.js, kopijo osveži src/rastline.py) ----------------
 const lowP = matchMedia('(pointer:coarse)').matches;
 const SPC={'Jablana bobovec':'#d94a3a','Jablana kanadka':'#c9a23a','Jablana carjevič':'#e8784a','Jablana krivopecelj':'#b8402e','Jablana jonatan':'#e0503f','Jablana boskop':'#b48a3c','Hruška tepka':'#a8a13a','Hruška viljamovka':'#d3c24a','Vinogradniška breskev':'#f08a6a','Renkloda':'#8fbf4a','Češnja':'#9e1b32','Češplja':'#5b3f8f','Kutina':'#e6c229','Mušmula':'#8a6a3a','Kovačnik':'#4a6fb0','Sibirska akacija':'#f2d64b','Goumi':'#c96a6a','Črni ribez':'#2e2a40','Rdeči ribez':'#c8283c','Josta':'#5a3050','Kosmulja':'#8db84a','Aronija':'#3a2f5a','Malina':'#d8456b','Leska':'#8a6a3d','Dren':'#c0392b','Šipek':'#e0604a','Črni bezeg':'#3d3550','Rakitovec':'#f39c12','Drobnjak':'#9b7bd4','Melisa':'#9fd36a','Peteršilj':'#3fa34d','Luštrek':'#6b8f3a','Koper':'#c7d65a','Meta (v koritu)':'#4fc79a','Sivka':'#8e7cc3','Žajbelj':'#9aa88a','Timijan':'#b07aa1','Origano':'#a0b05a','Šetraj':'#7f9a6a','Rožmarin':'#5f8a7a','Gabez':'#7d5ba6','Narcise':'#f5d94a','Česen':'#e8e2d0','Bela detelja':'#f0f0f0','Rman':'#e7dcc0','Boraga':'#4a7fd4'};
-const KIND={canopy:{n:'Visoka drevesa',H:6.5,R:3.8,yr:14,tr:true},low:{n:'Nizka drevesa in dušikovci',H:4,R:2.3,yr:9,tr:true},shrub:{n:'Grmovnice',H:1.6,R:0.8,yr:4},hedge:{n:'Živa meja',H:2.6,R:1.1,yr:6},herb:{n:'Začimbnice',H:0.45,R:0.5,yr:2},guild:{n:'Gilde pod drevesi',H:0.3,R:0.28,yr:2}};
+const KIND={canopy:{n:'Visoka drevesa',H:6.5,R:3.8,yr:14,tr:true},low:{n:'Nizka drevesa in dušikovci',H:4,R:2.3,yr:9,tr:true},shrub:{n:'Grmovnice',H:1.6,R:0.8,yr:4},hedge:{n:'Živa meja',H:2.6,R:1.1,yr:6},herb:{n:'Začimbnice',H:0.45,R:0.5,yr:2},guild:{n:'Gilde pod drevesi',H:0.3,R:0.28,yr:2},flower:{n:'Rože',H:0.5,R:0.3,yr:3},grass:{n:'Trave',H:0.6,R:0.35,yr:3},cover:{n:'Pokrovne rastline',H:0.14,R:0.65,yr:3}};
 /*RASTLINE*/
 // Izris rastlin gozdnega vrta: vejice z listi, debla, veje, plodovi in cvetovi (Three.js, instancirano).
 // VIR: src/rastline.js. Strani so samostojne, zato je koda vanje vstavljena med oznaki RASTLINE;
@@ -115,6 +120,12 @@ const FT={flower:ctex(x=>cvet(x,128,128,120,'#f2d040'),BELA,128),
  grozd:ctex(x=>{for(let i=0;i<9;i++){const a=i*ZLATI,r=i?26*Math.sqrt(i)+10:0;cvet(x,128+Math.cos(a)*r,128+Math.sin(a)*r,38+rnd()*8);}},BELA),
  klas:ctex(x=>{x.strokeStyle='rgb(150,160,130)';x.lineWidth=5;x.beginPath();x.moveTo(128,256);x.lineTo(128,60);x.stroke();for(let y=14;y<170;y+=15)for(const s of [-1,0,1]){const k=.72+rnd()*.28;x.fillStyle=`rgb(${255*k|0},${255*k|0},${255*k|0})`;x.beginPath();x.ellipse(128+s*17*(.6+y/260),y+Math.abs(s)*6,12,11,0,0,7);x.fill();}},BELA,128),
  umbel:ctex(x=>{x.fillStyle='#ffffff';for(let i=0;i<150;i++){const a=rnd()*6.28,r=Math.sqrt(rnd())*114;x.beginPath();x.arc(128+Math.cos(a)*r,128+Math.sin(a)*r,7+rnd()*5,0,7);x.fill();}},BELA,128)};
+/* cvetovi in latje rastlin med drevjem: marjetica in slamnik (barva pripade venčnim listom), glavica z nitkami, zračna travna lat */
+const kosara=(x,n,l,w,sred,r)=>{for(let i=0;i<n;i++){x.save();x.translate(128,128);x.rotate(i/n*6.283+(rnd()-.5)*.12);const s=225+rnd()*30|0;x.fillStyle=`rgb(${s},${s},${s})`;x.beginPath();x.ellipse(0,-l*.56,w,l*.46,0,0,7);x.fill();x.restore();}
+ const g=x.createRadialGradient(120,118,2,128,128,r);g.addColorStop(0,sred[0]);g.addColorStop(1,sred[1]);x.fillStyle=g;x.beginPath();x.arc(128,128,r,0,7);x.fill();};
+Object.assign(FT,{marjetica:ctex(x=>kosara(x,19,122,12,['#ffe066','#d99a1c'],36),BELA,128),slamnik:ctex(x=>kosara(x,14,124,17,['#e08a3c','#7a3a1c'],46),BELA,128),
+ glavica:ctex(x=>{for(let i=0;i<230;i++){const a=rnd()*6.283,r=60+rnd()*62,s=170+rnd()*85|0;x.strokeStyle=`rgb(${s},${s},${s})`;x.lineWidth=5+rnd()*5;x.beginPath();x.moveTo(128+Math.cos(a)*r*.25,128+Math.sin(a)*r*.25);x.lineTo(128+Math.cos(a)*r,128+Math.sin(a)*r);x.stroke();}},BELA,128),
+ lat:ctex(x=>{x.strokeStyle='rgb(200,196,176)';x.lineWidth=5;x.beginPath();x.moveTo(128,256);x.lineTo(128,14);x.stroke();for(let y=20;y<210;y+=13)for(const s of [-1,1]){const l=(10+(y-14)*.26)*(.75+rnd()*.4),X=128+s*l,Y=y-l*.35;x.lineWidth=3;x.beginPath();x.moveTo(128,y+8);x.quadraticCurveTo(128+s*l*.5,y-l*.1,X,Y);x.stroke();for(let k=0;k<4;k++){const t=.4+k*.2;x.fillStyle=`rgb(${175+rnd()*45|0},${165+rnd()*45|0},${145+rnd()*45|0})`;x.beginPath();x.ellipse(128+s*l*t,y+8-(8+l*.35)*t,5,9,s*.7,0,7);x.fill();}}},BELA,128)});
 const barkT=ctex(x=>{x.fillStyle='#d3c8bc';x.fillRect(0,0,256,256);for(let i=0;i<900;i++){const X=rnd()*256,Y=rnd()*256,l=14+rnd()*46,t=rnd()<.6;x.strokeStyle=t?`rgba(70,58,48,${.08+rnd()*.22})`:`rgba(245,238,228,${.06+rnd()*.16})`;x.lineWidth=1+rnd()*3.5;for(const [a,b] of [[0,0],[256,0],[-256,0],[0,256],[0,-256]]){x.beginPath();x.moveTo(X+a,Y+b);x.quadraticCurveTo(X+a+(rnd()-.5)*8,Y+b+l/2,X+a+(rnd()-.5)*6,Y+b+l);x.stroke();}}});barkT.wrapS=barkT.wrapT=THREE.RepeatWrapping;
 /* vrste: f oblika (tree/shrub/tuft/mound/tall), k kje je krošnja najširša (0 spodaj, 1 zgoraj), vod osrednje deblo do vrha,
    lt list, lc barva lista, ls velikost lista (m), fr plod, frR polmer, frN na šop, frY podolgovatost, fl cvet, flT vrsta cveta */
@@ -156,13 +167,38 @@ SPEC['Narcise']={...SPEC['Narcise'],lc:'#5a8a4a',ls:.24,n:9,fl:'#f5d94a',flT:'fl
 def(['Marelica'],{...SPEC['Češplja'],up:.5,lt:'round',lc:'#5f8f42',frR:.022,fc:'#f0a040'});
 def(['Robida'],{...SPEC['Malina'],lc:'#4a7a3c',tilt:.5,fc:'#2a2030'});
 def(['Gozdna jagoda'],{f:'mound',lt:'compound',lc:'#4f8a3c',ls:.05,n:40});
+/* rože, trave in pokrovne rastline namesto trate: 'roza' = listi pri tleh in cvetovi na steblih, 'trava' = šop z latmi, 'preproga' = nizka in sklenjena */
+def(['Travniška kadulja'],{f:'roza',lt:'oval',lc:'#5f8450',ls:.06,n:22,fl:'#5a4fb0',flT:'klas',flN:14,flR:.351});
+def(['Ivanjščica'],{f:'roza',lt:'narrow',lc:'#5a8a42',ls:.05,n:22,fl:'#ffffff',flT:'marjetica',flN:19,flR:.101});
+def(['Njivsko grabljišče'],{f:'roza',lt:'narrow',lc:'#6a9050',ls:.07,n:22,fl:'#a68fd6',flT:'glavica',flN:15,flR:.081});
+def(['Navadni glavinec'],{f:'roza',lt:'narrow',lc:'#557f45',ls:.06,n:22,fl:'#b8479c',flT:'glavica',flN:17,flR:.074});
+def(['Ameriški slamnik'],{f:'roza',lt:'oval',lc:'#4a7a3a',ls:.07,n:24,fl:'#dc7fb4',flT:'slamnik',flN:14,flR:.155});
+def(['Orlica'],{f:'roza',lt:'lobed',lc:'#6a9468',ls:.05,n:22,fl:'#6a58b8',flT:'flower',flN:15,flR:.081});
+def(['Gozdna krvomočnica'],{f:'roza',lt:'lobed',lc:'#4f8440',ls:.05,n:27,fl:'#a46ad0',flT:'flower',flN:24,flR:.068});
+def(['Pljučnik'],{f:'roza',lt:'oval',lc:'#6f9470',ls:.05,n:24,fl:'#7a6ad0',flT:'grozd',flN:15,flR:.095});
+def(['Trobentica'],{f:'roza',lt:'oval',lc:'#7aa04e',ls:.045,n:19,fl:'#f6ec9a',flT:'flower',flN:20,flR:.057});
+def(['Žafran'],{f:'roza',lt:'needle',lc:'#5a8a4a',ls:.03,n:11,fl:'#9a78d8',flT:'flower',flN:20,flR:.074});
+def(['Mali zvonček'],{f:'roza',lt:'needle',lc:'#6a9a78',ls:.03,n:11,fl:'#ffffff',flT:'flower',flN:20,flR:.047});
+def(['Ovčja bilnica'],{f:'trava',lt:'blade',lc:'#8aa890',ls:.1,n:22,fl:'#d6c48e',flN:9});
+def(['Migalica'],{f:'trava',lt:'blade',lc:'#7fa04e',ls:.1,n:18,fl:'#c0a08a',flN:12});
+def(['Pokončna stoklasa'],{f:'trava',lt:'blade',lc:'#7a9a4a',ls:.1,n:20,fl:'#b89a6a',flN:12});
+def(['Rušnata masnica'],{f:'trava',lt:'blade',lc:'#4f8038',ls:.1,n:24,fl:'#dcc88a',flN:16});
+def(['Gozdna bekica'],{f:'trava',lt:'blade',lc:'#4a7a34',ls:.1,n:20,fl:'#9a7a4a',flN:6});
+def(['Gozdni šaš'],{f:'trava',lt:'blade',lc:'#649040',ls:.1,n:22,fl:'#a89a5a',flN:6});
+def(['Materina dušica'],{f:'preproga',lt:'round',lc:'#5f8250',ls:.03,n:42,fl:'#c678c0',flT:'umbel',flN:36,flR:.081});
+def(['Bela detelja (preproga)'],{f:'preproga',lt:'lobed',lc:'#5a9a44',ls:.04,n:42,fl:'#f7f4ee',flT:'glavica',flN:22,flR:.043});
+def(['Navadna nokota'],{f:'preproga',lt:'compound',lc:'#5a9244',ls:.05,n:38,fl:'#f4cc2a',flT:'grozd',flN:22,flR:.074});
+def(['Plazeči skrečnik'],{f:'preproga',lt:'oval',lc:'#4a6a40',ls:.05,n:38,fl:'#4a5cc0',flT:'klas',flN:22,flR:.176});
+def(['Dišeča perla'],{f:'preproga',lt:'compound',lc:'#5a9a48',ls:.05,n:42,fl:'#ffffff',flT:'umbel',flN:28,flR:.068});
+def(['Plahtica'],{f:'preproga',lt:'lobed',lc:'#86aa5a',ls:.06,n:36,fl:'#d2d850',flT:'umbel',flN:20,flR:.121});
+def(['Balkanska krvomočnica'],{f:'preproga',lt:'lobed',lc:'#5f9048',ls:.06,n:40,fl:'#d873a8',flT:'flower',flN:25,flR:.061});
 /* razlike v rasti: k višina najširšega dela krošnje, vod = osrednji poganjek do vrha (hruška, češnja) */
 for(const [v,o] of Object.entries({Jablana:{k:.5},'Hruška':{k:.3,vod:1},'Češnja':{k:.42,vod:1},'Češplja':{k:.52},Renkloda:{k:.5},Vinogradniška:{k:.62},Marelica:{k:.58},Kutina:{k:.5},'Mušmula':{k:.48},Sibirska:{k:.66},Goumi:{k:.5},'Kovačnik':{k:.55}}))for(const n in SPEC)if(n.split(' ')[0]==v)SPEC[n]={...SPEC[n],...o};
 /* drevesa okolice (niso v načrtu vrta) */
 def(['Okolica 1'],{f:'tree',okolica:1,k:.45,vod:1,tr:.28,up:.7,lt:'oval',lc:'#4c7a36',ls:.2,bk:'#5e5348'});
 def(['Okolica 2'],{f:'tree',okolica:1,k:.55,tr:.3,up:.5,lt:'lobed',lc:'#5a8440',ls:.2,bk:'#6b5f52'});
 def(['Okolica 3'],{f:'tree',okolica:1,k:.36,vod:1,tr:.24,up:.8,lt:'round',lc:'#416d33',ls:.18,bk:'#7a7064'});
-const specOf=p=>SPEC[p.sp]||SPEC[Object.keys(SPEC).find(n=>n.split(' ')[0]==String(p.sp).split(' ')[0])]||{f:p.k=='canopy'||p.k=='low'?'tree':p.k=='shrub'||p.k=='hedge'?'shrub':'mound',up:.6,tr:.35,dr:.04,tilt:.3,lt:'oval',lc:'#5a8a40',ls:.08,n:p.k=='shrub'||p.k=='hedge'?8:40};
+const specOf=p=>p.k=='cover'&&SPEC[p.sp+' (preproga)']||SPEC[p.sp]||SPEC[Object.keys(SPEC).find(n=>n.split(' ')[0]==String(p.sp).split(' ')[0])]||{f:p.k=='canopy'||p.k=='low'?'tree':p.k=='shrub'||p.k=='hedge'?'shrub':'mound',up:.6,tr:.35,dr:.04,tilt:.3,lt:'oval',lc:'#5a8a40',ls:.08,n:p.k=='shrub'||p.k=='hedge'?8:40};
 /* deli rastlin: lokalne matrike v metrih, vezane na rastlino (pi); s = smer svetlobe (normala krošnje), dolžina = senčenost */
 const PARTS={seg:[],vej:[],fruit:[],jagode:[],leaf:{},flower:{}};for(const k in LT)PARTS.leaf[k]=[];for(const k in FT)PARTS.flower[k]=[];
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z),_up=V3(0,1,0),_q=new THREE.Quaternion(),_v=V3(),_s=V3(),_e=new THREE.Euler(),_x=V3(),_y=V3(),_z=V3(),_m=new THREE.Matrix4();
@@ -220,7 +256,15 @@ function genShrub(pi,p,S,H,R){const bc=new THREE.Color(S.bk||'#8a7058').offsetHS
  if(S.fl)for(let i=0;i<S.flN*9;i++)addFlower(pi,S.flT=='umbel'?'umbel':'flower',naPovrsju().add(V3(0,.05,0)),S.flT=='umbel'?.2:.07,S.fl,S.flT=='umbel'?'gor':'');}
 function genHerb(pi,p,S,H,R){const fc=S.fl,krog=(d)=>{const f=rnd()*6.283,r=R*d*Math.sqrt(rnd());return V3(Math.cos(f)*r,0,Math.sin(f)*r);};
  const ven=(q,g)=>V3(q.x/R*g+(rnd()-.5)*.3,1,q.z/R*g+(rnd()-.5)*.3).normalize();
- if(S.f=='tuft'){const bl=S.lt=='blade',m=Math.max(5,Math.round((bl?S.n*.5:26)*LF));for(let i=0;i<m;i++){const q=krog(bl?.22:.38),d=ven(q,bl?1:1.7);addLeaf(pi,S,q,d,naklj(1).add(V3(q.x/R,.7,q.z/R)).normalize(),H*(bl?.95:.8)/LV,.6+.4*rnd());}
+ if(S.f=='roza'||S.f=='trava'){const tr=S.f=='trava',sc=new THREE.Color(tr?'#b8b07a':'#6f8f4a');
+  for(let i=0;i<Math.round(S.n*LF);i++){const q=krog(tr?.2:.5),d=ven(q,tr?1.1:1.5);addLeaf(pi,S,q,d,naklj(1).add(V3(q.x/R,.8,q.z/R)).normalize(),tr?H*.68/LV:Math.min(H*.55,S.ls*VEJ[S.lt])/LV*1.15,.55+.45*rnd());}
+  for(let i=0;i<Math.round(S.flN*(.5+.5*LF));i++){const q=krog(tr?.18:.5),t=q.clone().addScaledVector(ven(q,tr?.7:.5),H*(.78+rnd()*.27)),kl=S.flT=='klas';t.y=Math.min(t.y,H*1.05);
+   addSeg(pi,q,t,.0045,sc);if(!tr&&H>.35)addLeaf(pi,S,q.clone().lerp(t,.25+rnd()*.35),naklj(1.6).add(V3(0,.7,0)),V3(q.x,.6,q.z).normalize(),S.ls*2/LV,.8);
+   if(tr){t.y+=H*.02;addFlower(pi,'lat',t,H*.36,fc,'stoji');}else addFlower(pi,S.flT,t,S.flR,fc,kl?'stoji':'gor');}}
+ else if(S.f=='preproga'){const vel=Math.min(.42,Math.max(S.ls*VEJ[S.lt],R*.42));
+  for(let i=0;i<Math.round(S.n*(.4+.6*LF));i++){const q=krog(.95),f=rnd()*6.283;q.y=H*(.15+.55*rnd());addLeaf(pi,S,q,V3(Math.cos(f),.18+rnd()*.35,Math.sin(f)),V3((rnd()-.5)*.5,1,(rnd()-.5)*.5).normalize(),vel,.62+.38*rnd());}
+  for(let i=0;i<S.flN;i++){const q=krog(.9);q.y=H*(.85+rnd()*.35)+(S.flT=='klas'?S.flR*.35:0);addFlower(pi,S.flT,q,S.flR,fc,S.flT=='klas'?'stoji':'gor');}}
+ else if(S.f=='tuft'){const bl=S.lt=='blade',m=Math.max(5,Math.round((bl?S.n*.5:26)*LF));for(let i=0;i<m;i++){const q=krog(bl?.22:.38),d=ven(q,bl?1:1.7);addLeaf(pi,S,q,d,naklj(1).add(V3(q.x/R,.7,q.z/R)).normalize(),H*(bl?.95:.8)/LV,.6+.4*rnd());}
   if(fc)for(let i=0;i<S.flN;i++){const q=krog(.36),t=q.clone().addScaledVector(ven(q,1.2),H*(.8+rnd()*.25));
    if(S.flT=='spike')addFlower(pi,'klas',t,.17,fc,'stoji');else if(S.flT=='ball')addFruit(pi,{},t,fc,.024);else addFlower(pi,'flower',t,S.ls>.2?.09:.035,fc,'gor');}}
  else if(S.f=='tall'){const sc=new THREE.Color('#7d9a4c');for(let s=0;s<5;s++){const b=krog(.2),t=b.clone().add(V3((rnd()-.5)*.25,H*(.85+rnd()*.4),(rnd()-.5)*.25));veja(pi,b,b.clone().lerp(t,.5),t,.008,2,sc);
@@ -241,13 +285,31 @@ function plastiRastlin(){const G=THREE,cev=(n)=>new G.CylinderGeometry(ZOZ,1,1,n
  for(const k in PARTS.leaf)P.push(['list',vej.clone(),matListja({map:LT[k]}),PARTS.leaf[k],true,false]);
  const cv=()=>new G.PlaneGeometry(1,1);for(const k in PARTS.flower)P.push(['cvet',cv(),matListja({map:FT[k],roughness:.6}),PARTS.flower[k],false,false]);
  return P.filter(x=>x[3].length);}
+/* tla pod rožami, travami in pokrovnimi rastlinami (p.n nagib tal, p.r polmer): ob sajenju zastirka, do 3. leta jo rastline prerastejo.
+   ob: druge rastline med njimi (drevesa, grmi, gilde), tudi okoli njih ni trate; nagib in vidnost vzamejo od najbližje krpe */
+function podlaga(L,ob=[]){L=L.filter(p=>p.n);if(!L.length)return null;const krpe=L.slice();
+ for(const o of ob){let b=null,d=2.6;for(const p of krpe){const e=(p.p[0]-o.p[0])**2+(p.p[2]-o.p[2])**2;if(e<d){d=e;b=p;}}if(b)L.push({p:o.p,n:b.n,r:.55,krpa:b});}
+ const t=ctex(x=>{const g=x.createRadialGradient(128,128,84,128,128,126);g.addColorStop(0,'rgba(225,225,225,1)');g.addColorStop(1,'rgba(225,225,225,0)');x.fillStyle=g;x.fillRect(0,0,256,256);x.globalCompositeOperation='source-atop';
+  for(let i=0;i<700;i++){const s=140+rnd()*115|0;x.save();x.translate(rnd()*256,rnd()*256);x.rotate(rnd()*6.28);x.fillStyle=`rgba(${s},${s},${s},.7)`;x.fillRect(-8,-2,16,4);x.restore();}},[225,225,225],128);
+ const geo=new THREE.PlaneGeometry(2,2);geo.rotateX(-Math.PI/2);const mat=new THREE.MeshStandardMaterial({map:t,transparent:true,depthWrite:false,roughness:1,envMapIntensity:.3,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});mat.clippingPlanes=[];
+ const im=new THREE.InstancedMesh(geo,mat,L.length),M=new THREE.Matrix4(),q=new THREE.Quaternion(),n=V3(),v=V3(),s=V3(),c=new THREE.Color(),zastirka=new THREE.Color('#8a6a48'),zelena=new THREE.Color('#4f6e34');
+ im.receiveShadow=true;im.frustumCulled=false;im.renderOrder=1;im.name='zastirka';
+ return {im,nastavi(leto,viden,dy=0){c.copy(zastirka).lerp(zelena,Math.min(1,leto/3));let k=0;for(const p of L){if(!viden(p.krpa||p))continue;q.setFromUnitVectors(_up,n.set(-p.n[0],1,-p.n[1]).normalize());
+  im.setMatrixAt(k,M.compose(v.set(p.p[0],p.p[1]+dy+.03,p.p[2]),q,s.setScalar((p.r||.65)*1.5)));im.setColorAt(k++,c);}
+  im.count=k;im.visible=k>0;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;}};}
+/* krog, položen na teren (košeno igrišče); visina(x,z) */
+function krogNaTleh(sx,sz,r,visina){const t=[],idx=[],K=5,N=36,tocka=(x,z)=>t.push(x,visina(x,z)+.05,z);tocka(sx,sz);
+ for(let k=1;k<=K;k++)for(let i=0;i<N;i++)tocka(sx+Math.cos(i/N*6.28319)*r*k/K,sz+Math.sin(i/N*6.28319)*r*k/K);
+ for(let i=0;i<N;i++){const j=(i+1)%N;idx.push(0,1+j,1+i);for(let k=1;k<K;k++){const a=1+(k-1)*N,b=a+N;idx.push(a+i,a+j,b+i,a+j,b+j,b+i);}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(t,3));g.setIndex(idx);g.computeVertexNormals();return g;}
 /*KONEC RASTLINE*/
 
 // ---------------- letni časi ----------------
 // Dan v letu (1–365) določi videz vsake vrste; datumi so okvirni za nižje lege v Sloveniji (≈ 400 m).
 // l: [brstenje, poln list], j: [začetek barvanja, golo], b: jesenski barvi, c: [začetek, konec cvetenja, barva cvetov
 // za vrste, ki jih generator nariše brez njih], p: [zametek, zrel, obrano ali odpadlo] (čez 365 = ostane čez zimo), z: zimzelena
-const RUMENA = ['#e0b93c', '#b98435'], ORANZNA = ['#e08a34', '#b8502c'], RDECA = ['#c8382c', '#8f2a34'], RJAVA = ['#c2a04a', '#8a6a3c'];
+const RUMENA = ['#e0b93c', '#b98435'], ORANZNA = ['#e08a34', '#b8502c'], RDECA = ['#c8382c', '#8f2a34'], RJAVA = ['#c2a04a', '#8a6a3c'], SLAMA = ['#d9c284', '#b89a5c'];
+const REZ = 59;  // konec februarja porežemo suha stebla trajnic in trav
 const FEN = {
   'Jablana': { l: [100, 135], j: [280, 322], b: RUMENA, c: [110, 130, '#fbe6ea'], p: [145, 250, 305] },
   'Hruška': { l: [95, 130], j: [278, 318], b: ORANZNA, c: [100, 120, '#ffffff'], p: [140, 262, 292] },
@@ -286,6 +348,25 @@ const FEN = {
   'Koper': { l: [125, 165], j: [235, 275], b: RJAVA, c: [172, 225] },
   'Gabez': { l: [80, 120], j: [285, 322], b: RJAVA, c: [128, 205] },
   'Rman': { l: [70, 115], j: [295, 335], b: RJAVA, c: [158, 275] },
+  // rože in trave brez košnje; s: suha stebla ostanejo čez zimo do reza konec februarja
+  'Travniška kadulja': { s: 1, l: [75, 115], j: [285, 325], b: RJAVA, c: [128, 200] },
+  'Ivanjščica': { s: 1, l: [70, 110], j: [290, 330], b: RJAVA, c: [140, 250] },
+  'Njivsko grabljišče': { s: 1, l: [80, 120], j: [285, 325], b: RJAVA, c: [165, 270] },
+  'Navadni glavinec': { s: 1, l: [80, 120], j: [285, 325], b: RJAVA, c: [160, 275] },
+  'Ameriški slamnik': { s: 1, l: [100, 145], j: [275, 315], b: RJAVA, c: [185, 270] },
+  'Orlica': { l: [80, 115], j: [265, 305], b: RUMENA, c: [130, 170] },
+  'Pljučnik': { l: [70, 110], j: [290, 330], b: RJAVA, c: [70, 122] },
+  'Trobentica': { l: [50, 85], j: [290, 330], b: RJAVA, c: [62, 118] },
+  'Gozdna krvomočnica': { l: [85, 120], j: [275, 315], b: ORANZNA, c: [138, 190] },
+  'Žafran': { l: [50, 70], j: [120, 145], b: RUMENA, c: [55, 88] },
+  'Mali zvonček': { l: [30, 50], j: [110, 135], b: RUMENA, c: [35, 78] },
+  'Ovčja bilnica': { z: 1, c: [145, 230] }, 'Gozdna bekica': { z: 1, c: [115, 175] }, 'Gozdni šaš': { z: 1, c: [125, 190] },
+  'Migalica': { s: 1, l: [70, 115], j: [250, 300], b: SLAMA, c: [145, 420] },
+  'Pokončna stoklasa': { s: 1, l: [70, 115], j: [250, 300], b: SLAMA, c: [145, 420] },
+  'Rušnata masnica': { s: 1, l: [65, 110], j: [285, 330], b: SLAMA, c: [170, 420] },
+  'Materina dušica': { z: 1, c: [150, 240] }, 'Navadna nokota': { l: [75, 115], j: [295, 335], b: RJAVA, c: [140, 255] },
+  'Plazeči skrečnik': { z: 1, c: [112, 162] }, 'Dišeča perla': { l: [80, 115], j: [295, 335], b: RUMENA, c: [122, 160] },
+  'Plahtica': { l: [80, 118], j: [290, 330], b: RJAVA, c: [150, 215] }, 'Balkanska krvomočnica': { z: 1, c: [135, 185] },
   'Boraga': { l: [115, 160], j: [270, 305], b: RJAVA, c: [162, 275] },
 };
 const ZIMZELENA = /^(smrek|jelk|bor(\s|$)|rdeči bor|črni bor|cipres|pacipres|klek|tis[ae]?(\s|$)|brin|pušpan|bršljan|lovor|bodik|oljk|mahonij|brusnic|zimzelen)/i;
@@ -295,12 +376,13 @@ const rampa = (x, a, b) => Math.min(1, Math.max(0, (x - a) / (b - a)));
 
 // stanje vrste na dan d: gostota in velikost listov, svežina, jesen, cvetenje (0/1), plodovi
 function stanjeVrste(F, d) {
-  const s = { gost: 1, vel: 1, svez: 0, jesen: 0, zima: 0, cvet: F.c && d >= F.c[0] && d <= F.c[1] ? 1 : 0, plod: 0, plodVel: 1, zrel: 1 };
+  const s = { gost: 1, vel: 1, svez: 0, jesen: 0, zima: 0, cvet: F.c && (d >= F.c[0] && d <= F.c[1] || d < REZ && d + 365 <= F.c[1]) ? 1 : 0, plod: 0, plodVel: 1, zrel: 1 };
   if (F.z) s.zima = d < 75 || d > 325 ? 1 : 0;
   else {
     const pom = rampa(d, F.l[0], F.l[1]), jes = rampa(d, F.j[0], F.j[1]);
     s.gost = pom <= 0 ? 0 : (0.35 + 0.65 * pom) * (1 - rampa(jes, 0.35, 1));
     s.vel = 0.35 + 0.65 * pom; s.jesen = jes;
+    if (F.s && (jes > 0 || d < REZ)) { s.gost = jes > 0 ? Math.max(0.65, s.gost) : 0.65; s.vel = 1; s.jesen = jes > 0 ? jes : 1; }
   }
   s.svez = 1 - rampa(d, F.z ? 125 : F.l[1] - 15, F.z ? 165 : F.l[1] + 35);
   if (F.z && d < 85) s.svez = 0;
@@ -365,14 +447,22 @@ const RAST = {
   'Aronija': [6, 1.8, 0.9, 2, 3], 'Malina': [3, 1.6, 0.7, 1, 2], 'Robida': [3, 1.8, 0.9, 1, 2], 'Leska': [12, 4.5, 1.6, 3, 5],
   'Dren': [20, 4, 1.5, 3, 8], 'Šipek': [6, 2.4, 1.1, 2, 4], 'Črni bezeg': [8, 4.2, 1.5, 2, 3], 'Rakitovec': [10, 3.2, 1.3, 3, 4],
   'Vinska trta': [5, 2, 0.8, 2, 4],
+  'Travniška kadulja': [2, 0.5, 0.39], 'Ivanjščica': [2, 0.55, 0.39], 'Njivsko grabljišče': [2, 0.7, 0.42], 'Navadni glavinec': [2, 0.6, 0.42],
+  'Ameriški slamnik': [3, 0.85, 0.42], 'Orlica': [2, 0.6, 0.36], 'Pljučnik': [2, 0.25, 0.36], 'Trobentica': [2, 0.15, 0.25],
+  'Gozdna krvomočnica': [2, 0.5, 0.48], 'Žafran': [2, 0.12, 0.28], 'Mali zvonček': [3, 0.13, 0.25],
+  'Ovčja bilnica': [2, 0.35, 0.31], 'Migalica': [2, 0.45, 0.34], 'Pokončna stoklasa': [2, 0.75, 0.39],
+  'Rušnata masnica': [3, 0.95, 0.59], 'Gozdna bekica': [3, 0.5, 0.50], 'Gozdni šaš': [3, 0.5, 0.50],
+  'Materina dušica': [3, 0.08, 0.65], 'Bela detelja': [2, 0.14, 0.65], 'Navadna nokota': [2, 0.16, 0.65], 'Plazeči skrečnik': [3, 0.1, 0.65],
+  'Dišeča perla': [3, 0.18, 0.65], 'Plahtica': [3, 0.28, 0.65], 'Balkanska krvomočnica': [3, 0.28, 0.65],
 };
-const DO_POLNE = { canopy: 25, low: 15, shrub: 6, hedge: 8, herb: 3, guild: 2 };  // za vrste, ki jih ni v tabeli
+const DO_POLNE = { canopy: 25, low: 15, shrub: 6, hedge: 8, herb: 3, guild: 2, flower: 2, grass: 3, cover: 3 };  // za vrste, ki jih ni v tabeli
 const SADIKA = { canopy: 1.4, low: 1.2, shrub: 0.4, hedge: 0.5 };                  // višina ob sajenju, m
 const LETA = [0, 1, 3, 5, 10, 20, 30], LETO = 10;
 const DREVO = (p) => p.k === 'canopy' || p.k === 'low';
 const rastKljuc = (p) => RAST[p.sp] ? p.sp : String(p.sp).split(' ')[0];
-const rastOd = (p) => p.mere || RAST[rastKljuc(p)] || [DO_POLNE[p.k] || 6, KIND[p.k].H, KIND[p.k].R];
+const rastOd = (p) => p.mere || p.k !== 'guild' && RAST[rastKljuc(p)] || [DO_POLNE[p.k] || 6, KIND[p.k].H, KIND[p.k].R];
 const baseH = (p) => rastOd(p)[1];
+const baseR = (p) => p.k === 'cover' && p.r || rastOd(p)[2];  // pokrovna rastlina zapolni razmik iz načrta
 // delež končne višine v danem letu: hitro na začetku, nato vse počasneje do polne velikosti
 function delezRasti(p, leto) {
   if (p.mere) return 1;  // drevesa okolice so že odrasla
@@ -412,7 +502,7 @@ function letniCas(vse, sloji, dy) {
   const svez = new THREE.Color('#9fd04e'), zim = new THREE.Color('#6f7a5c'), zelen = new THREE.Color('#7fa845');
   let zadnji = '';
   return (dan, leto) => {
-    const kljuc = dan + '/' + leto + '/' + [...skrite].join('|');
+    const kljuc = dan + '/' + leto + '/' + kljucSkritih();
     if (kljuc === zadnji) return false;
     zadnji = kljuc;
     const vel_ = new Map(), rast = vse.map((p) => { const k = p.sp + p.k; if (!vel_.has(k)) vel_.set(k, velikost(p, leto)); return vel_.get(k); });
@@ -431,7 +521,7 @@ function letniCas(vse, sloji, dy) {
           if (s.jesen > 0) { const q = (i * 0.754878) % 1; cilj = v.b[q < 0.6 ? 0 : 1]; w = rampa(s.jesen * 1.9, q * 0.7, q * 0.7 + 0.3) * 0.92; }
           else if (s.svez > 0) { cilj = svez; w = s.svez * 0.5; }
           else if (s.zima) { cilj = zim; w = 0.4; }
-        } else if (vrsta === 'les') { if (v.S.f === 'tall' && s.gost < 0.15) continue; }
+        } else if (vrsta === 'les') { if (/^(tall|roza|trava)$/.test(v.S.f) && s.gost < 0.15) continue; }
         else if (vrsta === 'cvet' || !v.S.frR) { if (!s.cvet || h >= t.r * t.g) continue; ds = dv = t.l; }  // cvetovi zelišč (klasi, glavice) so med plodovi
         else { if (h >= s.plod * t.r * t.g) continue; ds = dv = s.plodVel * 0.8; if (s.zrel < 1) { cilj = zelen; w = (1 - s.zrel) * 0.9; } }
         const a = k * 16, m = i * 16, b = k * 3, c = i * 3;
@@ -468,18 +558,21 @@ function zgradiRastline(vrt, vse, dy) {
   vse.forEach((p, pi) => {
     p.pi = pi;
     p.j = { s: 0.82 + rnd() * 0.36, h: 0.85 + rnd() * 0.3, ry: rnd() * 6.283, tx: (rnd() - 0.5) * 0.1, tz: (rnd() - 0.5) * 0.1 };
-    const S = specOf(p), H = baseH(p) * p.j.h, R = rastOd(p)[2] * p.j.s;
+    const S = specOf(p), H = baseH(p) * p.j.h, R = baseR(p) * p.j.s;
     if (S.f == 'tree') genTree(pi, p, S, H, R); else if (S.f == 'shrub') genShrub(pi, p, S, H, R); else genHerb(pi, p, S, H, R);
   });
   dodajCvetenje(vse);
   // končne lege: rastlina na terenu, zasukana, v polni velikosti (leto rasti upošteva letniCas)
+  const _qn = new THREE.Quaternion();
   const G = vse.map((p) => {
     const J = p.j;
     _e.set(J.tx, J.ry, J.tz); _q.setFromEuler(_e);
+    if (p.k === 'cover' && p.n) _q.setFromAxisAngle(_up, J.ry).premultiply(_qn.setFromUnitVectors(_up, _v.set(-p.n[0], 1, -p.n[1]).normalize()));  // preproga leži po pobočju
     return new THREE.Matrix4().compose(new THREE.Vector3(p.p[0], p.p[1] + dy, p.p[2]), _q, new THREE.Vector3(1, 1, 1));
   });
   const W = new THREE.Matrix4();
-  const sloji = [];
+  const sloji = [], tla = podlaga(vse.filter((p) => CVETJE.has(p.k)), vse.filter((p) => !CVETJE.has(p.k)));
+  if (tla) vrt.add(tla.im);
   const _n = new THREE.Vector3();
   for (const [vrsta, geo, mat, L, senca, prejme] of plastiRastlin()) {
     const im = new THREE.InstancedMesh(geo, mat, L.length);
@@ -504,7 +597,7 @@ function zgradiRastline(vrt, vse, dy) {
     if (!L.length) continue;
     const cm = new THREE.InstancedMesh(hitGeo, new THREE.MeshBasicMaterial({ visible: false }), L.length);
     naVelikost.push((leto) => {
-      L.forEach((p, n) => { if (skrita(p)) { cm.setMatrixAt(n, M.compose(v.set(p.p[0], p.p[1] + dy, p.p[2]), q, s.setScalar(1e-4))); return; } const g = velikost(p, leto), H = baseH(p) * g.v * p.j.h, R = rastOd(p)[2] * g.s * p.j.s; M.compose(v.set(p.p[0], p.p[1] + dy + H * 0.55, p.p[2]), q, s.set(R, H * 0.6, R)); cm.setMatrixAt(n, M); });
+      L.forEach((p, n) => { if (skrita(p)) { cm.setMatrixAt(n, M.compose(v.set(p.p[0], p.p[1] + dy, p.p[2]), q, s.setScalar(1e-4))); return; } const g = velikost(p, leto), H = baseH(p) * g.v * p.j.h, R = baseR(p) * g.s * p.j.s; M.compose(v.set(p.p[0], p.p[1] + dy + H * 0.55, p.p[2]), q, s.set(R, H * 0.6, R)); cm.setMatrixAt(n, M); });
       cm.instanceMatrix.needsUpdate = true; cm.computeBoundingSphere();
     });
     cm.userData.rastline = L;
@@ -513,7 +606,7 @@ function zgradiRastline(vrt, vse, dy) {
   }
   const casi = letniCas(vse, sloji, dy);
   let prej = null;
-  return { klik, naCas: (dan, leto) => { const kl = leto + '/' + [...skrite].join('|'); if (kl !== prej) { prej = kl; for (const f of naVelikost) f(leto); } return casi(dan, leto); } };
+  return { klik, naCas: (dan, leto) => { const kl = leto + '/' + kljucSkritih(); if (kl !== prej) { prej = kl; for (const f of naVelikost) f(leto); if (tla) tla.nastavi(leto, (p) => !skrita(p), dy); } return casi(dan, leto); } };
 }
 
 // drevesa okolice, ki jih stran objekta postavi na zemljišče vrta (skupina z deblom in krošnjami): v seznamu rastlin jih ni
@@ -624,30 +717,33 @@ function drsnikLeta(obdobje, obLetu) {
 
 // Vrt okoli hiše (plan.okoli_hise): načrt pozna le okvirno mesto hiše, zato izpustimo rastline, ki bi stale v objektu,
 // na terasi ali poti. Teren in druge velike ploskve ne štejejo, drevesa okolice tudi ne.
-function brezObjekta(scene, plan, ray, tla) {
+function brezObjekta(scene, plan, ray, tla, samoCvetje) {
   const drevo = (o) => { for (let g = o.parent; g && g !== scene; g = g.parent) if (g.children.length <= 8 && g.children.some((x) => x.geometry && /^(Icosahedron|Dodecahedron)G/.test(x.geometry.type))) return true; return false; };
-  const b = new THREE.Box3(), v = new THREE.Vector3(), trdno = [];
+  const b = new THREE.Box3(), v = new THREE.Vector3(), trdno = [], okvirji = [];
   scene.updateMatrixWorld(true);
   scene.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.geometry.attributes.position || drevo(o)) return;
     b.setFromObject(o).getSize(v);
-    if (Math.max(v.x, v.z) <= 25) trdno.push(o);
+    if (Math.max(v.x, v.z) <= 25) { trdno.push(o); okvirji.push([b.min.x, b.max.x, b.min.z, b.max.z]); }
   });
   const dol = new THREE.Vector3(0, -1, 0);
   const zaseda = (x, z) => {
+    if (!okvirji.some(([a, b_, c, d]) => x >= a && x <= b_ && z >= c && z <= d)) return false;  // žarek le, kjer kaj stoji
     const y = tla(x, z);
     ray.set(new THREE.Vector3(x, 2000, z), dol);
     return y != null && ray.intersectObjects(trdno, false).some((h) => h.point.y > y + 0.12);
   };
-  const ODMIK = { canopy: 2, low: 1.5, shrub: 0.8, hedge: 0.8, herb: 0.4 };
+  const ODMIK = { canopy: 2, low: 1.5, shrub: 0.8, hedge: 0.8, herb: 0.4, flower: 1, grass: 1, cover: 1 };  // 1 m: pred vrati ostane prehod
   const prosto = (k, x, z) => { const r = ODMIK[k] || 0.3; return ![[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([a, c]) => zaseda(x + a, z + c)); };
-  const plants = plan.plants.filter((p) => prosto(p.k, p.p[0], p.p[2]));
+  const plants = plan.plants.filter((p) => samoCvetje && !CVETJE.has(p.k) || prosto(p.k, p.p[0], p.p[2]));
   // če bi odpadla večina, prizora nismo prav prepoznali: raje pokažemo cel načrt
   if (plants.length < plan.plants.length * 0.4) return plan;
   const count = {};
-  for (const k of ['canopy', 'low', 'shrub', 'hedge', 'herb']) count[k] = plants.filter((p) => p.k === k).length;
-  return { ...plan, plants, guild: (plan.guild || []).filter((g) => prosto('guild', g[1], g[3])), stats: { ...plan.stats, count } };
+  for (const k of ['canopy', 'low', 'shrub', 'hedge', 'herb', ...CVETJE]) count[k] = plants.filter((p) => p.k === k).length;
+  return { ...plan, plants, guild: (plan.guild || []).filter((g) => samoCvetje || prosto('guild', g[1], g[3])), stats: { ...plan.stats, count } };
 }
+
+const KOSENO = '#93b45a';  // pokošena trata: poti in igrišče
 
 function dodaj(renderer, scene, camera) {
   // mreže prizora (teren, objekt, sosedje) za uskladitev višine
@@ -660,8 +756,9 @@ function dodaj(renderer, scene, camera) {
     const z_ = ray.intersectObjects(mreze, false);
     return z_.length ? z_[z_.length - 1].point.y : null; // najnižji zadetek = teren
   };
-  if (plan.okoli_hise) plan = brezObjekta(scene, plan, ray, tla);
-  const vz = plan.plants.filter((p) => p.k === 'canopy' || p.k === 'low').slice(0, 15);
+  const imaCvetje = plan.plants.some((p) => CVETJE.has(p.k));
+  if (plan.okoli_hise || imaCvetje) plan = brezObjekta(scene, plan, ray, tla, !plan.okoli_hise);
+  const drevje = plan.plants.filter((p) => p.k === 'canopy' || p.k === 'low'), vz = (drevje.length ? drevje : plan.plants).slice(0, 15);
   const razlike = vz.map((p) => { const y = tla(p.p[0], p.p[2]); return y == null ? null : y - p.p[1]; }).filter((v) => v != null).sort((a, b) => a - b);
   const dy = razlike.length ? razlike[Math.floor(razlike.length / 2)] : 0;
 
@@ -676,8 +773,9 @@ function dodaj(renderer, scene, camera) {
   naCas(danIzbirnika(obdobje), leto);
   // vinograd odstranimo iz prizora (ne le skrijemo), da ga gumbi strani objekta ne prižgejo znova
   const vinograd = nasadi(scene, vrt).map((o) => [o, o.parent]);
-  const prikazi = (da) => { vrt.visible = da; for (const [o, st] of vinograd) { if (da) o.removeFromParent(); else if (st && !o.parent) st.add(o); } };
-  prikazi(true);
+  const leGozd = [];  // skrije jih že gumb »Gozdni vrt«, čeprav rože ostanejo
+  const prikazi = () => { const da = vidno.gozd || imaCvetje && vidno.cvetje; vrt.visible = da; for (const o of leGozd) o.visible = vidno.gozd; for (const [o, st] of vinograd) { if (da) o.removeFromParent(); else if (st && !o.parent) st.add(o); } };
+  prikazi();
   let okol = () => false;
   try { okol = okolica(scene, vrt); okol(danIzbirnika(obdobje)); } catch (e) { console.warn('drevesa okolice', e); }
   // jarki po plastnicah
@@ -687,6 +785,7 @@ function dodaj(renderer, scene, camera) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3));
     vrt.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#2a7fd4' })));
+    leGozd.push(vrt.children[vrt.children.length - 1]);
   }
   // poti skozi vrt: trak tik nad terenom
   for (const { w, p: os } of plan.paths || []) {
@@ -699,7 +798,13 @@ function dodaj(renderer, scene, camera) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(t, 3));
     g.setIndex(os.slice(1).flatMap((_, i) => [2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2]));
     g.computeVertexNormals();
-    vrt.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#c9ab7c', roughness: 1, side: THREE.DoubleSide })));
+    vrt.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: imaCvetje ? KOSENO : '#c9ab7c', roughness: 1, side: THREE.DoubleSide })));
+  }
+  // košeno igrišče: krog, položen na teren
+  if (plan.igrisce) {
+    const { p: [sx, sy, sz], r } = plan.igrisce, g = krogNaTleh(sx, sz, r, (x, z) => tla(x, z) ?? sy + dy);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: KOSENO, roughness: 1, side: THREE.DoubleSide }));
+    m.receiveShadow = true; vrt.add(m);
   }
   // meja zemljišča vrta, kadar je drugo kot gradbena parcela
   if (plan.vrt && plan.obmocje) {
@@ -722,11 +827,14 @@ function dodaj(renderer, scene, camera) {
     + '<button type="button" aria-pressed="false" aria-expanded="false" style="order:2;min-height:36px;padding:0 14px 0 12px;border-radius:999px 0 0 999px;border:0;box-shadow:0 3px 12px rgba(0,0,0,.3);background:#6b4f3f;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer">Rastline in cene</button>'
     + '<div role="status" style="background:rgba(58,36,25,.85);color:#fff;border-radius:10px;padding:6px 10px"></div>';
   const [gumb, gCen, kart] = c.children;
+  // gumb »Rože in trave« je enak gumbu »Gozdni vrt«
+  const gCvet = imaCvetje ? gumb.cloneNode() : null;
+  if (gCvet) gCvet.textContent = 'Rože in trave';
   const cen = seznamCen(vse);
   const pl = ploscaCen(cen);
   c.insertBefore(pl, kart);
   gCen.addEventListener('click', () => { pl.hidden = !pl.hidden; gCen.setAttribute('aria-pressed', !pl.hidden); gCen.setAttribute('aria-expanded', !pl.hidden); gCen.style.background = pl.hidden ? '#6b4f3f' : '#b35234'; });
-  kart.textContent = `${st.canopy || 0} visokih, ${st.low || 0} nizkih dreves, ${st.shrub || 0} grmovnic, ${st.hedge || 0} v živi meji, ${st.herb || 0} gredic začimb · okvirno ${evri(Math.round(cen.z))}. Kliknite rastlino, dvoklik jo približa.`;
+  kart.textContent = `${st.canopy || 0} visokih, ${st.low || 0} nizkih dreves, ${st.shrub || 0} grmovnic, ${st.hedge || 0} v živi meji, ${st.herb || 0} gredic začimb${imaCvetje ? `, ${(st.flower || 0) + (st.grass || 0) + (st.cover || 0)} rož, trav in pokrovnih rastlin` : ''} · okvirno ${evri(Math.round(cen.z))}. Kliknite rastlino, dvoklik jo približa.`;
   if (!vse.length) kart.textContent = 'Gozdni vrt nima nobene rastline. Kliknite »Posodobi«, izberite »Gozdni vrt« in ga pošljite znova v obdelavo.';
   else if (plan.vrt) kart.append(` Vrt je na okoliški parceli ${plan.vrt}.`);
   // kartica leta je kratka, doba do prvih plodov po vrstah se razpre s klikom (in ostane razprta)
@@ -744,7 +852,11 @@ function dodaj(renderer, scene, camera) {
   };
   obSkritih = () => { if (naCas(danIzbirnika(obdobje), leto) && vrt.visible) risi(); };
   const drsnik = drsnikLeta(obdobje, (l) => { leto = l; if (naCas(danIzbirnika(obdobje), leto)) { pokaziLeto(); if (vrt.visible) risi(); } });
-  gumb.addEventListener('click', () => { prikazi(!vrt.visible); gumb.setAttribute('aria-pressed', vrt.visible); gumb.style.background = vrt.visible ? '#b35234' : '#6b4f3f'; drsnik.vidno(vrt.visible); risi(); });
+  for (const [g, kaj] of [[gumb, 'gozd'], [gCvet, 'cvetje']]) if (g) g.addEventListener('click', () => {
+    const da = vidno[kaj] = !vidno[kaj];
+    prikazi(); naCas(danIzbirnika(obdobje), leto);
+    g.setAttribute('aria-pressed', da); g.style.background = da ? '#b35234' : '#6b4f3f'; drsnik.vidno(vrt.visible); risi();
+  });
   if (!document.documentElement.classList.contains('tour')) {
     let g = document.getElementById('ngDesno');
     if (!g) {
@@ -752,7 +864,7 @@ function dodaj(renderer, scene, camera) {
       g.style.cssText = 'position:fixed;right:0;bottom:calc(50% + 82px);z-index:2147483646;display:flex;flex-direction:column;gap:6px;align-items:flex-end;font:13px/1.35 system-ui,sans-serif';
       document.body.appendChild(g);
     }
-    g.append(gumb, gCen);
+    g.append(gumb, ...(gCvet ? [gCvet] : []), gCen);
     document.body.appendChild(c);
   }
   let dol0 = null;
@@ -766,7 +878,7 @@ function dodaj(renderer, scene, camera) {
     if (!h) return;
     const p = h.object.userData.rastline[h.instanceId];
     const cv_ = cenaVrste(p.sp, p.k);
-    kart.textContent = `${p.sp} · ${IME[p.k]} · ${cv_.oc ? '≈ ' : ''}${evri(cv_.c)}/${cv_.e}${p.z ? ' · ' + p.z.toFixed(1) + ' m n. m.' : ''}${p.w ? ' · ' + p.w : ''}`;
+    kart.textContent = `${p.sp} · ${IME[p.k]} · ${cv_.oc ? '≈ ' : ''}${evri(cv_.c)}/${cv_.e}${p.z ? ' · ' + p.z.toFixed(1) + ' m n. m.' : ''}${p.w || ZAKAJ[p.k] ? ' · ' + (p.w || ZAKAJ[p.k]) : ''}`;
     const ra = rastOd(p);
     kart.append(Object.assign(document.createElement('div'), { textContent: `${leto ? leto + '. leto' : 'Ob sajenju'}: višina ≈ ${stevilo(baseH(p) * delezRasti(p, leto) * p.j.h)} m${ra[3] ? ` · prvi plodovi po ${letOpis(ra).replace(/let$/, 'letih')}` : ''} (okvirno)` }));
     // približevanje kamere (js/zum3d.js); v notranjosti in med sprehodom ni na voljo

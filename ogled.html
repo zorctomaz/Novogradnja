@@ -82,7 +82,7 @@ function nastaviVrtModela(plan) {
 function razlikaRastlin() {
   if (!vrtModela || prikaz.projekt !== stanje.projekt) return null;
   const { rastline, skrito } = vrtModela, s = prikaz.skrito, vse = [...new Set([...rastline, ...skrito])];
-  const SLOJ = { canopy: "vsa visoka drevesa", low: "vsa nizka drevesa", shrub: "vse grmovnice", hedge: "vsa živa meja", herb: "vse začimbnice", guild: "vse gilde" };
+  const SLOJ = { canopy: "vsa visoka drevesa", low: "vsa nizka drevesa", shrub: "vse grmovnice", hedge: "vsa živa meja", herb: "vse začimbnice", guild: "vse gilde", flower: "vse rože", grass: "vse trave", cover: "vse pokrovne rastline" };
   // cel sloj imenujemo s slojem, sicer naštejemo vrste
   const imena = (x) => [...new Set(x.map((y) => { const k = y.split("/")[0]; return vse.every((z) => !z.startsWith(k + "/") || x.includes(z)) ? SLOJ[k] || k : y.slice(k.length + 1); }))].join(", ");
   const stran = rastline.filter((x) => s.includes(x)), nazaj = skrito.filter((x) => !s.includes(x) && !rastline.includes(x));
@@ -174,9 +174,9 @@ async function prikazi(pot, vrt) {
       try {
         const [plan, koda] = await Promise.all([
           window.NG.datotekaRezultata(vrt).then(JSON.parse),
-          fetch("js/vrt-v-prizoru.js?v=20261225d").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
+          fetch("js/vrt-v-prizoru.js?v=20261228a").then((r) => { if (!r.ok) throw new Error(); return r.text(); }),
         ]);
-        const podatki = JSON.stringify({ plants: plan.plants, guild: plan.guild, swales: plan.swales, paths: plan.paths, stats: plan.stats }).replace(/</g, "\\u003c");
+        const podatki = JSON.stringify({ plants: plan.plants, guild: plan.guild, swales: plan.swales, paths: plan.paths, stats: plan.stats, obmocje: plan.obmocje, okoli_hise: plan.okoli_hise, vrt: plan.vrt, igrisce: plan.igrisce }).replace(/</g, "\\u003c");
         nacrt = plan;
         html = vstavi(html, `<script>window.__NG_VRT=${podatki};<\/script><script type="module">${koda.replace(/<\/script/gi, "<\\/script")}<\/script>`);
       } catch { /* brez vrta prikažemo samo objekt */ }
