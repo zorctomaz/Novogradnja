@@ -745,9 +745,71 @@ function drsnikLeta(obdobje, obLetu) {
   return { vidno: (da) => { if (!da) ustavi(); sk.style.display = da ? sonce ? '' : 'flex' : 'none'; } };
 }
 
+// Najnižja in najvišja ploskev pod točko (x, z), kot navpičen žarek od zgoraj. Raycaster ob vsakem žarku pregleda vse
+// trikotnike terena; pas rož in cvetje jih potrebujejo na tisoče, zato je telefon ob odprtju zmrznil. Tu trikotnike
+// enkrat razdelimo v mrežo 1 m in pregledamo le tiste v celici. Mreža nastane ob prvi rabi, sprosti() jo pozabi.
+function stolpci(mreze) {
+  let T = null, celice, veliki;
+  const kljuc = (i, j) => i * 65536 + j;
+  const pripravi = () => {
+    T = []; celice = new Map(); veliki = [];
+    const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+    for (const o of mreze) {
+      const g = o.geometry, P = g.attributes.position, I = g.index, n = I ? I.count : P.count, zrcalno = o.matrixWorld.determinant() < 0 ? -1 : 1;
+      if (!P || !o.material) continue;
+      const kosi = Array.isArray(o.material) ? g.groups.map((k) => [k.start, k.count, o.material[k.materialIndex]]) : [[0, n, o.material]];
+      for (const [zac, kolik, mat] of kosi) {
+        if (!mat) continue;
+        const od = Math.max(zac, g.drawRange.start), do_ = Math.min(n, zac + kolik, g.drawRange.start + g.drawRange.count);
+        for (let k = od; k + 2 < do_; k += 3) {
+          A.fromBufferAttribute(P, I ? I.getX(k) : k).applyMatrix4(o.matrixWorld);
+          B.fromBufferAttribute(P, I ? I.getX(k + 1) : k + 1).applyMatrix4(o.matrixWorld);
+          C.fromBufferAttribute(P, I ? I.getX(k + 2) : k + 2).applyMatrix4(o.matrixWorld);
+          const D = (B.x - A.x) * (C.z - A.z) - (C.x - A.x) * (B.z - A.z);  // navzgor obrnjena ploskev ima D < 0
+          if (!(Math.abs(D) > 1e-9)) continue;  // navpična
+          if (mat.side !== THREE.DoubleSide && (D * zrcalno < 0) !== (mat.side === THREE.FrontSide)) continue;
+          const t = T.length;
+          T.push(A.x, A.y, A.z, (B.x - A.x) / D, (B.z - A.z) / D, (C.x - A.x) / D, (C.z - A.z) / D, B.y - A.y, C.y - A.y);
+          const i0 = Math.floor(Math.min(A.x, B.x, C.x)), i1 = Math.floor(Math.max(A.x, B.x, C.x)), j0 = Math.floor(Math.min(A.z, B.z, C.z)), j1 = Math.floor(Math.max(A.z, B.z, C.z));
+          if ((i1 - i0 + 1) * (j1 - j0 + 1) > 256) { veliki.push(t); continue; }
+          for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const q = kljuc(i, j), L = celice.get(q); if (L) L.push(t); else celice.set(q, [t]); }
+        }
+      }
+    }
+  };
+  const isci = (x, z, smer) => {
+    if (!T) pripravi();
+    let naj = null;
+    for (const L of [celice.get(kljuc(Math.floor(x), Math.floor(z))), veliki]) if (L) for (const t of L) {
+      const dx = x - T[t], dz = z - T[t + 2], u = dx * T[t + 6] - T[t + 5] * dz, w = T[t + 3] * dz - dx * T[t + 4];
+      if (u < -1e-7 || w < -1e-7 || u + w > 1 + 1e-7) continue;
+      const y = T[t + 1] + u * T[t + 7] + w * T[t + 8];
+      if (y <= 2000 && (naj === null || (y - naj) * smer > 0)) naj = y;
+    }
+    return naj;
+  };
+  return { najnizja: (x, z) => isci(x, z, -1), najvisja: (x, z) => isci(x, z, 1), sprosti: () => { T = celice = veliki = null; } };
+}
+
+// Na telefonu senc ne rišemo znova ob vsakem premiku kamere (to podvoji delo grafične kartice), ampak le, ko se prizor
+// lahko spremeni: ob kliku, drsniku, sporočilu ali premiku sonca, in še malo za tem zaradi vrat, ki se odpirajo.
+function varcneSence(renderer, scene) {
+  if (!lowP || !renderer.shadowMap.enabled) return;
+  const luci = []; scene.traverse((o) => { if (o.isLight && o.castShadow) luci.push(o); });
+  let do_ = performance.now() + 3000, prej = '';
+  for (const t of ['click', 'input', 'change', 'keydown', 'message']) addEventListener(t, () => { do_ = performance.now() + 1500; }, { capture: true, passive: true });
+  const osnova = scene.onBeforeRender;
+  scene.onBeforeRender = function () {
+    const zdaj = luci.map((l) => l.position.toArray() + '/' + (l.target ? l.target.position.toArray() : '') + l.visible).join();
+    renderer.shadowMap.autoUpdate = !!window.__NG_USTAVI || performance.now() < do_ || zdaj !== prej;  // __NG_USTAVI: izvoz slik
+    prej = zdaj;
+    return osnova.apply(this, arguments);
+  };
+}
+
 // Načrt vrta pozna le zazidljivi del ali okvirno mesto hiše, ne pa njene prave lege in terase (ta lahko sega tudi čez
 // zazidljivi del), zato izpustimo rastline, ki bi stale v objektu, na terasi ali poti. Teren in druge velike ploskve ne štejejo, drevesa okolice tudi ne.
-function brezObjekta(scene, plan, ray, tla) {
+function brezObjekta(scene, plan, tla) {
   const drevo = (o) => { for (let g = o.parent; g && g !== scene; g = g.parent) if (g.children.length <= 8 && (g.children.some((x) => x.geometry && /^(Icosahedron|Dodecahedron)G/.test(x.geometry.type))
     || g.children.length > 1 && g.children.every((x) => x.geometry && /^(Cylinder|Sphere|Cone)G/.test(x.geometry.type)))) return true; return false; };
   const b = new THREE.Box3(), v = new THREE.Vector3(), trdno = [], okvirji = [];
@@ -757,19 +819,19 @@ function brezObjekta(scene, plan, ray, tla) {
     b.setFromObject(o).getSize(v);
     if (Math.max(v.x, v.z) <= 25) { trdno.push(o); okvirji.push([b.min.x, b.max.x, b.min.z, b.max.z]); }
   });
-  const dol = new THREE.Vector3(0, -1, 0);
+  const vrh = stolpci(trdno);
   const dovoz = window.__dovoz;  // pot za avto (gradnik pripraviDovoz) je v nivoju terena, zato je žarek ne zazna
   const zaseda = (x, z) => {
     if (dovoz && dovoz.os.some((p) => Math.hypot(p[0] - x, p[1] - z) < dovoz.w / 2)) return true;
     if (!okvirji.some(([a, b_, c, d]) => x >= a && x <= b_ && z >= c && z <= d)) return false;  // žarek le, kjer kaj stoji
-    ray.set(new THREE.Vector3(x, 2000, z), dol);
-    const nad = ray.intersectObjects(trdno, false);
-    if (!nad.length) return false;  // višina terena je počasna, zato jo iščemo le pod objektom
+    const nad = vrh.najvisja(x, z);
+    if (nad == null) return false;
     const y = tla(x, z);
-    return y != null && nad[0].point.y > y + 0.12;
+    return y != null && nad > y + 0.12;
   };
   const ODMIK = { canopy: 2, low: 1.5, shrub: 0.8, hedge: 0.8, herb: 0.4, flower: 1, grass: 1, cover: 1 };  // 1 m: pred vrati ostane prehod
   scene.userData.ngZaseda = zaseda;
+  scene.userData.ngSprosti = vrh.sprosti;
   const prosto = (k, x, z) => { const r = ODMIK[k] || 0.3; return ![[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([a, c]) => zaseda(x + a, z + c)); };
   const plants = plan.plants.filter((p) => prosto(p.k, p.p[0], p.p[2]));
   // če bi odpadla večina, prizora nismo prav prepoznali: raje pokažemo cel načrt
@@ -924,7 +986,7 @@ function dodajPas(scene, plan, ray, tla) {
       }
     }
   }
-  // temelji in deli pod zemljo ne štejejo; višina terena na 1 m natančno, ker je žarek počasen
+  // temelji in deli pod zemljo ne štejejo; višina terena na 1 m natančno
   const vis = new Map(), teren = (x, z) => { const X = Math.round(x), Z = Math.round(z), k = X + '/' + Z; if (!vis.has(k)) vis.set(k, tla(X, Z)); return vis.get(k); };
   const v = new Uint8Array(nx * nz);
   let m2 = 0;
@@ -988,13 +1050,9 @@ function dodaj(renderer, scene, camera) {
   const mreze = [];
   scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.visible && o.geometry) mreze.push(o); });
   const ray = new THREE.Raycaster();
-  const dol = new THREE.Vector3(0, -1, 0);
-  const tla = (x, z) => {
-    ray.set(new THREE.Vector3(x, 2000, z), dol);
-    const z_ = ray.intersectObjects(mreze, false);
-    return z_.length ? z_[z_.length - 1].point.y : null; // najnižji zadetek = teren
-  };
-  plan = brezObjekta(scene, plan, ray, tla);
+  scene.updateMatrixWorld(true);
+  const teren = stolpci(mreze), tla = teren.najnizja;  // najnižja ploskev = teren
+  plan = brezObjekta(scene, plan, tla);
   let pas = null;
   try { pas = dodajPas(scene, plan, ray, tla); } catch (e) { console.warn('pas ob hiši', e); }
   if (pas) plan = pas.plan;
@@ -1158,5 +1216,7 @@ function dodaj(renderer, scene, camera) {
       kart.append(b);
     }
   });
+  teren.sprosti(); scene.userData.ngSprosti();
+  varcneSence(renderer, scene);
   risi();
 }
