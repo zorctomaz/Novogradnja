@@ -62,6 +62,21 @@
 .ko-polje{position:relative;display:grid;gap:6px;align-content:start}.ko-namig{color:var(--mut)}.ko-namig:empty{display:none}.ko-namig.err{color:var(--err)}
 .ko-seznam{position:absolute;z-index:30;left:0;right:0;top:80px;max-height:300px;overflow:auto;overscroll-behavior:contain;list-style:none;margin:0;padding:6px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);box-shadow:0 12px 30px #0003}.ko-seznam[hidden]{display:none}
 .ko-seznam li{padding:9px 10px;border-radius:8px;font-size:15px;line-height:1.3;cursor:pointer}.ko-seznam li small{display:block;color:var(--mut)}.ko-seznam li[aria-selected=true],.ko-seznam li[role=option]:hover{background:light-dark(#f1e4cf,#2b2018)}.ko-seznam li:not([role=option]){color:var(--mut);cursor:default;font-size:14px}
+/* prvi zahtevek po korakih (KORAKI spodaj): viden je le del z data-korak trenutnega koraka */
+.kr-skrij,html:not(.kr) .kr-le{display:none!important}
+.kr body{background:var(--bg)}.kr body main{display:flex;padding:0}.kr #app{flex:1;display:flex}.kr #delo{flex:1;display:flex}.kr .grid2{flex:1;display:flex}.kr .grid2>div,.kr #delo>:not(.grid2){display:none!important}
+.kr body #urejevalnik{flex:1;display:flex;flex-direction:column;padding:4px clamp(16px,5vw,32px) 0}
+.kr #polja fieldset.sk{border:0;margin:0;padding:0}.kr #polja fieldset.sk legend{padding:0}.kr #polja .polja{grid-template-columns:minmax(0,1fr)}.kr #polja .isk-izb{margin-top:18px}
+.kr #polja input[type=text]{min-height:56px;font-size:18px}.kr #zeljaVnos{flex:1 1 100%!important;min-height:130px;font-size:17px}.kr .mic,.kr label[for=vzorVnos]{flex:1 1 100%;min-height:60px;font-size:18px}
+.kr .ko-seznam{top:88px;max-height:min(300px,42vh)}
+.kr-koraki{list-style:none;display:flex;gap:8px;margin:0;padding:0}.kr-koraki li{flex:1}
+.kr-koraki button{width:100%;min-height:44px;padding:8px 0 0;border:0;border-top:4px solid var(--line);background:none;color:var(--mut);font:600 14px Inter,sans-serif;text-align:left;cursor:pointer}
+.kr-koraki button.da{border-color:var(--brick);color:var(--ink)}.kr-koraki button:disabled{cursor:default}
+.kr-koraki button[aria-current]{color:var(--brick)}
+#krNaslov{margin:clamp(12px,4vh,32px) 0 8px;font-size:clamp(24px,5vw,30px);outline:none}#krOpis{margin-bottom:18px}
+#krNoga{position:sticky;bottom:0;z-index:20;display:flex;justify-content:space-between;gap:10px;margin-top:auto;padding:14px 0 max(14px,env(safe-area-inset-bottom));background:var(--bg)}#krNaprej{margin-left:auto;min-width:150px}
+#krNapaka{margin-top:14px}.kr #polja{display:flex;flex-direction:column}.kr #polja details.podr{order:1}
+#zeljaVnos{min-height:48px}
 </style>
 <script>
 // konfigurator (ogled.html) to stran vdela kot stransko ploščo: ?vdelano=1&projekt=<id>&plosca=<ime>
@@ -170,7 +185,17 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       <form id="urejevalnik" class="card" data-pl="verzije parcela" hidden novalidate>
         <div class="stanje" id="stanje" data-pl="verzije" aria-label="Stanje priprave"></div>
         <p class="mut small" id="stanjeOpis" data-pl="verzije" style="margin-top:8px"></p>
+        <div class="kr-le" id="krGlava" data-pl="parcela">
+          <ol class="kr-koraki" id="krKoraki" aria-label="Koraki"></ol>
+          <h2 id="krNaslov" tabindex="-1"></h2>
+          <p class="mut" id="krOpis"></p>
+        </div>
         <div id="polja"></div>
+        <div class="kr-le" data-pl="parcela"><div id="krNapaka" class="obv err" role="alert" hidden></div></div>
+        <div class="kr-le" id="krNoga" data-pl="parcela">
+          <button class="btn g" type="button" id="krNazaj">Nazaj</button>
+          <button class="btn p" type="submit" id="krNaprej" disabled>Naprej</button>
+        </div>
       </form>
 
       <div>
@@ -397,6 +422,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     if (pl !== plosca) { window.scrollTo({ top: 0 }); shraniVnos(); }
     plosca = pl;
     document.querySelectorAll("[data-pl]").forEach((el) => el.classList.toggle("vd-skrij", !el.dataset.pl.split(" ").includes(pl)));
+    izrisiKorak();
     if (pl === "zahteve") osveziZahteve();
     if (pl === "izvoz") pripraviIzvoz();
     // zavihek »Iskalnik parcel« je kar zemljevid čez celo ploščo
@@ -410,6 +436,52 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     localStorage.setItem("ng-projekt", p.id);
     izberiProjekt(p);
   }
+  // ------------------------------------------------ prvi zahtevek po korakih na sredini zaslona
+  // Dokler projekt gradnje še nima nobene obdelave, plošča »Parcela in želje« kaže ista polja razdeljena na korake.
+  const KORAKI = [
+    ["Občina", "V kateri katastrski občini je parcela?", () => "Začnite tipkati ime ali šifro in jo izberite s seznama."],
+    ["Parcela", "Katera je vaša parcela?", () => { const k = NGKo.najdi($("#f-parcela-ko").value).ko; return `Vpišite številko parcele${k ? ` v k. o. ${k.naziv}` : ""}. Mejo, teren in pogoje OPN poiščemo sami.`; }],
+    ["Opis", "Kaj želite zgraditi?", () => "Povejte ali napišite s svojimi besedami, na primer: »zidanica s kletjo in teraso na jug, dve spalnici v mansardi«."],
+    ["Slika", "Imate sliko primera?", () => "Ta korak ni obvezen. Brez slike izgled predlagamo iz vašega opisa."],
+  ];
+  let korak = 0;  // 0 = običajna plošča
+  const steviloKorakov = () => $("#vzorVnos") ? 4 : 3;  // predstavitveni način slik ne sprejema
+  // napaka parcele za korak 1 ali 2, sicer ""
+  function napakaKoraka(k) {
+    if (k === 1) return NGKo.najdi($("#f-parcela-ko").value).opis || "";
+    return k === 2 && !$("#f-parcela-st").value.trim() ? "Vpišite številko parcele." : "";
+  }
+  const prviNepopoln = () => [1, 2].find(napakaKoraka) || 3;
+  // projekt je izbran na novo ali pa je njegovo prvo opravilo že poslano
+  function nastaviKorake(da) {
+    korak = da ? prviNepopoln() : 0;
+    $("#krNaprej").disabled = !da;
+    $("#zeljaVnos").placeholder = da ? "ali napišite tukaj" : "ali napišite željo in pritisnite Enter";
+    obvesti($("#krNapaka"), "");
+    izrisiKorak();
+  }
+  function izrisiKorak() {
+    const da = korak > 0 && plosca === "parcela";
+    document.documentElement.classList.toggle("kr", da);
+    document.querySelectorAll("#polja [data-korak]").forEach((el) => el.classList.toggle("kr-skrij", da && !el.dataset.korak.split(" ").includes(String(korak))));
+    if (!da) return;
+    const n = steviloKorakov(), doseg = prviNepopoln(), [, naslov, opis] = KORAKI[korak - 1];
+    $("#krKoraki").innerHTML = KORAKI.slice(0, n).map(([ime], i) => `<li><button type="button" data-k="${i + 1}" class="${i < korak ? "da" : ""}" ${i + 1 === korak ? 'aria-current="step"' : ""} ${i + 1 > korak && doseg < 3 && i + 1 > doseg ? "disabled" : ""}>${i + 1}. ${ime}</button></li>`).join("");
+    $("#krNaslov").textContent = naslov; $("#krOpis").textContent = opis();
+    $("#krNazaj").hidden = korak === 1;
+    $("#krNaprej").textContent = korak === n ? "Obdelaj" : "Naprej";
+  }
+  function pojdiNaKorak(k) {
+    if (mikrofon) mikrofon.ustavi();
+    dodajVpisanoZeljo();
+    // naprej le do prvega nepopolnega koraka
+    const cilj = Math.min(k, ...[1, 2].filter((x) => x < k && napakaKoraka(x)));
+    korak = cilj; izrisiKorak(); scrollTo({ top: 0 });
+    obvesti($("#krNapaka"), cilj < k ? napakaKoraka(cilj) : "");
+    (cilj === 2 ? $("#f-parcela-st") : cilj < k ? $("#f-parcela-ko") : $("#krNaslov")).focus();
+  }
+  const korakNaprej = () => korak < steviloKorakov() ? pojdiNaKorak(korak + 1) : posljiLokalno();
+
   // naslov 3D ogleda za zadnja prikazana rezultata; konfigurator ga pokaže, ko se spremeni
   function javiRezultat() {
     const dat = (r, ime) => r && (r._datoteke || []).find((d) => d.endsWith("/" + ime));
@@ -521,9 +593,9 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     if (vr === "select") return `<label class="f">${oz}<select id="${idp}" name="${ime}"><option value="">${o.prazno || "—"}</option>${o.m.map((m) => `<option ${vr0 === m ? "selected" : ""}>${m}</option>`).join("")}</select></label>`;
     if (vr === "check") return `<label class="chk" style="align-self:end"><input type="checkbox" id="${idp}" name="${ime}" ${vr0 ? "checked" : ""}><span>${oz}</span></label>`;
     if (vr === "multi") return `<fieldset style="grid-column:1/-1;border:0;margin:0;padding:0"><legend class="f" style="font-weight:600;font-size:15px;margin-bottom:8px">${oz}</legend><div class="vrsta">${o.m.map((m) => `<label class="chk" style="grid-template-columns:auto auto"><input type="checkbox" name="${ime}" value="${m}" ${(vr0 || []).includes(m) ? "checked" : ""}><span>${m}</span></label>`).join("")}</div></fieldset>`;
-    if (vr === "ko") return NGKo.polje({ id: idp, ime, oznaka: oz, vrednost: vr0, namig: o.ph });
+    if (vr === "ko") return `<div data-korak="1">${NGKo.polje({ id: idp, ime, oznaka: oz, vrednost: vr0, namig: o.ph })}</div>`;
     const atr = vr === "number" ? `type="number" inputmode="decimal" min="${o.min}" max="${o.max}" step="${o.step}"` : `type="text" maxlength="80"`;
-    return `<label class="f">${oz}<input ${atr} id="${idp}" name="${ime}" value="${esc(vr0 ?? "")}" ${o.ph ? `placeholder="${esc(o.ph)}"` : ""}></label>`;
+    return `<label class="f"${ime === "parcela.st" ? ' data-korak="2"' : ""}>${oz}<input ${atr} id="${idp}" name="${ime}" value="${esc(vr0 ?? "")}" ${o.ph ? `placeholder="${esc(o.ph)}"` : ""}></label>`;
   }
 
   function izrisiPolja(p) {
@@ -537,23 +609,23 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       if (!p.funkcije.includes(f)) continue;
       if (gradnja && sk === "parcela") {
         // nov projekt gradnje: najprej samo k. o. in številka parcele, nato želje
-        html += `<fieldset class="sk" data-pl="parcela"><legend>Parcela</legend><p class="mut small">Katastrsko občino izberite s seznama in vpišite številko parcele. Vse ostalo (občino, mejo, teren, pogoje OPN) poiščemo sami.</p><div class="polja">${S[4].filter((x) => x[0] !== "obcina").map((x) => polje(sk, x, (n[sk] || {})[x[0]])).join("")}</div>${p.funkcije.includes("iskalnik") ? ISKALNIK_GUMB("če parcele še nimate") : ""}</fieldset>`;
+        html += `<fieldset class="sk" data-pl="parcela" data-korak="1 2"><legend data-korak="0">Parcela</legend><p class="mut small" data-korak="0">Katastrsko občino izberite s seznama in vpišite številko parcele. Vse ostalo (občino, mejo, teren, pogoje OPN) poiščemo sami.</p><div class="polja">${S[4].filter((x) => x[0] !== "obcina").map((x) => polje(sk, x, (n[sk] || {})[x[0]])).join("")}</div>${p.funkcije.includes("iskalnik") ? ISKALNIK_GUMB("če parcele še nimate") : ""}</fieldset>`;
       } else if (gradnja && sk === "objekt") {
         // objekt nima svoje plošče: neobvezna polja so zložena pod parcelo
-        html += `<details class="podr" data-pl="parcela"><summary>Vrsta in mere objekta (neobvezno)</summary>${sklop(S).replace("<legend>Objekt</legend>", "").replace(S[2], "Mere in obliko sicer predlagamo iz vaših želja in pogojev OPN.")}</details>`;
+        html += `<details class="podr" data-pl="parcela" data-korak="3"><summary>Vrsta in mere objekta (neobvezno)</summary>${sklop(S).replace("<legend>Objekt</legend>", "").replace(S[2], "Mere in obliko sicer predlagamo iz vaših želja in pogojev OPN.")}</details>`;
       }
       else html += sklop(S);
     }
     // želje z glasom ali besedilom: pri vseh projektih
-    html += `<fieldset class="sk" data-pl="parcela"><legend>${gradnja ? "Vaše želje" : "Želje in popravki"}</legend>
-      <p class="mut small">${gradnja ? "Pritisnite »Govori« in povejte, kaj želite graditi, ali napišite: »zidanica s kletjo in teraso na jug«, »dve spalnici v mansardi«, »vhod s ceste«." : "Povejte v mikrofon ali napišite, kaj želite: »vhod na južni strani«, »teraso nad kletjo«, »več češenj ob poti«. Upoštevamo jih pri zasnovi."}</p>
-      <div class="vrsta"><button class="btn g mic" type="button" id="bMic" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Govori</span></button>
-      <input type="text" id="zeljaVnos" placeholder="ali napišite željo in pritisnite Enter" style="flex:1 1 220px" maxlength="300" aria-label="Nova želja"></div>
-      <p class="mut small" id="micStanje" role="status" style="margin-top:6px"></p>${gradnja && NG.nacin !== "demo" ? `
-      <div class="vrsta" style="margin-top:10px"><label class="btn g" for="vzorVnos" style="cursor:pointer">Naloži sliko primera</label><input type="file" id="vzorVnos" accept="image/*" multiple class="vzor-vnos">
+    html += `<fieldset class="sk" data-pl="parcela" data-korak="3 4"><legend data-korak="0">${gradnja ? "Vaše želje" : "Želje in popravki"}</legend>
+      <p class="mut small" data-korak="0">${gradnja ? "Pritisnite »Govori« in povejte, kaj želite graditi, ali napišite: »zidanica s kletjo in teraso na jug«, »dve spalnici v mansardi«, »vhod s ceste«." : "Povejte v mikrofon ali napišite, kaj želite: »vhod na južni strani«, »teraso nad kletjo«, »več češenj ob poti«. Upoštevamo jih pri zasnovi."}</p>
+      <div class="vrsta" data-korak="3"><button class="btn g mic" type="button" id="bMic" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Govori</span></button>
+      <textarea id="zeljaVnos" rows="1" placeholder="ali napišite željo in pritisnite Enter" style="flex:1 1 220px" maxlength="${NAJVEC_ZELJA}" aria-label="Nova želja"></textarea></div>
+      <p class="mut small" data-korak="3" id="micStanje" role="status" style="margin-top:6px"></p>${gradnja && NG.nacin !== "demo" ? `
+      <div class="vrsta" data-korak="4" style="margin-top:10px"><label class="btn g" for="vzorVnos" style="cursor:pointer">Naloži sliko primera</label><input type="file" id="vzorVnos" accept="image/*" multiple class="vzor-vnos">
       <span class="mut small" style="flex:1 1 220px">Objekt bo po zunanjem izgledu podoben sliki, kolikor dopuščata parcela in OPN. Največ 3 slike, prva je glavna. Nova slika pomeni novo zasnovo (polna gradnja).</span></div>
-      <p class="small" id="vzorStanje" role="status" style="margin-top:6px"></p><ul class="vzori" id="vzori"></ul>` : ""}
-      <ul class="zelje" id="zelje"></ul></fieldset>`;
+      <p class="small" data-korak="4" id="vzorStanje" role="status" style="margin-top:6px"></p><ul class="vzori" data-korak="4" id="vzori"></ul>` : ""}
+      <ul class="zelje" data-korak="3" id="zelje"></ul></fieldset>`;
     $("#polja").innerHTML = html;
     izrisiZelje(n.zelje || []); izrisiVzore(n.vzori || []);
     NGVrt.obPrikazu((skrito) => javi("prikazRastlin", { projekt: izbran && izbran.id, skrito }));
@@ -562,10 +634,11 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       // občino dopolnimo, ročno vpisane pa ne prepišemo
       const ob = $("#f-parcela-obcina");
       if (ob && (!ob.value.trim() || (prej && ob.value.trim() === prej.obcina))) ob.value = nova.obcina;
+      if (korak === 1) setTimeout(() => { if (document.activeElement === $("#f-parcela-ko")) $("#krNaprej").focus(); });  // zapre tudi tipkovnico telefona
     });
     pokaziPlosco();
     pripraviMikrofon();
-    $("#zeljaVnos").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); dodajVpisanoZeljo(); } });
+    $("#zeljaVnos").addEventListener("keydown", (e) => { if (e.key === "Enter" && !korak && !e.isComposing) { e.preventDefault(); dodajVpisanoZeljo(); } });
     if ($("#vzorVnos")) $("#vzorVnos").addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; const n = nalaganje = naloziVzore(f).finally(() => { if (nalaganje === n) nalaganje = null; }); });
   }
 
@@ -612,12 +685,13 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   }
 
   let zelje = [];
+  const NAJVEC_ZELJA = 1000;  // toliko znakov ene želje sprejme gradnja (zeljeVhod)
   function izrisiZelje(z) {
     zelje = z.slice();
     $("#zelje").innerHTML = zelje.map((x, i) => `<li><span>${esc(x.besedilo)} <span class="mut small">· ${x.glas ? "glas" : "besedilo"}, ${new Date(x.cas).toLocaleDateString("sl-SI")}</span></span><button type="button" data-i="${i}" aria-label="Odstrani željo">×</button></li>`).join("");
   }
   function dodajZeljo(besedilo, glas = false) {
-    const b = String(besedilo || "").trim().slice(0, 300);
+    const b = String(besedilo || "").trim().slice(0, NAJVEC_ZELJA);
     if (!b) return;
     izrisiZelje([...zelje, { besedilo: b, glas, cas: new Date().toISOString() }].slice(-100));
     oznaciSpremembo();
@@ -630,9 +704,14 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     dodajZeljo(b);
   }
 
+  let mikrofon = null;
   function pripraviMikrofon() {
-    NGGlas.mikrofon($("#bMic"), $("#micStanje"), {
-      navodilo: "Govorite. Ko končate, se želja doda.", niPodpore: "Želje lahko napišete.", obBesedilu: (t) => dodajZeljo(t, true),
+    mikrofon = NGGlas.mikrofon($("#bMic"), $("#micStanje"), {
+      navodilo: "Govorite. Ko končate, se besedilo doda.", niPodpore: "Želje lahko napišete.", obBesedilu: (t) => {
+        if (!korak) { dodajZeljo(t, true); return; }
+        // v korakih gre narek v polje, da ga je mogoče popraviti ali nadaljevati
+        const el = $("#zeljaVnos"); el.value = [el.value.trim(), t.trim()].filter(Boolean).join(" ").slice(0, NAJVEC_ZELJA); oznaciSpremembo();
+      },
     });
   }
 
@@ -685,10 +764,11 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     if (!o || o.osnova !== izBaze(p)) { localStorage.removeItem(kljucOsnutka(p)); return; }
     izrisiPolja({ ...p, nastavitve: o.nastavitve });
     $("#zeljaVnos").value = o.zelja || "";
+    nastaviKorake(korak > 0);
     shraniVnos();
   }
   function javiProjekt(p, n = p.nastavitve || {}) {
-    javi("projekt", { projekt: p.id, vec: projekti.length > 1, naziv: p.naziv, funkcije: p.funkcije, parcela: n.parcela || {}, objekt: n.objekt || {},
+    javi("projekt", { projekt: p.id, vec: projekti.length > 1, naziv: p.naziv, funkcije: p.funkcije, prvi: korak > 0, parcela: n.parcela || {}, objekt: n.objekt || {},
       zelje: (n.zelje || []).map((z) => z.besedilo) });
   }
   // potrjen vnos v polju: tudi konfigurator (gumb »Obdelaj« v praznem prostoru) naj ve za novo parcelo
@@ -744,11 +824,12 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     $("#kartPaket").hidden = true;
     $("#urejevalnik").hidden = !p; $("#kartZgod").hidden = !p; $("#kartOpn").hidden = !p;
     document.querySelectorAll("#projekti button").forEach((b) => b.setAttribute("aria-pressed", String(!!p && b.dataset.id === p.id)));
-    if (!p) return;
+    if (!p) { korak = 0; izrisiKorak(); return; }
     const i = STANJA.findIndex(([k]) => k === p.stanje);
     $("#stanje").innerHTML = STANJA.map(([, o], j) => `<span class="${j <= i ? "da" : ""}">${o}</span>`).join("");
     $("#stanjeOpis").textContent = STANJE_OPIS[p.stanje] || "";
     izrisiPolja(p);
+    nastaviKorake(VD && p.funkcije.includes("model3d") && !verzije.some((o) => o.projekt_id === p.id));
     $("#kartOpn").hidden = !p.funkcije.includes("opn");
     $("#bUrediParcelo").hidden = !p.funkcije.includes("parcela");
     pripraviPaket(p);
@@ -944,6 +1025,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     if (izbran !== p) return;
     clearTimeout(lokTik);
     const o = v.zadnje, tece = !!o && !o.konec;
+    if (o && korak) { nastaviKorake(false); javiProjekt(p, preberiObrazec()); }  // prvi zahtevek je že poslan
     lokHref = lokPovezava(v.rezultat);
     $("#bLokPrikazi").disabled = !lokHref;
     const drugih = v.odprta - (tece ? 1 : 0);  // npr. druga parcela istega projekta
@@ -961,11 +1043,11 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   // »Obdelaj«: po potrditvi shrani vse, kar je vpisano ali izbrano, in pošlje projekt v lokalno gradnjo.
   // potrjeno: { vrsta, parcela } iz opozorila, ki ga je že pokazal konfigurator (gumb v praznem prostoru, ko je ta plošča skrita)
   async function posljiLokalno(potrjeno) {
-    const el = $("#lokNapaka"), b = $("#bLokPoslji");
+    const prvi = korak > 0, el = $(prvi ? "#krNapaka" : "#lokNapaka"), b = $("#bLokPoslji");
     if (!izbran || b.disabled) return;
     const napaka = (t, vrsta) => { obvesti(el, t, vrsta); javiObdelavo(t); };
     obvesti(el, "");
-    b.disabled = true;
+    b.disabled = $("#krNaprej").disabled = true;
     try {
       dodajVpisanoZeljo();
       const napakaSlik = nalaganje && await nalaganje;
@@ -994,7 +1076,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       $("#lokZnova").checked = false;
       await osveziLokalno(p);
     } catch (e) { napaka(e.message); }
-    finally { b.disabled = false; }
+    finally { b.disabled = false; $("#krNaprej").disabled = !korak; }
   }
 
   // »Obdelaj vrt«: shrani nastavitve in pošlje novo obdelavo samo gozdnega vrta; hiša ostane enaka
@@ -1213,10 +1295,12 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     await shraniVnos();
     odpriProjekt(b.dataset.id); });
   $("#urejevalnik").addEventListener("click", (e) => { const b = e.target.closest("[data-vzor]"); if (b) { izrisiVzore(vzori.filter((_, i) => i !== Number(b.dataset.vzor))); $("#vzorStanje").textContent = ""; oznaciSpremembo(); } });
-  $("#urejevalnik").addEventListener("input", oznaciSpremembo);
-  $("#urejevalnik").addEventListener("change", obVnosu);
+  $("#urejevalnik").addEventListener("input", () => { obvesti($("#krNapaka"), ""); oznaciSpremembo(); });
+  $("#urejevalnik").addEventListener("change", () => { if (korak && !napakaKoraka(korak)) obvesti($("#krNapaka"), ""); obVnosu(); });
   $("#urejevalnik").addEventListener("click", (e) => { const b = e.target.closest("#zelje button[data-i]"); if (b) { zelje.splice(Number(b.dataset.i), 1); izrisiZelje(zelje); oznaciSpremembo(); } });
-  $("#urejevalnik").addEventListener("submit", (e) => { e.preventDefault(); shraniVnos(); });
+  $("#urejevalnik").addEventListener("submit", (e) => { e.preventDefault(); if (korak) korakNaprej(); else shraniVnos(); });
+  $("#krNazaj").addEventListener("click", () => pojdiNaKorak(korak - 1));
+  $("#krKoraki").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (b) pojdiNaKorak(Number(b.dataset.k)); });
   $("#zgod").addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b) obnovi(zgod[Number(b.dataset.i)]); });
   $("#bPonastavi").addEventListener("click", () => NG.ponastavi());
   $("#bLokPoslji").addEventListener("click", () => posljiLokalno());
@@ -1274,6 +1358,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     $("#f-parcela-st").value = c.st;
     if (ob) ob.value = c.obcina;
     obVnosu();
+    if (korak) pojdiNaKorak(2);  // izbrana parcela je vpisana, sledi »Naprej«
     if (plosca !== "parcela") javi("plosca", { plosca: "parcela" });
   }
   function odpriIskalnik(polno) {
