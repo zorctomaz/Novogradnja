@@ -42,7 +42,7 @@ VRSTE: dict[str, Vrsta] = {
     "opn": Vrsta(opn.Vhod, opn.obdelaj, "opn"),
     "parcela": Vrsta(parcela.Vhod, parcela.obdelaj, "parcela"),
     "zgradi": Vrsta(zgradi.Vhod, zgradi.obdelaj, "model3d",
-                    # Claude piše celo stran (~90 kB): Opus za to rabi 15–25 min
+                    # Claude piše celo stran (~90 kB): za to je Opus rabil 15–25 min
                     casovna_omejitev_s=1800),
     # Claude izbere le vrste (kratek JSON), razporeditev in stran naredi koda: ~0,10 USD, < 2 min
     "sadovnjak": Vrsta(sadovnjak.Vhod, sadovnjak.obdelaj, "sadovnjak"),
