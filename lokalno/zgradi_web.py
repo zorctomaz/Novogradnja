@@ -44,7 +44,24 @@ def pripravi_okolje() -> None:
     oznaka.write_text(odtis)
 
 
+def posodobi_kodo() -> None:
+    """Pred vsakim čakanjem prevzame zadnjo objavljeno kodo, da gradnja nikoli ne teče s starimi pravili. Brez omrežja teče obstoječa."""
+    git = ["git", "-C", str(TU.parent)]
+    try:
+        veja = subprocess.run([*git, "branch", "--show-current"], capture_output=True, text=True, timeout=20).stdout.strip()
+        if veja == "main":  # razvojne veje ne spreminja
+            r = subprocess.run([*git, "pull", "--ff-only", "-q"], capture_output=True, text=True, timeout=90)
+            if r.returncode:
+                print("OPOZORILO: nove kode ni bilo mogoče prevzeti, gradnja teče z obstoječo.", flush=True)
+        r = subprocess.run([*git, "log", "-1", "--format=Koda: %h (%cd)", "--date=format:%d. %m. %Y %H:%M"], capture_output=True, text=True, timeout=20)
+        print(r.stdout.strip(), flush=True)
+    except (OSError, subprocess.SubprocessError):
+        print("OPOZORILO: nove kode ni bilo mogoče preveriti.", flush=True)
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["cakaj"] or not sys.argv[1:] or sys.argv[1].startswith("--"):
+        posodobi_kodo()
     pripravi_okolje()
     okolje = os.environ | {"PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1"}
     skripta = "seznam.py" if sys.argv[1:] == ["seznam"] else "delavec.py"

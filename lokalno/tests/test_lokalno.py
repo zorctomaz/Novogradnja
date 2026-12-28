@@ -754,6 +754,25 @@ def test_vzori_le_iz_mape_projekta_in_nova_slika_je_polna_gradnja():
     assert nacin(vzori=[]) == nacin() == pp.PRENOS
 
 
+def test_cakanje_se_ob_novi_kodi_konca_pred_prevzemom(monkeypatch):
+    monkeypatch.setattr(delavec, "KODA_S", -1)
+    monkeypatch.setattr(delavec, "nova_koda", lambda: True)
+    assert delavec.pocakaj_opravilo(None) is None  # seje ne pokliče, opravilo ostane v vrsti
+
+
+def test_nova_koda_primerja_z_githubom(monkeypatch, tmp_path):
+    import subprocess as sp
+    git = lambda m, *a: sp.run(["git", "-C", str(m), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *a], check=True, capture_output=True)  # noqa: E731
+    vir, kopija = tmp_path / "vir", tmp_path / "kopija"
+    sp.run(["git", "init", "-q", "-b", "main", str(vir)], check=True)
+    git(vir, "commit", "-q", "--allow-empty", "-m", "a")
+    sp.run(["git", "clone", "-q", str(vir), str(kopija)], check=True)
+    monkeypatch.setattr(delavec, "__file__", str(kopija / "lokalno" / "delavec.py"))
+    assert delavec.nova_koda() is False
+    git(vir, "commit", "-q", "--allow-empty", "-m", "b")
+    assert delavec.nova_koda() is True
+
+
 def test_popravek_z_nelogicnim_nacrtom_se_ponovi(lazni):
     """Stran z načrtom: popravek, po katerem do sobe ni vrat, gre še enkrat k Claude; odda se logičen."""
     from tests.test_nacrt import hisa

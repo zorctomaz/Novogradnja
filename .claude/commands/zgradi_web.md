@@ -33,7 +33,7 @@ da se žetoni ne porabljajo dvakrat. Uporabniku piši slovensko in kratko.
    Dodaj izid preverbe načrta pred izdelavo in preverbe modela po njej (vrstice »Preverba« in »OPOZORILO«) in povezave do slik iz vrstice »Slike preverbe« (pri frčadi od zunaj in od znotraj).
    Če je v izpisu opozorilo, da so v modelu ostale napake ali da preverbe ni bilo, to povej v prvi vrstici; modela takrat ne označi za brezhibnega.
    Administrator in lastnik dobita e-mail sama od sebe (pošlje ga Supabase); tega ne delaj ti.
-5. **Znova čakaj.** Če je zadnja vrstica izpisa `NADALJUJ: da`, takoj znova zaženi isti ukaz kot v koraku 2 (brez `git pull` in brez novega
-   sporočila). Pri `NADALJUJ: ne` ali če te vrstice ni, ne zaganjaj; povej razlog iz izpisa in končaj.
+5. **Znova čakaj.** Če je zadnja vrstica izpisa `NADALJUJ: da`, takoj znova zaženi isti ukaz kot v koraku 2 (brez novega sporočila; novo kodo
+   prevzame skripta sama). Pri `NADALJUJ: ne` ali če te vrstice ni, ne zaganjaj; povej razlog iz izpisa in končaj.
 6. **Ustavitev.** Ko uporabnik reče »ustavi«, zaženi `python ~/zgradimo/lokalno/zgradi_web.py ustavi`; začete gradnje se dokončajo.
    Procesa v ozadju ne prekinjaj na silo.

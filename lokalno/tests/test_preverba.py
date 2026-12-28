@@ -129,3 +129,7 @@ def test_vrata_v_prazno():
 def test_tloris_objekta():
     t = model("").tloris
     assert abs(t["x"]) < 1 and 5 < min(t["lx"], t["lz"]) < 9 and abs(t["rot"]) <= 180
+
+
+def test_avto_brez_dovoza():
+    assert any("Narisani avto nima dovoza" in n for n in model("function avto(x){return x;}").napake)

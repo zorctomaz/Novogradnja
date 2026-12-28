@@ -265,13 +265,16 @@ function zunanjaVrata(M, V, teren, dodaj) {
 }
 // prostor z imenom »Garaža …« v seznamu prostorov (enako išče lokalno/popravek.py); omemba v legendi ni garaža
 const PROSTOR_GARAZA = /\b(?:n|ime|name|naziv)\s*:\s*(['"`])(?!brez )[^'"`\n]*?(?:gara[zž]|carport|nadstrešek za avt)[^'"`\n]*\1/i;
+// narisan avto pomeni prostor za avto, tudi če se ta ne imenuje garaža
+const KODA_AVTA = /\b(?:function|const|let)\s+(?:avto(?!mat)\w*|vozil\w*|car)\s*[=(]/i, IME_AVTA = /\b(?:avto(?!mat)|vozil)/i;
 function garaza(scene, objekt, inv, M, V, viden, dodaj) {
   const koda = [...document.scripts].filter((s) => s.type === 'module' && !s.src).map((s) => s.textContent).join('\n');
   const d = window.__dovoz, jeGaraza = PROSTOR_GARAZA.test(koda) || !!scene.getObjectByName('Garažna vrata');
-  if (!jeGaraza && !d) return;
+  let avto = KODA_AVTA.test(koda); scene.traverse((o) => { if (IME_AVTA.test(o.name) || typeof o.userData.furn === 'string' && IME_AVTA.test(o.userData.furn)) avto = true; });
+  if (!jeGaraza && !d && !avto) return;
   const sredina = [0, 1, 2].map((k) => { const L = M.map((m) => m.b); return (Math.min(...L.map((b) => b[k])) + Math.max(...L.map((b) => b[k + 3]))) / 2; });
   const odstrani = 'Popravi dovoz po razdelku »Dostop z avtom«; če tam piše, da garaža ni dovoljena, garažo odstrani.';
-  if (!d) { dodaj(`Garaža nima dovoza: v modelu ni poti, po kateri bi avto s ceste prišel do nje. ${odstrani}`, sredina); return; }
+  if (!d) { dodaj(`${jeGaraza ? 'Garaža nima' : 'Narisani avto nima'} dovoza: v modelu ni poti, po kateri bi avto s ceste prišel do nje. ${odstrani}`, sredina); return; }
   // svetovne osi → osi objekta
   const L = d.os.map((p) => { const v = new THREE.Vector3(...[p[0], p[2], p[1]]).applyMatrix4(inv); return [v.x, v.y, v.z]; }), n = L.length;
   const napaka = (t, i) => dodaj(`${t} ${odstrani}`, L[Math.max(0, Math.min(n - 1, i))]);

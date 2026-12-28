@@ -109,6 +109,10 @@ gradnika za to ni bilo, modela pa po gradnji ni nihče pogledal. Zdaj velja:
   ceste ob parceli ne pozna, garaže ni, razen če stranka v željah sama opiše dostop. Gradniki: `pripraviDovoz`, `poDovozu`, `narisiDovoz`, `garaznaVrata`.
 - `preverba.js` zato javi tudi: garažo brez dovoza, prestrm dovoz, preoster zavoj, oviro, neurejen teren, vrata garaže na napačni višini ali preplitvo garažo,
   ter zunanja vrata, ki se odpirajo v prazno ali so zasuta.
+- Preverba kot prostor za avto šteje tudi narisan avto, ne le prostor z imenom »Garaža«.
+- **Vedno zadnja koda** (28. 12. 2026: 720/1 je zgradila stara koda, brez pravil o garaži, ker samodejni ponovni zagoni kode niso posodobili). `zgradi_web.py`
+  pred vsakim čakanjem naredi `git pull --ff-only` (samo na veji main) in izpiše »Koda: …«; med čakanjem vsako minuto preveri GitHub in se ob
+  novi kodi zažene znova, preden prevzame opravilo.
 - Hiša ni vkopana, razen če stranka izrecno želi klet (želja 28. 12. 2026): padec rešijo plato in škarpa, zamik etaž ali dvignjen dolinski del.
 - Napake gredo enkrat samodejno v popravek (dodatni žetoni, približno kot en popravek). Popravek, ki ima nato več napak kot prejšnja različica, se
   ne odda. Polna gradnja se odda z opozorilom. Izid je v `rezultat.preverba`.
