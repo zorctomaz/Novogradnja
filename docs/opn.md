@@ -10,7 +10,7 @@ objekt s pogoji. Navadna koda opravi vse, razen branja odloka, ki ga prebere Cla
 | 1. Meja parcele, občina, namenska raba po delih (m²), EUP, OPPN, veljavni akt | koda, PIS/GURS WFS | `streznik/app/opn/pis.py` |
 | 2. Besedila veljavnega OPN: NPB + kasnejše spremembe + tabele EUP | koda; neznano občino poišče Claude s spletnim iskanjem | `streznik/app/opn/viri.py` |
 | 3. Izbor členov za EUP, rabo in vrsto objekta (≈ 100 tisoč znakov namesto 350 tisoč) | koda | `streznik/app/opn/izvlecek.py` |
-| 4. Branje izseka v enotno strukturo pogojev, z navedbo člena za vsak pogoj | Claude (`claude-opus-5-5`) | `streznik/app/opn/branje.py` |
+| 4. Branje izseka v enotno strukturo pogojev, z navedbo člena za vsak pogoj | Claude (`claude-sonnet-5-6`) | `streznik/app/opn/branje.py` |
 | 5. Primerjava objekta s pogoji: ✅ skladno, ❌ krši, ⚠️ preveri | koda | `streznik/app/opn/skladnost.py` |
 | 6. Prikaz v `moj.html` (razdelek »Pogoji OPN za parcelo«) | stran | `moj.html`, `js/zaledje.js` |
 
@@ -52,13 +52,13 @@ Notranjega iskalnika strani pisrs.si ne uporabljamo, ker je zaščiten pred robo
 
 ## Strošek
 
-Cenik (december 2026): Claude Opus 5.5 4 USD na milijon vhodnih in 20 USD na milijon izhodnih
+Cenik (december 2026): Claude Sonnet 5.6 2 USD na milijon vhodnih in 10 USD na milijon izhodnih
 žetonov, spletno iskanje 10 USD na 1000 iskanj. Strošek vsakega klica je zapisan v rezultatu
 (`stroski`) in v `opn_pogoji.strosek_usd`.
 
 | Kaj | Ocena | Kdaj |
 |---|---|---|
-| Branje odloka (≈ 100 tisoč znakov ≈ 30–35 tisoč žetonov vhoda, 5–8 tisoč izhoda) | ≈ 0,25–0,30 USD | enkrat na EUP + rabo + vrsto objekta |
+| Branje odloka (≈ 100 tisoč znakov ≈ 30–35 tisoč žetonov vhoda, 5–8 tisoč izhoda) | ≈ 0,11–0,15 USD | enkrat na EUP + rabo + vrsto objekta |
 | Iskanje virov za novo občino | ≈ 0,05–0,30 USD | enkrat na občino (in ob novi spremembi OPN) |
 | Ista EUP drugič | 0 | iz predpomnilnika |
 

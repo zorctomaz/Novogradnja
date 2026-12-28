@@ -13,12 +13,14 @@ from pydantic import BaseModel, Field
 from .pis import Parcela
 from .izvlecek import Izsek
 
-MODEL = "claude-opus-5-5"
+MODEL = "claude-sonnet-5-6"
 
-# USD za milijon žetonov in za 1000 spletnih iskanj (platform.claude.com/docs/en/about-claude/pricing, 18. 12. 2026).
-# cache_zapis = 5-minutni predpomnilnik (1,25 × vhod); branje: Opus/Sonnet 5.5 0,05 ×, starejši 0,1 ×.
+# USD za milijon žetonov in za 1000 spletnih iskanj (platform.claude.com/docs/en/about-claude/pricing, 18. 12. 2026;
+# Sonnet 5.6 dodan 28. 12. 2026, cena enaka kot 5.5).
+# cache_zapis = 5-minutni predpomnilnik (1,25 × vhod); branje: Opus 5.5 ter Sonnet 5.5 in 5.6 0,05 ×, starejši 0,1 ×.
 # Poleg izbranih modelov so v ceniku tudi nadomestni modeli (fallbacks="default"), ki lahko odgovorijo ob zavrnitvi.
 CENIK = {
+    "claude-sonnet-5-6": {"vhod": 2.0, "izhod": 10.0, "cache_zapis": 2.5, "cache_branje": 0.10},
     "claude-opus-5-5": {"vhod": 4.0, "izhod": 20.0, "cache_zapis": 5.0, "cache_branje": 0.20},
     "claude-sonnet-5-5": {"vhod": 2.0, "izhod": 10.0, "cache_zapis": 2.5, "cache_branje": 0.10},
     "claude-sonnet-5": {"vhod": 2.0, "izhod": 10.0, "cache_zapis": 2.5, "cache_branje": 0.20},

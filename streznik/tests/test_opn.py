@@ -234,9 +234,9 @@ def test_opravilo_predpomni_pogoje(gis, monkeypatch):
     r2 = opn.obdelaj(v, nastavitve=n, claude=claude, shramba=s)
     assert len(claude.klici) == 1  # drugič iz predpomnilnika
     k = claude.klici[0]
-    assert k["model"] == "claude-opus-5-5" and k["output_format"] is Pogoji and k["fallbacks"] == "default"
+    assert k["model"] == "claude-sonnet-5-6" and k["output_format"] is Pogoji and k["fallbacks"] == "default"
     assert "SM015" in k["messages"][0]["content"] and "Av" in k["messages"][0]["content"]
-    assert r1.povzetek["stroski"]["branje_usd"] == 0.22 and r2.povzetek["stroski"]["skupaj_usd"] == 0.0
+    assert r1.povzetek["stroski"]["branje_usd"] == 0.11 and r2.povzetek["stroski"]["skupaj_usd"] == 0.0
     assert r2.povzetek["stroski"]["pogoji_iz_predpomnilnika"] is True
     assert r1.povzetek["parcela"]["obcina"] == "Trebnje" and "lokacijsko informacijo" in r1.povzetek["priporocilo"]
     assert r1.povzetek["viri"][0]["url"] == "https://primer.si/npb"
@@ -261,6 +261,6 @@ def test_privzeti_modeli(monkeypatch):
     for k in ("OPN_MODEL", "ZGRADI_MODEL", "SADOVNJAK_MODEL"):
         monkeypatch.delenv(k, raising=False)
     n = Nastavitve.iz_okolja()
-    assert (n.opn_model, n.zgradi_model, n.sadovnjak_model) == ("claude-opus-5-5", "claude-opus-5-5", "claude-opus-5-5")
-    monkeypatch.setenv("ZGRADI_MODEL", "claude-sonnet-5-5")
-    assert Nastavitve.iz_okolja().zgradi_model == "claude-sonnet-5-5"
+    assert (n.opn_model, n.zgradi_model, n.sadovnjak_model) == ("claude-sonnet-5-6", "claude-sonnet-5-6", "claude-sonnet-5-6")
+    monkeypatch.setenv("ZGRADI_MODEL", "claude-opus-5-5")
+    assert Nastavitve.iz_okolja().zgradi_model == "claude-opus-5-5"

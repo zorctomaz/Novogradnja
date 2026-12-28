@@ -34,13 +34,13 @@ class Nastavitve:
     casovna_omejitev_s: int = 840
     # Claude API za branje odlokov OPN (faza 2); brez ključa deluje le predpomnilnik
     anthropic_kljuc: str = ""
-    opn_model: str = "claude-opus-5-5"
+    opn_model: str = "claude-sonnet-5-6"
     opn_napor: str = "medium"
     # vrsta »zgradi«: Claude napiše 3D stran po postopku /zgradi1
-    zgradi_model: str = "claude-opus-5-5"
+    zgradi_model: str = "claude-sonnet-5-6"
     zgradi_napor: str = "low"
-    # vrsta »sadovnjak«: Claude izbere vrste za gozdni vrt; uporabnik želi Opus pri vseh vrstah (21. 12. 2026)
-    sadovnjak_model: str = "claude-opus-5-5"
+    # vrsta »sadovnjak«: Claude izbere vrste za gozdni vrt; uporabnik želi Sonnet 5.6 pri vseh vrstah (28. 12. 2026)
+    sadovnjak_model: str = "claude-sonnet-5-6"
     sadovnjak_napor: str = "low"
 
     @property
@@ -65,11 +65,11 @@ class Nastavitve:
             najvec_poskusov=int(e("NAJVEC_POSKUSOV", "3")),
             casovna_omejitev_s=int(e("CASOVNA_OMEJITEV_S", "840")),
             anthropic_kljuc=e("ANTHROPIC_API_KEY", ""),
-            opn_model=e("OPN_MODEL", "claude-opus-5-5"),
+            opn_model=e("OPN_MODEL", "claude-sonnet-5-6"),
             opn_napor=e("OPN_NAPOR", "medium"),
-            zgradi_model=e("ZGRADI_MODEL", "claude-opus-5-5"),
+            zgradi_model=e("ZGRADI_MODEL", "claude-sonnet-5-6"),
             zgradi_napor=e("ZGRADI_NAPOR", "low"),
-            sadovnjak_model=e("SADOVNJAK_MODEL", "claude-opus-5-5"),
+            sadovnjak_model=e("SADOVNJAK_MODEL", "claude-sonnet-5-6"),
             sadovnjak_napor=e("SADOVNJAK_NAPOR", "low"),
         )
 
