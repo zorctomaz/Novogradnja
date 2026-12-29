@@ -5,6 +5,7 @@
 //   sem:  { ng:'instalacije', n:{ vklop, popis, prosojno, sloji:{…}, ogrevanje, sonce, polnilnica } }   (js/instalacije-nastavitve.js;
 //           popis: izračunaj popis, tudi ko napeljave niso prikazane)
 //   nazaj: { ng:'instalacijeStanje', popis:{ sloji, opozorila } } ali { napaka };  { ng:'instalacijeGumb', da } ob kliku na gumb »Instalacije« v pogledu
+// Izvoz (js/izvoz.js, js/izvoz-instalacije.js) isto zasnovo prebere kot risbo: window.__NG_INST.nacrt(n, prizor) → tlorisi, znaki, cevi, tokokrogi, prostori.
 // Modula ne sme motiti sprehod (trki), izvoz in zum: vse je v svoji skupini neposredno v prizoru.
 import * as THREE from 'three';
 
@@ -142,7 +143,7 @@ function preberi(scene) {
   M.c = (x, z) => Math.max(0, Math.min(M.nz - 1, Math.floor((z - M.z0) / C))) * M.nx + Math.max(0, Math.min(M.nx - 1, Math.floor((x - M.x0) / C)));
   M.xz = (c) => [M.x0 + (c % M.nx + 0.5) * C, M.z0 + (Math.floor(c / M.nx) + 0.5) * C];
   for (const d of deli) d.T = trikotniki(d.o, inv);
-  const S = { scene, koreni, glavni, inv, deli, kosi, M, clip: null };
+  const S = { zamikNacrta: nacrt && nacrt.zamik, scene, koreni, glavni, inv, deli, kosi, M, clip: null };
   for (const d of deli) { const m = [].concat(d.o.material)[0]; if (m && m.clippingPlanes && m.clippingPlanes.length) { S.clip = m.clippingPlanes; break; } }
   S.etaze = tla.map((f, i) => etaza(S, f, tla[i + 1], vrata, nacrt)).filter((e) => e.sobe.length);
   if (!S.etaze.length) throw napaka('V tem 3D modelu ni bilo mogoče prepoznati zaprtih prostorov, zato instalacij ni mogoče zasnovati.');
@@ -211,7 +212,7 @@ function etaza(S, f, naslednja, vrata, nacrt) {
     poTlorisu(M, d.T, (c, y) => { if (y > f - 0.25 && y < f + 0.12) E.tla[c] = 1; else if (y > f + 1.2 && y < E.strop[c] && !d.steklo) E.strop[c] = y; });
     // okna (tudi strešna) za radiatorje
     const t = [d.b.max.x - d.b.min.x, d.b.max.z - d.b.min.z];
-    if (d.steklo && Math.min(...t) < 0.3 && Math.max(...t) > 0.4 && d.b.min.y > f + 0.3 && d.b.min.y < f + 1.7 && d.b.max.y > f + 1.2) E.okna.push({ x: (d.b.min.x + d.b.max.x) / 2, z: (d.b.min.z + d.b.max.z) / 2, w: Math.max(...t) });
+    if (d.steklo && Math.min(...t) < 0.3 && Math.max(...t) > 0.4 && d.b.min.y > f + 0.3 && d.b.min.y < f + 1.7 && d.b.max.y > f + 1.2) E.okna.push({ x: (d.b.min.x + d.b.max.x) / 2, z: (d.b.min.z + d.b.max.z) / 2, w: Math.max(...t), b: [d.b.min.x, d.b.min.z, d.b.max.x, d.b.max.z] });
   }
   // vrata in prehodi zapolnijo steno
   for (const v of vrata.filter((q) => Math.abs(q.b.min.y - f) < 0.3)) {
@@ -360,11 +361,12 @@ const f1 = (x) => (Math.round(x * 10) / 10).toLocaleString('sl-SI'), f0 = (x) =>
 
 // ================================================================ zasnova
 function zasnuj(S, n) {
-  const { M, etaze: ET, sobe } = S, Z = { cevi: [], znaki: [], napisi: [], ploskve: [], popis: { sloji: {}, opozorila: [] } };
+  for (const s of S.sobe) s.zank = s.rad = 0;
+  const { M, etaze: ET, sobe } = S, Z = { cevi: [], znaki: [], napisi: [], ploskve: [], tokokrogi: [], zrak: [], vertikale: [], popis: { sloji: {}, opozorila: [] } };
   const pozor = (t) => { if (!Z.popis.opozorila.includes(t)) Z.popis.opozorila.push(t); };
   const cev = (sloj, E, vrsta, p, r, pod) => { if (p.length > 1) Z.cevi.push({ sloj, e: E ? E.i : -1, vrsta, p, r, pod }); return dolzina(p); };
-  // znak: škatla v lokalnih oseh s smerjo od stene (nx, nz)
-  const znak = (sloj, E, vrsta, x, y, z, w, h, g, nx = 0, nz = 1, pod) => Z.znaki.push({ sloj, e: E ? E.i : -1, vrsta, x: x + nx * g / 2, y, z: z + nz * g / 2, w: nx ? g : w, h, d: nx ? w : g, pod });
+  // znak: škatla v lokalnih oseh s smerjo od stene (nx, nz); t (vrsta simbola), o (oznaka) in tk (tokokrog) so za risbe v izvozu
+  const znak = (sloj, E, vrsta, x, y, z, w, h, g, nx = 0, nz = 1, pod) => { const q = { sloj, e: E ? E.i : -1, vrsta, x: x + nx * g / 2, y, z: z + nz * g / 2, w: nx ? g : w, h, d: nx ? w : g, pod }; Z.znaki.push(q); return q; };
   const napis = (sloj, E, t, x, y, z) => Z.napisi.push({ sloj, e: E ? E.i : -1, t, x, y, z });
   const popis = (sloj, ime) => { const v = []; Z.popis.sloji[sloj] = { ime, vrstice: v }; return (a, b) => v.push([a, b]); };
 
@@ -426,14 +428,14 @@ function zasnuj(S, n) {
   const obrisna = (E) => { const v = []; for (let c = M.nx; c < M.n - M.nx; c += 1) if (!E.notri[c] && (E.notri[c + 1] || E.notri[c - 1] || E.notri[c + M.nx] || E.notri[c - M.nx])) v.push(c); return v; };
 
   elektrika(); const izh = voda(); kanalizacija(); ogrevanje(izh); prezracevanje(); sonce();
-  Z.popis.prostori = sobe.map((s) => ({ ime: s.ime, a: Math.round(s.a * 10) / 10 }));
+  Z.jasek = M.xz(J); Z.prik = prik.map((p) => ({ tip: p.tip, s: p.s })); Z.popis.prostori = sobe.map((s) => ({ ime: s.ime, a: Math.round(s.a * 10) / 10 }));
   return Z;
 
   // ------------------------------------------------------------ elektrika
   function elektrika() {
     const sl = 'elektrika', v = popis(sl, 'Elektrika'), izb = vhod && !['kopalnica', 'wc'].includes(vhod.s.tip) ? vhod : { s: tehnika, E: TE, v: null };
     const [vx, vz] = izb.v ? izb.v.xz(izb.v.d + 0.5, 0) : [naprava.x, naprava.z], R = obSteni(izb.s, vx, vz, 0.35), RE = izb.E, yv = (E, d) => E.f + E.h - 0.3 - d;
-    znak(sl, RE, 'mocnostni', R.x, RE.f + 1.5, R.z, 0.45, 0.7, 0.1, R.nx, R.nz); napis(sl, RE, 'Razdelilnik', R.x, RE.f + 2.05, R.z);
+    Object.assign(znak(sl, RE, 'mocnostni', R.x, RE.f + 1.5, R.z, 0.45, 0.7, 0.1, R.nx, R.nz), { t: 'razdelilnik', o: 'Razdelilnik' }); napis(sl, RE, 'Razdelilnik', R.x, RE.f + 2.05, R.z);
     const RC = najblizja(M, null, R.x, R.z, (c) => RE.zid[c] === ZID && ET.every((E) => E.notri[c] || !blizuNotri(E, c)), 3) ?? M.c(R.x, R.z), [rx, rz] = M.xz(RC);
     const st = { vtic: 0, stikal: 0, luci: 0, kabel: { razsvetljava: 0, vticnice: 0, mocnostni: 0 } }, krogi = { razsvetljava: 0, vticnice: 0 }, posebni = [];
     const visina = { razsvetljava: 0, vticnice: 0.05, mocnostni: 0.1 }, zamik = { razsvetljava: 0, vticnice: 0.03, mocnostni: -0.03 };
@@ -445,13 +447,13 @@ function zasnuj(S, n) {
         const obst = s.kosi.filter((k) => JE.luc.test(k.ime) && k.b.max.y > E.f + 1.9), nL = Math.max(1, Math.ceil(s.a / 16));
         const luci = obst.length ? obst.map((k) => [k.x, k.z]) : mreza(s, nL); st.luci += luci.length;
         const sf = (x, z) => Math.min(s.h, (E.strop[M.c(x, z)] < 90 ? E.strop[M.c(x, z)] - E.f : s.h)) - 0.05;
-        luci.forEach(([x, z]) => { znak(sl, E, 'razsvetljava', x, E.f + sf(x, z), z, 0.22, 0.05, 0.22, 0, 0); L.push({ x, z, y: E.f + sf(x, z), s, luc: true }); });
+        luci.forEach(([x, z]) => { const k = znak(sl, E, 'razsvetljava', x, E.f + sf(x, z), z, 0.22, 0.05, 0.22, 0, 0); k.t = 'luc'; L.push({ x, z, y: E.f + sf(x, z), s, k, luc: true }); });
         // stikala ob vratih, na strani kljuke
         const vr = E.vrata.filter((q) => q.sobe.includes(s.i)).slice(0, s.a > 20 ? 3 : 2);
         for (const q of vr) {
           const k = q.sobe[0] === s.i ? -1 : 1, kand = [q.d + 0.17, q.l - 0.17].map((a) => q.xz(a, k * (q.t + 0.03))).map(([x, z]) => ({ t: obSteni(s, x, z), x, z })).sort((a, b) => Math.hypot(a.t.x - a.x, a.t.z - a.z) - Math.hypot(b.t.x - b.x, b.t.z - b.z))[0];
           if (zas.some((o) => Math.hypot(o.x - kand.t.x, o.z - kand.t.z) < 0.3)) continue;
-          zas.push(kand.t); st.stikal++; znak(sl, E, 'razsvetljava', kand.t.x, E.f + 1.1, kand.t.z, 0.08, 0.08, 0.03, kand.t.nx, kand.t.nz); L.push({ x: kand.t.x, z: kand.t.z, y: E.f + 1.1, s });
+          zas.push(kand.t); st.stikal++; const zn = znak(sl, E, 'razsvetljava', kand.t.x, E.f + 1.1, kand.t.z, 0.08, 0.08, 0.03, kand.t.nx, kand.t.nz); zn.t = 'stikalo'; L.push({ x: kand.t.x, z: kand.t.z, y: E.f + 1.1, s, k: zn });
         }
         // vtičnice: enakomerno po stenah, prva pri postelji oziroma televizorju; v kopalnici le ob umivalniku
         const nV = s.kuhinja && s.tip === 'kuhinja' ? 3 : { dnevna: Math.max(5, Math.round(s.obseg / 3.2)), jedilnica: 3, spalnica: 5, soba: 4, kabinet: 5, kopalnica: 1, wc: 0, hodnik: Math.max(1, Math.round(s.a / 6)), garaza: 3, klet: 2, tehnika: 3, shramba: 1 }[s.tip] ?? Math.max(2, Math.round(s.obseg / 5));
@@ -467,9 +469,9 @@ function zasnuj(S, n) {
           while (V.length < cilj && kand.length) { let naj = null, d = -1; for (const q of kand) { const r = V.length ? Math.min(...V.map((o) => Math.hypot(o.x - q.x, o.z - q.z))) : 1 / (1 + Math.hypot(q.x - s.sred[0], q.z - s.sred[1])); if (r > d) { d = r; naj = q; } } if (V.length && d < 0.9) break; V.push({ ...naj, y: 0.3 }); }
         }
         st.vtic += V.length;
-        for (const q of V) { znak(sl, E, 'vticnice', q.x, E.f + q.y, q.z, 0.16, 0.08, 0.025, q.nx, q.nz); tocke.vticnice.push({ x: q.x, z: q.z, y: E.f + q.y, s, vlaga: s.tip === 'kopalnica' || (s.kuhinja && q.y > 1) }); }
+        for (const q of V) { const k = znak(sl, E, 'vticnice', q.x, E.f + q.y, q.z, 0.16, 0.08, 0.025, q.nx, q.nz); Object.assign(k, { t: 'vticnica', v: q.y }); tocke.vticnice.push({ k, x: q.x, z: q.z, y: E.f + q.y, s, vlaga: s.tip === 'kopalnica' || (s.kuhinja && q.y > 1) }); }
         // porabniki s svojim tokokrogom
-        const poseben = (ime, x, z, y, kabel) => { posebni.push([ime, kabel]); znak(sl, E, 'mocnostni', x, E.f + y, z, 0.1, 0.1, 0.03, 0, 0); tocke.mocnostni.push({ x, z, y: E.f + y, s }); };
+        const poseben = (ime, x, z, y, kabel) => { posebni.push([ime, kabel]); const k = znak(sl, E, 'mocnostni', x, E.f + y, z, 0.1, 0.1, 0.03, 0, 0); Object.assign(k, { t: 'poseben', o: ime, trifazni: kabel[0] === '5' }); tocke.mocnostni.push({ x, z, y: E.f + y, s, k, ime, kabel }); };
         if (s.kuhinja) {
           const k = prik.find((p) => p.s === s && p.tip === 'korito'), st0 = s.kosi.find((q) => JE.stedilnik.test(q.ime)), a = st0 ? obSteni(s, st0.x, st0.z) : obSteni(s, k.x - (k.q.nz ? 1.2 : 0), k.z - (k.q.nx ? 1.2 : 0));
           poseben('kuhalna plošča', a.x, a.z, 0.4, '5 × 2,5 mm²'); poseben('pečica', a.x + a.nz * 0.15, a.z + a.nx * 0.15, 0.4, '3 × 2,5 mm²'); const pv = prik.find((p) => p.s === s && p.tip === 'pomivalni'); if (pv) poseben('pomivalni stroj', pv.x, pv.z, 0.4, '3 × 2,5 mm²');
@@ -493,7 +495,11 @@ function zasnuj(S, n) {
             const p = crta(M, d.nove, y, dz, dz); p.unshift([t.x, y, t.z]); if (Math.abs(t.y - y) > 0.05) p.unshift([t.x, t.y, t.z]);
             cev(sl, E, vrsta, p, 0.016); spusti += Math.abs(t.y - y);
           }
-          st.kabel[vrsta] += cel.size * C + spusti + Math.abs(y - RE.f - 1.5) + 1;
+          const l = cel.size * C + spusti + Math.abs(y - RE.f - 1.5) + 1; st.kabel[vrsta] += l;
+          const crka = { razsvetljava: 'L', vticnice: 'V', mocnostni: 'K' }[vrsta], id = crka + (Z.tokokrogi.filter((t) => t.id[0] === crka).length + 1), trif = (kr[0].kabel || '')[0] === '5';
+          kr.forEach((t) => { t.k.tk = id; });
+          Z.tokokrogi.push({ id, e: E.i, napaja: kr[0].ime || { razsvetljava: 'luči', vticnice: 'vtičnice' }[vrsta], prostori: [...new Set(kr.map((t) => t.s.ime))], mest: kr.filter((t) => vrsta !== 'razsvetljava' || t.luc).length,
+            zascita: vrsta === 'razsvetljava' || /1,5/.test(kr[0].kabel || '') ? 'B10' : trif ? '3 × B16' : 'B16', kabel: kr[0].kabel || (vrsta === 'razsvetljava' ? '3 × 1,5 mm²' : '3 × 2,5 mm²'), m: m5(l * 1.1) });
         }
       }
       if (E !== RE) { const y = yv(E, 0.05); cev(sl, E, 'mocnostni', [[rx, RE.f + 1.5, rz], [rx, y, rz]], 0.025); }
@@ -520,7 +526,7 @@ function zasnuj(S, n) {
   // ------------------------------------------------------------ vodovod
   function voda() {
     const sl = 'vodovod', v = popis(sl, 'Vodovod'), st = { hladna: 0, topla: 0 }, [jx, jz] = M.xz(J);
-    znak(sl, TE, 'topla', naprava.x, TE.f + 0.95, naprava.z, 0.6, 1.7, 0.6, naprava.nx, naprava.nz); napis(sl, TE, 'Hranilnik tople vode', naprava.x + naprava.nx * 0.3, TE.f + 2.05, naprava.z + naprava.nz * 0.3);
+    Object.assign(znak(sl, TE, 'topla', naprava.x, TE.f + 0.95, naprava.z, 0.6, 1.7, 0.6, naprava.nx, naprava.nz), { t: 'naprava', o: 'Hranilnik tople vode' }); napis(sl, TE, 'Hranilnik tople vode', naprava.x + naprava.nx * 0.3, TE.f + 2.05, naprava.z + naprava.nz * 0.3);
     let najdlje = [0, null];
     for (const E of ET) {
       const T = prik.filter((p) => p.E === E); if (!T.length) continue;
@@ -533,7 +539,7 @@ function zasnuj(S, n) {
           const h = { wc: 0.8, umivalnik: 0.55, tus: 1.1, kad: 0.7, korito: 0.55, pomivalni: 0.5, pralni: 0.8 }[p.tip], c = crta(M, r.nove, y, d, d);
           c.unshift([p.x + d, E.f + h, p.z + d], [p.x + d, y, p.z + d]); st[vrsta] += cev(sl, E, vrsta, c, r.dolzina > 6 ? 0.016 : 0.013);
           if (vrsta === 'topla' && r.dolzina > najdlje[0]) najdlje = [r.dolzina, p];
-          znak(sl, E, vrsta, p.x + d, E.f + h, p.z + d, 0.05, 0.05, 0.04, p.q.nx, p.q.nz);
+          Object.assign(znak(sl, E, vrsta, p.x + d, E.f + h, p.z + d, 0.05, 0.05, 0.04, p.q.nx, p.q.nz), { t: 'pipa', o: p.tip });
         }
         if (E !== TE) st[vrsta] += cev(sl, E, vrsta, [[jx + d, TE.f + 0.3, jz + d], [jx + d, y, jz + d]], 0.018);
         else cev(sl, E, vrsta, [[jx + d, y, jz + d], [jx + d, TE.f + 1.2, jz + d], [naprava.x + d, TE.f + 1.2, naprava.z + d]], 0.018);
@@ -543,7 +549,7 @@ function zasnuj(S, n) {
     const [ux, uz] = vhod ? vhod.v.xz((vhod.v.l + vhod.v.d) / 2, 0) : [jx, jz], VJ = zunanje(ux, uz, 2.5);
     if (VJ != null) {
       const [x, z] = M.xz(VJ), t = S.teren(x, z), y = Math.min(t - 0.9, E0.f - 0.9), kan = new Float32Array(M.n).fill(1), r = new Drevo(M, E0, kan, J).do(x, z), c = crta(M, r.nove, y);
-      c.push([jx, E0.f, jz], [jx, TE.f + 0.3, jz]); st.dovod = cev(sl, null, 'hladna', c, 0.022, true); znak(sl, null, 'hladna', x, t - 0.45, z, 0.8, 1, 0.8, 0, 0, true); napis(sl, null, 'Vodomerni jašek', x, t + 0.5, z);
+      c.push([jx, E0.f, jz], [jx, TE.f + 0.3, jz]); st.dovod = cev(sl, null, 'hladna', c, 0.022, true); Object.assign(znak(sl, null, 'hladna', x, t - 0.45, z, 0.8, 1, 0.8, 0, 0, true), { t: 'jasek', o: 'Vodomerni jašek' }); napis(sl, null, 'Vodomerni jašek', x, t + 0.5, z);
     }
     const st2 = (t) => prik.filter((p) => t.includes(p.tip)).length;
     v('Odjemna mesta', [['wc', 'WC'], ['umivalnik', 'umivalnik'], ['tus', 'tuš'], ['kad', 'kad'], ['korito', 'kuhinjsko korito'], ['pomivalni', 'pomivalni stroj'], ['pralni', 'pralni stroj']].map(([k, i]) => [st2([k]), i]).filter(([k]) => k).map(([k, i]) => `${k} × ${i}`).join(', ') || 'ni prepoznanih');
@@ -573,7 +579,7 @@ function zasnuj(S, n) {
     const yj = RJ ? Math.min(y0 - 0.02 * najd, RJ.t - 0.8) : y0;
     vert.forEach((w, i) => {
       const najv = Math.max(...w.p.map((p) => p.E.i)), wc = w.p.some((p) => p.tip === 'wc'), r = wc ? 0.055 : 0.0375, spodaj = Dz ? Math.min(y0, yj + 0.02 * Dz.p.pot(w.c).length * C) : y0, TOP = ET[ET.length - 1];
-      const vrh = Math.max(streha(w.x, w.z) + 0.5, TOP.f + 2);
+      const vrh = Math.max(streha(w.x, w.z) + 0.5, TOP.f + 2); Z.vertikale.push({ x: w.x, z: w.z, do: najv, dn: wc ? 110 : 75, tipi: w.p.map((p) => p.tip) });
       for (const E of ET.slice(0, najv + 1)) { const nad = ET[E.i + 1]; s110 += cev(sl, E, 'odtok', [[w.x, E.i ? E.f - 0.3 : spodaj, w.z], [w.x, nad && E.i < najv ? nad.f - 0.3 : E.f + 0.3, w.z]], r); }
       cev(sl, ET[najv], 'zrak', [[w.x, ET[najv].f + 0.3, w.z], [w.x, vrh, w.z]], r * 0.8); napis(sl, ET[najv], `Vertikala ${i + 1}`, w.x, ET[najv].f + 1.5, w.z);
       for (const E of ET.slice(0, najv)) { const s = E.soba[w.c]; if (s >= 0 && E.zid[w.c] !== ZID && !obSteniBlizu(E, w.c)) pozor(`Odtočna vertikala ${i + 1} iz etaže zgoraj pride v prostor »${E.sobe[s].ime}« stran od stene. Predvidite obložen steber ali kopalnico premaknite nad mokri prostor spodaj.`); }
@@ -590,7 +596,7 @@ function zasnuj(S, n) {
     });
     if (Dz) {
       let l = 0; for (const w of vert) { const d = Dz.do(w.x, w.z); if (d) l += cev(sl, null, 'odtok', crta(M, d.nove, (c) => yj + 0.02 * Dz.razdalja(c)), 0.0625, true); }
-      const h = Math.max(0.8, RJ.t - yj + 0.2); znak(sl, null, 'odtok', RJ.x, RJ.t - h / 2, RJ.z, 0.8, h, 0.8, 0, 0, true); napis(sl, null, 'Revizijski jašek', RJ.x, RJ.t + 0.5, RJ.z);
+      const h = Math.max(0.8, RJ.t - yj + 0.2); Object.assign(znak(sl, null, 'odtok', RJ.x, RJ.t - h / 2, RJ.z, 0.8, h, 0.8, 0, 0, true), { t: 'jasek', o: 'Revizijski jašek' }); napis(sl, null, 'Revizijski jašek', RJ.x, RJ.t + 0.5, RJ.z);
       v('Zbiralni vod pod objektom', `PVC DN 125, padec 2 %, ${m5(l)} m do jaška`); v('Revizijski jašek', `globina približno ${f1(h)} m, na nižji strani objekta`);
       if (h > 3) pozor(`Revizijski jašek bi bil globok ${f1(h)} m. Preverite koto javne kanalizacije ali male čistilne naprave.`);
     }
@@ -610,7 +616,7 @@ function zasnuj(S, n) {
       const T = topli.filter((s) => s.E === E); if (!T.length) continue;
       // razdelilec: hodnik ali tehnika v etaži, čim bližje jašku
       const rs = [...E.sobe].filter((s) => s.stene.length > 12).sort((a, b) => (['tehnika', 'hodnik', 'shramba', 'klet', 'kopalnica'].indexOf(a.tip) + 1 || 9) - (['tehnika', 'hodnik', 'shramba', 'klet', 'kopalnica'].indexOf(b.tip) + 1 || 9))[0] || E.sobe[0], q = obSteni(rs, jx, jz, 0.45);
-      znak(sl, E, 'dovod', q.x, E.f + 0.6, q.z, 0.7, 0.6, 0.12, q.nx, q.nz); napis(sl, E, n.ogrevanje === 'radiatorji' ? 'Razdelilec' : 'Razdelilec talnega', q.x, E.f + 1.1, q.z);
+      Object.assign(znak(sl, E, 'dovod', q.x, E.f + 0.6, q.z, 0.7, 0.6, 0.12, q.nx, q.nz), { t: 'naprava', o: 'Razdelilec' }); napis(sl, E, n.ogrevanje === 'radiatorji' ? 'Razdelilec' : 'Razdelilec talnega', q.x, E.f + 1.1, q.z);
       const kan = cene(E, 'tla'), Dr = new Drevo(M, E, kan, M.c(q.x, q.z)), r0 = new Drevo(M, E, kan, J).do(q.x, q.z);
       for (const [vr, d] of [['dovod', 0.08], ['povratek', 0.12]]) { if (r0) { const c = crta(M, r0.nove, E.f - 0.05, d, d); if (E !== TE) c.push([jx + d, TE.f + 0.4, jz + d]); dov += cev(sl, E, vr, c, 0.018); } }
       for (const s of T) {
@@ -618,14 +624,14 @@ function zasnuj(S, n) {
           const W = s.a * W_M2 * (s.tip === 'kopalnica' ? 1.4 : 1), ok = E.okna.map((o) => ({ o, t: obSteni(s, o.x, o.z) })).filter((k) => Math.hypot(k.t.x - k.o.x, k.t.z - k.o.z) < 0.55 && E.soba[k.t.c] === s.i).slice(0, Math.max(1, Math.round(s.a / 14)));
           const mesta = ok.length ? ok.map((k) => k.t) : s.a > 3 ? [obSteni(s, ...s.sred, 0.7)] : [];
           for (const t of mesta) {
-            const sir = Math.max(0.5, Math.min(1.8, W / mesta.length / 900)); rad++; znak(sl, E, 'dovod', t.x + t.nx * 0.04, E.f + 0.42, t.z + t.nz * 0.04, sir, 0.55, 0.09, t.nx, t.nz);
+            const sir = Math.max(0.5, Math.min(1.8, W / mesta.length / 900)); rad++; s.rad = (s.rad || 0) + 1; znak(sl, E, 'dovod', t.x + t.nx * 0.04, E.f + 0.42, t.z + t.nz * 0.04, sir, 0.55, 0.09, t.nx, t.nz).t = 'radiator';
             for (const [vr, d] of [['dovod', 0.025], ['povratek', -0.025]]) { const Dv = Dr['_' + vr] ||= new Drevo(M, E, kan, M.c(q.x, q.z)), r = Dv.do(t.x, t.z); if (r) { const c = crta(M, r.nove, E.f - 0.03, d, d); c.unshift([t.x + d, E.f + 0.2, t.z + d], [t.x + d, E.f - 0.03, t.z + d]); cevi += cev(sl, E, vr, c, 0.01); } }
           }
           continue;
         }
         const zanke = kaca(s, s.tip === 'kopalnica' ? 0.1 : 0.15); if (!zanke.length) continue;
         for (const z of zanke) {
-          const kosov = Math.ceil(dolzina(z) / 90); zank += kosov;
+          const kosov = Math.ceil(dolzina(z) / 90); zank += kosov; s.zank = (s.zank || 0) + kosov;
           const l = cev(sl, E, 'dovod', z, 0.009), r = Dr.do(z[0][0], z[0][2]); cevi += l;
           if (r) { for (const [vr, d] of [['dovod', 0.02], ['povratek', -0.03]]) cev(sl, E, vr, crta(M, r.nove, E.f + 0.01, d, d), 0.009); cevi += 2 * r.dolzina * kosov; }
         }
@@ -635,7 +641,7 @@ function zasnuj(S, n) {
     // zunanja enota ob steni, čim bližje tehniki
     if (zp != null) {
       const [x, z] = M.xz(zp), t = Math.max(S.teren(x, z), -1e3), kan = new Float32Array(M.n).fill(1), r = new Drevo(M, TE, kan, J).do(x, z), nz0 = Math.abs(x - naprava.x) > Math.abs(z - naprava.z) ? [1, 0] : [0, 1];
-      znak(sl, null, 'zrak', x, t + 0.55, z, 1.1, 0.9, 0.45, ...nz0.map((q) => q * 1e-9)); Z.znaki[Z.znaki.length - 1].w = nz0[0] ? 0.45 : 1.1; Z.znaki[Z.znaki.length - 1].d = nz0[0] ? 1.1 : 0.45;
+      Object.assign(znak(sl, null, 'zrak', x, t + 0.55, z, 1.1, 0.9, 0.45, ...nz0.map((q) => q * 1e-9)), { t: 'naprava', o: 'Toplotna črpalka' }); Z.znaki[Z.znaki.length - 1].w = nz0[0] ? 0.45 : 1.1; Z.znaki[Z.znaki.length - 1].d = nz0[0] ? 1.1 : 0.45;
       napis(sl, null, 'Toplotna črpalka', x, t + 1.4, z);
       for (const [vr, d] of [['dovod', 0.05], ['povratek', -0.05]]) { const c = crta(M, r.nove, Math.min(t - 0.3, TE.f - 0.3), d, d); c.unshift([x + d, t + 0.3, z + d]); c.push([jx + d, TE.f + 0.4, jz + d]); dov += cev(sl, null, vr, c, 0.02, true); }
     }
@@ -672,14 +678,14 @@ function zasnuj(S, n) {
     const T = sobe.flatMap((s) => [...(DOV[s.tip] ? [{ s, q: DOV[s.tip], vr: 'svez' }] : []), ...(s.kuhinja || ODV[s.tip] ? [{ s, q: s.kuhinja ? 60 : ODV[s.tip], vr: 'odpadni' }] : [])]).filter((t) => t.s.tip !== 'garaza');
     const vs = (k) => T.filter((t) => t.vr === k).reduce((s, t) => s + t.q, 0), Q = Math.max(vs('svez'), vs('odpadni')); if (!vs('svez')) { v('Prezračevanje', 'ni bivalnih prostorov za dovod zraka'); return; }
     let l75 = 0, sob = 0; const px = naprava.x + naprava.nz * 0.7, pz = naprava.z + naprava.nx * 0.7, q = obSteni(tehnika, px, pz), yE = TE.f + Math.max(1.6, tehnika.h - 0.4), ys = (E) => E.f + E.h - 0.08, [jx, jz] = M.xz(J);
-    znak(sl, TE, 'zrak', q.x, yE, q.z, 0.8, 0.6, 0.5, q.nx, q.nz); napis(sl, TE, 'Prezračevalna enota', q.x + q.nx * 0.25, yE + 0.5, q.z + q.nz * 0.25);
+    Object.assign(znak(sl, TE, 'zrak', q.x, yE, q.z, 0.8, 0.6, 0.5, q.nx, q.nz), { t: 'naprava', o: 'Prezračevalna enota' }); for (const t of T) Z.zrak.push({ e: t.s.E.i, prostor: t.s.ime, vrsta: t.vr === 'svez' ? 'dovod' : 'odvod', q: t.q }); napis(sl, TE, 'Prezračevalna enota', q.x + q.nx * 0.25, yE + 0.5, q.z + q.nz * 0.25);
     for (const E of ET) for (const [vr, d] of [['svez', 0.06], ['odpadni', -0.06]]) {
       const t = T.filter((k) => k.s.E === E && k.vr === vr); if (!t.length) continue; const kan = cene(E, 'strop'), Dr = new Drevo(M, E, kan, E === TE ? M.c(q.x, q.z) : J);
       for (const k of t) {
         // dovod sredi prostora, odvod nad kuhinjo, WC ali tušem
         const kos = vr === 'odpadni' && prik.find((p) => p.s === k.s && ['korito', 'wc', 'tus'].includes(p.tip)), cilji = kos ? [M.xz(najblizja(M, null, kos.x + kos.q.nx * 0.6, kos.z + kos.q.nz * 0.6, (c) => E.soba[c] === k.s.i, 3))] : mreza(k.s, Math.max(1, Math.round(k.q / 35))).map(([x, z]) => M.xz(najblizja(M, null, x + 0.5, z, (c) => E.soba[c] === k.s.i, 4)));
         for (const [x, z] of cilji) {
-          const y = Math.min(ys(E), (E.strop[M.c(x, z)] < 90 ? E.strop[M.c(x, z)] : 99) - 0.08); sob++; znak(sl, E, vr, x, y - 0.05, z, 0.18, 0.04, 0.18, 0, 0);
+          const y = Math.min(ys(E), (E.strop[M.c(x, z)] < 90 ? E.strop[M.c(x, z)] : 99) - 0.08); sob++; Object.assign(znak(sl, E, vr, x, y - 0.05, z, 0.18, 0.04, 0.18, 0, 0), { t: 'soba', o: f0(k.q / cilji.length) });
           const r = Dr.do(x, z); if (r) { cev(sl, E, vr, [[x, y - 0.04, z], ...crta(M, r.nove, ys(E), d, d)], 0.0375); l75 += r.dolzina * Math.ceil(k.q / cilji.length / 30); }
         }
       }
@@ -690,7 +696,7 @@ function zasnuj(S, n) {
     const obris = obrisna(TE).filter((c) => [1, -1, M.nx, -M.nx].some((k) => TE.zid[c + k] === ZID)), dk = Math.max(1, Math.floor(obris.length / 60));
     const mesta = obris.filter((_, i) => i % dk === 0).map((c) => { const [x, z] = M.xz(c); return { c, x, z, d: Math.hypot(x - q.x, z - q.z) + (S.teren(x, z) > yE - 0.65 ? 100 : 0) }; }).sort((x, y) => x.d - y.d);  // nad terenom
     const rob = (brez) => (mesta.find((m) => brez.every(([a, b]) => Math.hypot(a - m.x, b - m.z) > 2)) || {}).c, a = rob([]), b = a == null ? null : rob([M.xz(a)]);
-    for (const [c, vr, ime] of [[a, 'svez', 'Zajem zraka'], [b, 'odpadni', 'Izpuh']]) if (c != null) { const [x, z] = M.xz(c), kan = cene(TE, 'strop'); kan[c] = 1; const r = new Drevo(M, TE, kan, M.c(q.x, q.z)).do(x, z), y = yE + 0.15; if (r) l160 += cev(sl, TE, vr, crta(M, r.nove, y), 0.08); znak(sl, TE, vr, x, y, z, 0.25, 0.25, 0.25, 0, 0); napis(sl, TE, ime, x, y + 0.35, z); if (y < S.teren(x, z) + 0.8) pozor(`${ime} prezračevanja bi bil ob tehničnem prostoru pod terenom ali tik nad njim; speljite ga višje, vsaj 0,8 m nad teren.`); }
+    for (const [c, vr, ime] of [[a, 'svez', 'Zajem zraka'], [b, 'odpadni', 'Izpuh']]) if (c != null) { const [x, z] = M.xz(c), kan = cene(TE, 'strop'); kan[c] = 1; const r = new Drevo(M, TE, kan, M.c(q.x, q.z)).do(x, z), y = yE + 0.15; if (r) l160 += cev(sl, TE, vr, crta(M, r.nove, y), 0.08); Object.assign(znak(sl, TE, vr, x, y, z, 0.25, 0.25, 0.25, 0, 0), { t: 'soba', o: ime }); napis(sl, TE, ime, x, y + 0.35, z); if (y < S.teren(x, z) + 0.8) pozor(`${ime} prezračevanja bi bil ob tehničnem prostoru pod terenom ali tik nad njim; speljite ga višje, vsaj 0,8 m nad teren.`); }
     v('Prezračevalna enota z vračanjem toplote', `vsaj ${f0(Math.ceil(Q * 1.3 / 10) * 10)} m³/h (običajno delovanje ${f0(Q)} m³/h)`); v('Dovodne in odvodne šobe', `${sob}`);
     v('Cevi do šob', `DN 75, ${m5(l75 * 1.1)} m`); if (l160) v('Zajem in izpuh', `DN 160 z izolacijo, ${m5(l160)} m`);
   }
@@ -706,7 +712,7 @@ function zasnuj(S, n) {
     izbor.sort((a, b) => b.k - a.k); let st = Math.floor(najvec / PANEL[2] + 0.01), kos = 0, kwh = 0, vseh = 0; const strani = []; let prvi = null;
     for (const q of izbor) { if (q.k < 0.78) continue; vseh += q.p.length; const m = q.p.slice(0, st); if (!m.length) continue; st -= m.length; kos += m.length; kwh += m.length * PANEL[2] * DONOS * q.k; prvi ||= m[0]; strani.push(`${stran(q)}, naklon ${f0(q.nagib)}°: ${m.length}`); for (const p of m) Z.ploskve.push({ sloj: sl, ...p }); }
     if (!kos) { v('Sončna elektrarna', 'na strehi ni dovolj velike sončne površine za panele'); pozor('Streha nima dovolj velike neprekinjene površine s primerno lego za sončne panele.'); return; }
-    const i = obSteni(tehnika, naprava.x - naprava.nz * 0.9, naprava.z - naprava.nx * 0.9); znak(sl, TE, 'sonce', i.x, TE.f + 1.4, i.z, 0.45, 0.5, 0.2, i.nx, i.nz); napis(sl, TE, 'Razsmernik', i.x, TE.f + 1.85, i.z);
+    const i = obSteni(tehnika, naprava.x - naprava.nz * 0.9, naprava.z - naprava.nx * 0.9); Object.assign(znak(sl, TE, 'sonce', i.x, TE.f + 1.4, i.z, 0.45, 0.5, 0.2, i.nx, i.nz), { t: 'naprava', o: 'Razsmernik' }); napis(sl, TE, 'Razsmernik', i.x, TE.f + 1.85, i.z);
     const [jx, jz] = M.xz(J), vrhJ = Math.max(streha(jx, jz), TE.f + 2), kan = new Float32Array(M.n).fill(1), r = new Drevo(M, ET[ET.length - 1], kan, J).do(prvi.x, prvi.z);
     const l = cev(sl, { i: STREHA }, 'dc', crta(M, r.nove, (c) => { const [x, z] = M.xz(c); const y = streha(x, z); return (y > -90 ? y : vrhJ) + 0.05; }).concat([[jx, vrhJ, jz], [jx, TE.f + 1.4, jz], [i.x, TE.f + 1.4, i.z]]), 0.012);
     v('Paneli', `${kos} × ${f0(PANEL[2] * 1000)} Wp, skupaj ${f1(kos * PANEL[2])} kWp`); v('Lega panelov', strani.join('; ')); v('Letna proizvodnja', `približno ${f0(Math.round(kwh / 100) * 100)} kWh, brez upoštevanja senčenja`);
@@ -786,3 +792,51 @@ function narisi3D(Z, S) {
   }
   return G;
 }
+
+// ================================================================ risbe za izvoz
+// maska celic → pravokotniki [x0, z0, x1, z1]
+function pravokotniki(M, da) {
+  const v = [], odprti = new Map();
+  for (let j = 0; j < M.nz; j++) {
+    const vrsta = new Set();
+    for (let i = 0; i < M.nx; i++) {
+      if (!da(j * M.nx + i)) continue; const a = i; while (i + 1 < M.nx && da(j * M.nx + i + 1)) i++;
+      const k = a + '_' + i, r = odprti.get(k); vrsta.add(k);
+      if (r) r[3] = M.z0 + (j + 1) * C; else { const n = [M.x0 + a * C, M.z0 + j * C, M.x0 + (i + 1) * C, M.z0 + (j + 1) * C]; odprti.set(k, n); v.push(n); }
+    }
+    for (const k of odprti.keys()) if (!vrsta.has(k)) odprti.delete(k);
+  }
+  return v.map((r) => r.map((x) => Math.round(x * 1000) / 1000));
+}
+// meja maske kot daljice [x0, z0, x1, z1]
+function meja(M, da) {
+  const v = [], smer = (na, nb, f) => { for (let b = 1; b < nb; b++) for (let a = 0; a < na; a++) { const [p, q] = f(a, b); if (da(p) === da(q)) continue; const z = a; while (a + 1 < na && ((g) => da(g[0]) !== da(g[1]))(f(a + 1, b))) a++; v.push([z, a + 1, b]); } return v.splice(0); };
+  const r = (x) => Math.round(x * 1000) / 1000;
+  return [...smer(M.nx, M.nz, (i, j) => [(j - 1) * M.nx + i, j * M.nx + i]).map(([a, b, j]) => [r(M.x0 + a * C), r(M.z0 + j * C), r(M.x0 + b * C), r(M.z0 + j * C)]),
+    ...smer(M.nz, M.nx, (j, i) => [j * M.nx + i - 1, j * M.nx + i]).map(([a, b, i]) => [r(M.x0 + i * C), r(M.z0 + a * C), r(M.x0 + i * C), r(M.z0 + b * C)])];
+}
+// tloris in vse napeljave v lokalnih oseh objekta (x desno, z navzdol, metri), brez Three.js
+function risba(S, Z) {
+  const { M } = S, sever = new THREE.Vector3(0, 0, -1).transformDirection(S.inv), nacrt = beriNacrt(), gumbi = [...document.querySelectorAll('[data-f]')].filter((b) => b.dataset.f !== 'all').map((b) => b.textContent.trim());
+  const imeEtaze = (E) => { const e = nacrt && nacrt.etaze.map((q) => [Math.abs(q.tla + (S.zamikNacrta || 0) - E.f), q.ime]).sort((a, b) => a[0] - b[0])[0]; return (e && e[0] < 0.4 && e[1]) || (gumbi.length === S.etaze.length && gumbi[E.i]) || (S.etaze.length === 1 ? 'Pritličje' : `${E.i + 1}. etaža od spodaj`); };
+  const etaze = S.etaze.map((E) => {
+    // okvir le iz dela s prostori (brez prostostoječih stebrov); jedro stene, ki je v modelu votla, zapolnimo
+    const hisa = poplavi(M, E.sobe[0].cel[0], (c) => E.notri[c]), votlo = (c) => E.notri[c] && !E.zid[c] && E.soba[c] < 0, polno = new Uint8Array(M.n);
+    for (const d of [1, M.nx]) for (let c = 0; c < M.n; c++) if (votlo(c) && !votlo(c - d)) { let n = 1; while (votlo(c + n * d)) n++; if (n * C < 0.6) for (let i = 0; i < n; i++) polno[c + i * d] = 1; }
+    const stena = (c) => E.notri[c] && (E.zid[c] === ZID || polno[c]) ? 1 : 0;
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let c = 0; c < M.n; c++) if (hisa[c]) { const [x, z] = M.xz(c); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    return { i: E.i, ime: imeEtaze(E), f: E.f, okvir: [x0 - C / 2, z0 - C / 2, x1 + C / 2, z1 + C / 2],
+      stene: pravokotniki(M, stena), rob: meja(M, stena), steklo: [...pravokotniki(M, (c) => E.zid[c] === STEKLO), ...E.okna.map((o) => o.b)],
+      vrata: E.vrata.map((v) => { const a = v.xz(v.l, -v.t), b = v.xz(v.d, v.t); return { r: [a[0], a[1], b[0], b[1]], prehod: v.prehod }; }),
+      oprema: S.kosi.filter((k) => k.E === E && k.b.min.y < E.f + 1.2 && !JE.luc.test(k.ime)).map((k) => [k.b.min.x, k.b.min.z, k.b.max.x, k.b.max.z]).filter((r) => (r[2] - r[0]) * (r[3] - r[1]) > 0.06),
+      sobe: E.sobe.map((s) => { const c = najblizja(M, null, ...s.sred, (q) => E.soba[q] === s.i, 8), [x, z] = c == null ? s.sred : M.xz(c); return { ime: s.ime, tip: s.tip, a: s.a, x, z, zank: s.zank || 0, rad: s.rad || 0, prik: Z.prik.filter((p) => p.s === s).map((p) => p.tip), znaki: Z.znaki.map((k, i) => [k, i]).filter(([k]) => k.e === E.i && k.t && E.soba[M.c(k.x, k.z)] === s.i).map(([, i]) => i) }; }) };
+  });
+  const H = S.vrh ||= vrhStavbe(S);
+  return { etaze, sever: [sever.x, sever.z], streha: H.ravnine.filter((r) => r.a > 2).map((r) => pravokotniki(M, (c) => H.id[c] === r.id)),
+    cevi: Z.cevi.map((c) => ({ sloj: c.sloj, e: c.e, vrsta: c.vrsta, p: c.p, r: c.r, pod: !!c.pod })), znaki: Z.znaki, ploskve: Z.ploskve, tokokrogi: Z.tokokrogi, zrak: Z.zrak, vertikale: Z.vertikale, jasek: Z.jasek, popis: Z.popis, barve: BARVE };
+}
+window.__NG_INST = {
+  nacrt(n, scene) { prizor = scene; stavba ||= preberi(scene); return risba(stavba, zasnuj(stavba, n)); },
+  // za sliko v izvozu: napeljave v prizoru, vrne njihov obseg; pokazi(null) jih umakne
+  pokazi(n) { nast = n ? { ...n, vklop: true, sloji: n.sloji || {} } : { ...nast, vklop: false }; uveljavi(); return skupina && skupina.visible ? new THREE.Box3().setFromObject(skupina) : null; },
+};
