@@ -285,6 +285,12 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       <p class="mut small" style="margin-top:6px">Idejna zasnova napeljav za vaš 3D model. Nastane takoj, brez nove obdelave.</p>
       <form id="instNast" class="inst" novalidate style="margin-top:12px"></form>
     </section>
+    <!-- ===================== Pohištvo po meri (js/pohistvo-nastavitve.js) ===================== -->
+    <section class="card" id="kartPohistvo" data-pl="pohistvo" hidden aria-labelledby="hPoh" style="margin-top:20px">
+      <h2 id="hPoh">Pohištvo po meri</h2>
+      <p class="mut small" style="margin-top:6px">Izberite prostor in kose. Popis plošč za razrez nastane takoj, brez nove obdelave.</p>
+      <div id="pohNast" class="inst poh" style="margin-top:12px"></div>
+    </section>
     <section class="card" id="kartPopis" data-pl="popis" hidden aria-labelledby="hPopis" style="margin-top:20px">
       <h2 id="hPopis">Popis instalacij</h2>
       <p class="mut small" style="margin-top:6px">Okvirne količine materiala in opreme, preštete iz 3D zasnove.</p>
@@ -318,8 +324,8 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 
 <footer><div class="in"><span>FOTRA, Tomaž Zorc s.p.</span><span><a href="pogoji.html">Splošni pogoji</a> · <a href="pogoji.html#zasebnost">Zasebnost</a></span></div></footer>
 
-<script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261228h"></script>
+<script src="js/nastavitve.js?v=20261229a"></script>
+<script src="js/zaledje.js?v=20261229a"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
 <script src="js/izvoz.js?v=20261228f"></script>
@@ -334,6 +340,8 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/iskalnik.js?v=20261228a"></script>
 <script src="js/vrt-nastavitve.js?v=20261228f"></script>
 <script src="js/instalacije-nastavitve.js?v=20261229c"></script>
+<script src="js/pohistvo-izracun.js?v=20261229a"></script>
+<script src="js/pohistvo-nastavitve.js?v=20261229a"></script>
 <script src="js/potrdi-obdelavo.js?v=20261228a"></script>
 <script>
 (async () => {
@@ -492,6 +500,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     if (pl === "izvoz") pripraviIzvoz();
     if (pl === "instalacije") NGInstalacije.odpri();
     if (pl === "popis") NGInstalacije.odpriPopis();
+    if (pl === "pohistvo") NGPohistvo.odpri();
     // zavihek »Iskalnik parcel« je kar zemljevid čez celo ploščo
     if (pl === "iskalnik" && izbran && izbran.funkcije.includes("iskalnik")) odpriIskalnik(true); else NGIskalnik.zapri();
   }
@@ -739,6 +748,9 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     NGVrt.pripravi($("#vrtNast"), n.sadovnjak, () => { obvesti($("#vrtNapaka"), ""); oznaciSpremembo(); });
     NGInstalacije.pripravi($("#instNast"), $("#instPopis"), n.instalacije, { odpri: (pl) => javi("plosca", { plosca: pl }), spremembi: oznaciSpremembo, ime: () => "Popis instalacij " + (izbran ? izbran.naziv : ""),
       poslji: (s) => javi("instalacije", { projekt: izbran && izbran.id, n: s }) });
+    NGPohistvo.pripravi($("#pohNast"), n.pohistvo, { spremembi: oznaciSpremembo, poslji: (s, premakni) => javi("pohistvo", { projekt: izbran && izbran.id, n: s, premakni }),
+      ime: () => (izbran ? izbran.naziv : ""), email: () => (uporabnik ? uporabnik.email : ""), samoOgled: () => samoOgled,
+      poslano: (q) => NG.posljiPovprasevanje(izbran.id, q), prejsnja: () => (izbran && !izbran.nov ? NG.povprasevanja(izbran.id) : Promise.resolve([])) });
     if ($("#f-parcela-ko")) NGKo.pripni($("#f-parcela-ko"), (nova, prej) => {
       // občino dopolnimo, ročno vpisane pa ne prepišemo
       const ob = $("#f-parcela-obcina");
@@ -859,6 +871,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     }
     if (izbran.funkcije.includes("sadovnjak")) { const v = NGVrt.preberi(); if (v) n.sadovnjak = v; else delete n.sadovnjak; }
     { const v = NGInstalacije.preberi(); if (v) n.instalacije = v; else delete n.instalacije; }
+    { const v = NGPohistvo.preberi(); if (v) n.pohistvo = v; else delete n.pohistvo; }
     n.zelje = zelje;
     if (vzori.length) n.vzori = vzori; else delete n.vzori;
     return n;
@@ -977,7 +990,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     izrisi3d(null);
     $("#kartIzvoz").hidden = false; obvesti($("#izvozNapaka"), ""); $("#izvozStanje").textContent = "";
     $("#kartVrt").hidden = !p.funkcije.includes("sadovnjak");
-    $("#kartInst").hidden = $("#kartPopis").hidden = !p.funkcije.includes("model3d");
+    $("#kartInst").hidden = $("#kartPohistvo").hidden = $("#kartPopis").hidden = !p.funkcije.includes("model3d");
     izrisiVrt(null);
     obvesti($("#opnNapaka"), ""); $("#opnStanje").textContent = "";
     izrisiOpn(opnSeje(p));
@@ -1115,15 +1128,15 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
   }
   const vhodObjekt = (obj) => Object.fromEntries(Object.entries({ vrsta: obj.vrsta || "enodružinska hiša", dolzina: obj.dolzina, sirina: obj.sirina, etaze: obj.etaze, naklon: obj.naklon, streha: obj.streha, kritina: obj.kritina, sleme: obj.sleme }).filter(([, v]) => v !== undefined && v !== ""));
   const zeljeVhod = () => zelje.map((z) => String(z.besedilo)).slice(-40);
-  // nastavitve vrta gredo posebej (vhod.vrt), instalacije pa nikamor (nastanejo v brskalniku), da njihova sprememba ne zadeva 3D modela
+  // nastavitve vrta gredo posebej (vhod.vrt), instalacije in pohištvo pa nikamor (nastanejo v brskalniku), da njihova sprememba ne zadeva 3D modela
   const brezNastavitevVrta = (projekt) => { const { vrt, ...ostalo } = projekt.sadovnjak || {}; const p = { ...projekt, sadovnjak: ostalo }; if (!Object.keys(ostalo).length) delete p.sadovnjak; return p; };
   function vhod3d(n) {
-    let projekt = brezNastavitevVrta(Object.fromEntries(Object.entries(n).filter(([k]) => !["zelje", "parcela", "vzori", "instalacije"].includes(k))));
+    let projekt = brezNastavitevVrta(Object.fromEntries(Object.entries(n).filter(([k]) => !["zelje", "parcela", "vzori", "instalacije", "pohistvo"].includes(k))));
     if (JSON.stringify(projekt).length > 8000) projekt = {};
     return { ko: String(n.parcela.ko), st: String(n.parcela.st), objekt: vhodObjekt(n.objekt || {}), zelje: zeljeVhod(), projekt, ...(n.vzori ? { vzori: n.vzori.map((x) => x.pot) } : {}) };
   }
   function vhodVrt(n) {
-    let projekt = brezNastavitevVrta(Object.fromEntries(Object.entries(n).filter(([k]) => !["zelje", "parcela", "objekt", "vzori", "instalacije"].includes(k))));
+    let projekt = brezNastavitevVrta(Object.fromEntries(Object.entries(n).filter(([k]) => !["zelje", "parcela", "objekt", "vzori", "instalacije", "pohistvo"].includes(k))));
     if (JSON.stringify(projekt).length > 6000) projekt = {};
     const vrt = NGVrt.zaObdelavo((n.sadovnjak || {}).vrt || null);
     return { ko: String(n.parcela.ko), st: String(n.parcela.st), zelje: zeljeVhod(), projekt, ...(vrt && { vrt }) };
@@ -1483,9 +1496,10 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       if (e.data.ng === "plosca") pokaziPlosco(String(e.data.plosca));
       if (e.data.ng === "skrito") shraniVnos();
       if (e.data.ng === "rastline") NGVrt.vPogledu(e.data.vrt);
-      if (e.data.ng === "modelObjekta") { NGInstalacije.vPogledu(!!e.data.ima); if (e.data.ima && plosca === "instalacije") NGInstalacije.odpri(); }
+      if (e.data.ng === "modelObjekta") { NGInstalacije.vPogledu(!!e.data.ima); if (e.data.ima && plosca === "instalacije") NGInstalacije.odpri(); NGPohistvo.vPogledu(!!e.data.ima); }
       if (e.data.ng === "instalacijeVklop") { NGInstalacije.vklopi(!!e.data.da); shraniVnos(); }  // gumb v 3D pogledu
       if (e.data.ng === "instalacijeStanje") NGInstalacije.rezultat({ popis: e.data.popis, napaka: e.data.napaka });
+      if (e.data.ng === "pohistvoStanje") NGPohistvo.rezultat(e.data);
       if (e.data.ng === "pokaziRastline") { NGVrt.pokaziVse(); shraniVnos(); }  // opozorilo o skritih rastlinah v 3D pogledu
       if (e.data.ng === "preimenuj") preimenuj(String(e.data.projekt), String(e.data.naziv));
       if (e.data.ng === "obdelaj") posljiLokalno(e.data.potrjeno);

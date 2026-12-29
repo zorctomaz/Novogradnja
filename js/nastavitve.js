@@ -11,4 +11,6 @@ window.NG_NASTAVITVE = {
   supabaseKljuc: "sb_publishable_YPXQRcCRTjO_eNmysmwmgA_jgNWZjGE",
   // vklopljeni ponudniki prijave (Supabase → Authentication → Providers): "google", "facebook"
   ponudniki: ["google"],
+  // e-pošta trgovine, ki dela razrez: predlagan prejemnik povpraševanja na plošči »Pohištvo«; prazno = uporabnik jo vpiše sam
+  trgovina: "",
 };
