@@ -297,6 +297,14 @@ button.dk{color:var(--ink);border-color:var(--line)}
 .xp-c .pr span{background:var(--soft);border-radius:99px;padding:3px 10px;font-size:13px}
 .xp-c .ok{font-size:12.5px;font-weight:600;color:#2f6b3a}
 .xp-c .ok.w{color:var(--mut)}
+/* instalacije v 3D */
+.ni{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,56px);align-items:center}
+.ni img{display:block;width:100%;height:auto;border-radius:18px}
+.ni ul{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.ni li{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}
+.ni i{display:inline-flex;gap:3px;width:34px}.ni i::before,.ni i::after{content:"";width:14px;height:14px;border-radius:50%;background:var(--a)}.ni i::after{background:var(--b)}
+.ni li span{grid-column:2;color:var(--mut)}
+@media(max-width:900px){.ni{grid-template-columns:minmax(0,1fr)}}
 footer{background:#3a2419;color:#dcc6ae;font-size:14px}
 footer .in{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}
 footer b{color:#fff;font-family:Archivo,sans-serif}
@@ -477,6 +485,24 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
   </div>
   <div class="xp-g" id="xpg"></div>
   <p class="note">Izbira je v vašem projektu na plošči »Izvoz«. Model je s teksturami in, po izbiri, z okoliškim terenom in opremo. Primer za SketchUp lahko prenesete iz 3D modela zgoraj (gumb »Izvoz SketchUp«).</p>
+</div></section>
+
+<section class="band" id="instalacije" aria-labelledby="h-ni"><div class="in">
+  <div class="hd">
+    <h2 id="h-ni">Poglejte skozi stene: instalacije v 3D</h2>
+    <p>Z enim gumbom vklopite napeljave v svojem projektu. Hiša postane prosojna, trase pa se narišejo same, po vaših prostorih in opremi. Vključeno je v paket.</p>
+  </div>
+  <div class="ni">
+    <img src="slike/instalacije.jpg" width="1040" height="690" loading="lazy" alt="Prosojen 3D model hiše z barvnimi napeljavami za elektriko, vodo, ogrevanje in prezračevanje ter sončnimi paneli na strehi">
+    <ul>
+      <li><i style="--a:#f2c230;--b:#c0261f" aria-hidden="true"></i><b>Elektrika</b><span>luči, stikala, vtičnice, tokokrogi in razdelilnik</span></li>
+      <li><i style="--a:#2f7fd6;--b:#d8344a" aria-hidden="true"></i><b>Vodovod in kanalizacija</b><span>hladna in topla voda, odtoki s padcem</span></li>
+      <li><i style="--a:#d9534a;--b:#3f74c9" aria-hidden="true"></i><b>Ogrevanje</b><span>talno ali radiatorji</span></li>
+      <li><i style="--a:#35a97c;--b:#b98a3a" aria-hidden="true"></i><b>Prezračevanje</b><span>dovod svežega in odvod odpadnega zraka</span></li>
+      <li><i style="--a:#20344f;--b:#20344f" aria-hidden="true"></i><b>Sončna elektrarna</b><span>paneli na primernih strešinah in ocena letne proizvodnje</span></li>
+    </ul>
+  </div>
+  <p class="note">Pod gumbom »Popis« dobite okvirne količine materiala, ki jih prenesete v preglednico (CSV). Trase, premeri in moči so ocene za pogovor z izvajalcem; za gradnjo jih določi pooblaščeni projektant.</p>
 </div></section>
 
 <section class="band fo" id="sadovnjak" aria-labelledby="h-fo"><div class="in">

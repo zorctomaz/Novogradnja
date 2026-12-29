@@ -2,17 +2,20 @@
 // Nastavitve in obdelave so v moj.html; tu jo vdelamo enkrat (?vdelano=1) in ji povemo, katero ploščo
 // naj pokaže. Tako vnosi in tekoče obdelave preživijo preklop med gumbi.
 // Sporočila (samo isti izvor): moj.html → { ng: projekt | rezultat | obdelava | odpri | plosca | zapri | prijava | brezProjekta | iskanje | ime | instalacije },
-// sem → { ng: plosca | skrito | obdelaj | osvezi | preimenuj | rastline | pokaziRastline | modelObjekta | instalacijeStanje }.
+// sem → { ng: plosca | skrito | obdelaj | osvezi | preimenuj | rastline | pokaziRastline | modelObjekta | instalacijeStanje | instalacijeVklop }.
 (() => {
-  // [ključ, napis, funkcije projekta (ena zadošča), razlaga]
+  // skupine gumbov v vrstici: [ključ, ime]; ime bere bralnik zaslona, na telefonu je naslov v meniju
+  const SKUPINE = [["parcela", "Parcela"], ["zasnova", "Zasnova v 3D"], ["dokumenti", "Dokumenti"], ["projekt", "Potek projekta"]];
+  // [ključ, napis, funkcije projekta (ena zadošča), razlaga, skupina]
   const PLOSCE = [
-    ["iskalnik", "Iskalnik parcel", ["iskalnik"], "Iskanje nepozidanih zemljišč v izbrani občini"],
-    ["opn", "OPN", ["opn"], "Pogoji občinskega prostorskega načrta"],
-    ["vrt", "Vrt", ["sadovnjak"], "Gozdni vrt: vrste rastlin, gostota zasaditve, zazidljivi del, sloji, jarki in poti"],
-    ["instalacije", "Instalacije", ["model3d"], "Elektrika, vodovod, kanalizacija, ogrevanje, prezračevanje in sončna elektrarna v 3D, z okvirnim popisom"],
-    ["zahteve", "Moje zahteve", null, "Vaše želje in popravki po datumu ter kaj je iz njih nastalo"],
-    ["verzije", "Verzije", null, "Vse obdelave; klik odpre verzijo. Tudi izbira projekta in zgodovina sprememb"],
-    ["izvoz", "Izvoz", null, "Izberite in prenesite PDF, slike ter 3D in CAD datoteke"],
+    ["iskalnik", "Iskalnik parcel", ["iskalnik"], "Iskanje nepozidanih zemljišč v izbrani občini", "parcela"],
+    ["opn", "OPN", ["opn"], "Pogoji občinskega prostorskega načrta", "parcela"],
+    ["vrt", "Vrt", ["sadovnjak"], "Gozdni vrt: vrste rastlin, gostota zasaditve, zazidljivi del, sloji, jarki in poti", "zasnova"],
+    ["instalacije", "Instalacije", ["model3d"], "Elektrika, vodovod, kanalizacija, ogrevanje, prezračevanje in sončna elektrarna v 3D: vklop, sloji in izbire", "zasnova"],
+    ["popis", "Popis", ["model3d"], "Okviren popis materiala za instalacije, tudi za prenos (CSV)", "dokumenti"],
+    ["izvoz", "Izvoz", null, "Izberite in prenesite PDF, slike ter 3D in CAD datoteke", "dokumenti"],
+    ["zahteve", "Moje zahteve", null, "Vaše želje in popravki po datumu ter kaj je iz njih nastalo", "projekt"],
+    ["verzije", "Verzije", null, "Vse obdelave; klik odpre verzijo. Tudi izbira projekta in zgodovina sprememb", "projekt"],
   ];
   // plošče brez gumba v vrstici: vnos parcele in želje odpreta prazen prostor (ogled.html) in plošča »Moje zahteve«
   const BREZ_GUMBA = { parcela: "Parcela in želje" };
@@ -30,7 +33,13 @@
   #orVrstica button:disabled{background:transparent;color:#4a2f22;opacity:.45;cursor:not-allowed}
   #orVrstica button[aria-expanded=true]{background:#b35234;color:#fff}
   #orVrstica :focus-visible{outline:3px solid #4a2f22;outline-offset:-3px}
-  #orVrstica i{flex:none;width:1px;height:24px;background:#cfb48c;margin:0 4px}
+  /* skupina: gumbi v skupnem okvirju */
+  .orSk{flex:none;display:flex;gap:2px;padding:1px;border:1px solid #dcc6a2;border-radius:999px;background:#fffaf1}
+  .orSk:not(:has(button:not([hidden]))){display:none}
+  .orSk b{display:none}
+  #orVrstica .orSk button{padding:0 12px;background:none}
+  #orVrstica .orSk button:enabled:hover{background:#f1e4cf}
+  #orVrstica .orSk button[aria-expanded=true]:enabled{background:#b35234}
   #orIme{flex:none;position:relative;display:flex;align-items:center;gap:8px;color:#4a2f22;font:600 14px system-ui,sans-serif}
   #orIme[hidden]{display:none}
   #orIme input{box-sizing:border-box;width:220px;height:40px;padding:0 12px;border:1px solid #cfb48c;border-radius:10px;background:#fffaf1;color:#4a2f22;font:700 15px system-ui,sans-serif;text-overflow:ellipsis}
@@ -108,8 +117,9 @@
     const st = document.createElement("style"); st.textContent = slog; document.head.append(st);
     const vr = document.createElement("div");
     vr.id = "orVrstica"; vr.setAttribute("role", "toolbar"); vr.setAttribute("aria-label", "Orodja projekta");
-    vr.innerHTML = PLOSCE.map(([k, n, , o]) => `<button type="button" data-plosca="${k}" title="${o}" aria-expanded="false" aria-controls="orPas">${n}</button>`).join("")
-      + '<i></i><div id="orProjekt"><a href="moj.html" title="Seznam verzij obdelav">← Moj projekt</a></div>';
+    const gumb = ([k, n, , o]) => `<button type="button" data-plosca="${k}" title="${o}" aria-expanded="false" aria-controls="orPas">${n}</button>`;
+    vr.innerHTML = SKUPINE.map(([k, ime]) => `<div class="orSk" role="group" aria-label="${ime}" data-skupina="${k}"><b aria-hidden="true">${ime}</b>${PLOSCE.filter((x) => x[4] === k).map(gumb).join("")}</div>`).join("")
+      + '<div id="orProjekt"><a href="moj.html" title="Seznam verzij obdelav">← Moj projekt</a></div>';
     const ime = imeProjekta((projekt, naziv) => poslji({ ng: "preimenuj", projekt, naziv }));
     const desno = vr.querySelector("#orProjekt");
     desno.append(ime.el);
@@ -200,7 +210,7 @@
       });
       moznosti.obSporocilu(d);
     });
-    return { vrstica: vr, desno, ime: ime.el, model, odpri, zapri, nalozi, odprta: () => odprta, rastline: (v) => { vrt = v; poslji({ ng: "rastline", vrt }); }, modelObjekta: (ima) => { objekt = ima; poslji({ ng: "modelObjekta", ima }); }, instalacijeStanje: (d) => poslji({ ng: "instalacijeStanje", popis: d.popis, napaka: d.napaka }), pokaziRastline: () => poslji({ ng: "pokaziRastline" }), obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
+    return { vrstica: vr, desno, skupina: (k) => vr.querySelector(`[data-skupina="${k}"]`), vklopiInstalacije: (da) => poslji({ ng: "instalacijeVklop", da }), ime: ime.el, model, odpri, zapri, nalozi, odprta: () => odprta, rastline: (v) => { vrt = v; poslji({ ng: "rastline", vrt }); }, modelObjekta: (ima) => { objekt = ima; poslji({ ng: "modelObjekta", ima }); }, instalacijeStanje: (d) => poslji({ ng: "instalacijeStanje", popis: d.popis, napaka: d.napaka }), pokaziRastline: () => poslji({ ng: "pokaziRastline" }), obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
   }
   window.NGOrodja = { pripravi };
 })();

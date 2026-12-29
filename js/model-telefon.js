@@ -166,7 +166,7 @@
       else dodaj(imeSkupine(e), e);
     }
     const vDesno = desno ? [...desno.querySelectorAll("button")] : [], vrt = vrtPodatki();
-    if (vDesno.length) dodaj(vDesno.length > 1 ? "Vrt in izkop" : vDesno[0].textContent.trim(), desno, vrt && telo.contains(vrt) ? vrt : null);
+    if (vDesno.length) dodaj(vDesno.length > 1 ? "Sloji" : vDesno[0].textContent.trim(), desno, vrt && telo.contains(vrt) ? vrt : null);
     dodaj("Podatki", document.querySelector("#ngTelo>header"), info, info && info.contains($("legend")) ? null : $("legend"));
     zlozi(); stanje();
   }

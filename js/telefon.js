@@ -14,7 +14,10 @@
   .tel #orVrstica{inset:0 auto 0 0;width:min(270px,80vw);height:auto;flex-direction:column;align-items:stretch;gap:6px;overflow:hidden auto;overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));border:0;box-shadow:8px 0 30px rgba(74,47,34,.25);transform:translateX(-105%);visibility:hidden;transition:transform .2s ease,visibility .2s}
   .tel #orVrstica.on{transform:none;visibility:visible}
   .tel #orVrstica a,.tel #orVrstica button{min-height:44px;font-size:15px}
-  .tel #orVrstica i{width:auto;height:1px;margin:2px 0}
+  .tel .orSk{flex-direction:column;gap:6px;padding:0;border:0;border-radius:0;background:none}
+  .tel .orSk b{display:block;margin:8px 4px 0;color:#6b4f3f;font:600 13px system-ui,sans-serif}
+  .tel #orVrstica .orSk button{padding:0 14px;background:#fffaf1}
+  .tel #orVrstica .orSk button:disabled{background:transparent}
   .tel #orProjekt{display:contents}
   .tel #teCel:not([hidden]){display:inline-flex}
   .tel #orIme{position:fixed;top:max(12px,env(safe-area-inset-top));left:calc(max(12px,env(safe-area-inset-left)) + 58px);right:max(12px,env(safe-area-inset-right));z-index:2147483640;pointer-events:none}

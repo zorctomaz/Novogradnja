@@ -283,7 +283,12 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     <section class="card" id="kartInst" data-pl="instalacije" hidden aria-labelledby="hInst" style="margin-top:20px">
       <h2 id="hInst">Instalacije v objektu</h2>
       <p class="mut small" style="margin-top:6px">Idejna zasnova napeljav za vaš 3D model. Nastane takoj, brez nove obdelave.</p>
-      <form id="instNast" novalidate style="margin-top:12px"></form>
+      <form id="instNast" class="inst" novalidate style="margin-top:12px"></form>
+    </section>
+    <section class="card" id="kartPopis" data-pl="popis" hidden aria-labelledby="hPopis" style="margin-top:20px">
+      <h2 id="hPopis">Popis instalacij</h2>
+      <p class="mut small" style="margin-top:6px">Okvirne količine materiala in opreme, preštete iz 3D zasnove.</p>
+      <div id="instPopis" class="inst" style="margin-top:12px"></div>
     </section>
 
     <!-- ===================== Izvoz projekta: izbira vsebine in datotek (js/izvoz-izbira.js) ===================== -->
@@ -328,7 +333,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/namembnost.js?v=20261223x"></script>
 <script src="js/iskalnik.js?v=20261228a"></script>
 <script src="js/vrt-nastavitve.js?v=20261228f"></script>
-<script src="js/instalacije-nastavitve.js?v=20261229a"></script>
+<script src="js/instalacije-nastavitve.js?v=20261229b"></script>
 <script src="js/potrdi-obdelavo.js?v=20261228a"></script>
 <script>
 (async () => {
@@ -486,6 +491,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     if (pl === "zahteve") osveziZahteve();
     if (pl === "izvoz") pripraviIzvoz();
     if (pl === "instalacije") NGInstalacije.odpri();
+    if (pl === "popis") NGInstalacije.odpriPopis();
     // zavihek »Iskalnik parcel« je kar zemljevid čez celo ploščo
     if (pl === "iskalnik" && izbran && izbran.funkcije.includes("iskalnik")) odpriIskalnik(true); else NGIskalnik.zapri();
   }
@@ -731,7 +737,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     izrisiZelje(n.zelje || []); izrisiVzore(n.vzori || []);
     NGVrt.obPrikazu((skrito) => javi("prikazRastlin", { projekt: izbran && izbran.id, skrito }));
     NGVrt.pripravi($("#vrtNast"), n.sadovnjak, () => { obvesti($("#vrtNapaka"), ""); oznaciSpremembo(); });
-    NGInstalacije.pripravi($("#instNast"), n.instalacije, { spremembi: oznaciSpremembo, ime: () => "Popis instalacij " + (izbran ? izbran.naziv : ""),
+    NGInstalacije.pripravi($("#instNast"), $("#instPopis"), n.instalacije, { odpri: (pl) => javi("plosca", { plosca: pl }), spremembi: oznaciSpremembo, ime: () => "Popis instalacij " + (izbran ? izbran.naziv : ""),
       poslji: (s) => javi("instalacije", { projekt: izbran && izbran.id, n: s }) });
     if ($("#f-parcela-ko")) NGKo.pripni($("#f-parcela-ko"), (nova, prej) => {
       // občino dopolnimo, ročno vpisane pa ne prepišemo
@@ -971,7 +977,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     izrisi3d(null);
     $("#kartIzvoz").hidden = false; obvesti($("#izvozNapaka"), ""); $("#izvozStanje").textContent = "";
     $("#kartVrt").hidden = !p.funkcije.includes("sadovnjak");
-    $("#kartInst").hidden = !p.funkcije.includes("model3d");
+    $("#kartInst").hidden = $("#kartPopis").hidden = !p.funkcije.includes("model3d");
     izrisiVrt(null);
     obvesti($("#opnNapaka"), ""); $("#opnStanje").textContent = "";
     izrisiOpn(opnSeje(p));
@@ -1478,6 +1484,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       if (e.data.ng === "skrito") shraniVnos();
       if (e.data.ng === "rastline") NGVrt.vPogledu(e.data.vrt);
       if (e.data.ng === "modelObjekta") { NGInstalacije.vPogledu(!!e.data.ima); if (e.data.ima && plosca === "instalacije") NGInstalacije.odpri(); }
+      if (e.data.ng === "instalacijeVklop") { NGInstalacije.vklopi(!!e.data.da); shraniVnos(); }  // gumb v 3D pogledu
       if (e.data.ng === "instalacijeStanje") NGInstalacije.rezultat({ popis: e.data.popis, napaka: e.data.napaka });
       if (e.data.ng === "pokaziRastline") { NGVrt.pokaziVse(); shraniVnos(); }  // opozorilo o skritih rastlinah v 3D pogledu
       if (e.data.ng === "preimenuj") preimenuj(String(e.data.projekt), String(e.data.naziv));
