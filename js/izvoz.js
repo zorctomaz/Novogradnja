@@ -248,7 +248,7 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
     }
     if (zelja.instalacije) {
       try {
-        const r = await fetch("js/instalacije.js?v=20261229d");
+        const r = await fetch("js/instalacije.js?v=20261229f");
         if (r.ok) kos += `<script type="module">${brezKonca(await r.text())}<\/script>`;
       } catch { /* sporočilo o napaki pride iz okvirja */ }
     }

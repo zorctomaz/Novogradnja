@@ -38,13 +38,13 @@
 <body>
 <div id="prazno"></div>
 <div id="sporocilo" role="status">Nalagam 3D ogled …</div>
-<script src="js/nastavitve.js?v=20261217c"></script>
-<script src="js/zaledje.js?v=20261228h"></script>
+<script src="js/nastavitve.js?v=20261229a"></script>
+<script src="js/zaledje.js?v=20261229a"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
 <script src="js/verzije.js?v=20261228a"></script>
 <script src="js/popravki.js?v=20261228c"></script>
-<script src="js/orodja3d.js?v=20261229b"></script>
+<script src="js/orodja3d.js?v=20261229c"></script>
 <script src="js/telefon.js?v=20261229b"></script>
 <script src="js/namembnost.js?v=20261223x"></script>
 <script src="js/potrdi-obdelavo.js?v=20261228a"></script>
@@ -60,6 +60,7 @@ const sp = document.getElementById("sporocilo"), qs = new URLSearchParams(locati
 const stanje = { projekt: "", parcela: null, objekt: {}, zelje: [], gradnja: false, samoOgled: false, pot: "", vrt: "" };  // kar je zdaj prikazano
 let instalacijeKlik = false;  // instalacije je pravkar vklopil gumb v 3D pogledu
 let instalacije = null;  // plošča »Instalacije«: { projekt, n } za odprt model
+let pohistvo = null;  // plošča »Pohištvo«: { projekt, n } za odprt model
 let prikaz = { projekt: "", skrito: [] }, vrtModela = null;  // plošča »Vrt«: skrite rastline; rastline v odprtem modelu
 let zaporedje = 0, zadnjiRezultat = null, obdelava = { besedilo: "", tece: false };
 
@@ -79,6 +80,10 @@ function posljiPrikaz() {
 function posljiInstalacije() {
   const f = document.getElementById("model");
   if (f && instalacije && instalacije.projekt === stanje.projekt) f.contentWindow.postMessage({ ng: "instalacije", n: instalacije.n }, "*");
+}
+function posljiPohistvo(premakni) {
+  const f = document.getElementById("model");
+  if (f && pohistvo && pohistvo.projekt === stanje.projekt) f.contentWindow.postMessage({ ng: "pohistvo", n: pohistvo.n, premakni }, "*");
 }
 function nastaviVrtModela(plan) {
   vrtModela = plan && { rastline: [...new Set([...(plan.plants || []).map((p) => p.k + "/" + p.sp), ...(plan.guild || []).map((g) => "guild/" + g[0])])], skrito: plan.skrito || [] };
@@ -101,7 +106,7 @@ const osveziGumbe = () => orodja.model(!!stanje.pot);
 function pocisti() {
   zaporedje++;
   const f = document.getElementById("model"); if (f) f.remove();
-  stanje.pot = stanje.vrt = ""; nastaviVrtModela(null); instalacije = null; orodja.modelObjekta(false); osveziGumbe(); document.title = "Konfigurator · Zgradimo"; vodnik.osvezi(); window.NGPopravki.skrij();
+  stanje.pot = stanje.vrt = ""; nastaviVrtModela(null); instalacije = pohistvo = null; orodja.modelObjekta(false); osveziGumbe(); document.title = "Konfigurator · Zgradimo"; vodnik.osvezi(); window.NGPopravki.skrij();
 }
 // parcela je že vpisana: vnos parcele, želja in slik primera ostane dosegljiv iz praznega prostora
 function dodajUredi() {
@@ -157,9 +162,16 @@ async function prikazi(pot, vrt) {
     let zInstalacijami = false;
     if (/model\.html$/.test(pot)) {
       try {
-        const k = await fetch("js/instalacije.js?v=20261229d").then((r) => { if (!r.ok) throw new Error(); return r.text(); });
+        const k = await fetch("js/instalacije.js?v=20261229f").then((r) => { if (!r.ok) throw new Error(); return r.text(); });
         html = vstavi(html, `<script type="module">${k.replace(/<\/script/gi, "<\\/script")}<\/script>`); zInstalacijami = true;
       } catch { /* brez prikaza instalacij */ }
+    }
+    // pohištvo po meri: izračun plošč je skupen s ploščo »Pohištvo«, prostore prebere js/instalacije.js
+    if (zInstalacijami) {
+      try {
+        const [izracun, k] = await Promise.all(["js/pohistvo-izracun.js?v=20261229a", "js/pohistvo.js?v=20261229a"].map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error(); return r.text(); })));
+        html = vstavi(html, `<script>${izracun.replace(/<\/script/gi, "<\\/script")}<\/script><script type="module">${k.replace(/<\/script/gi, "<\\/script")}<\/script>`);
+      } catch { /* brez prikaza pohištva */ }
     }
     // človek za merilo v starejših modelih (kapsula) dobi človeško podobo
     if (html.includes("CapsuleGeometry")) {
@@ -202,7 +214,7 @@ async function prikazi(pot, vrt) {
     f.setAttribute("sandbox", "allow-scripts allow-popups");
     f.setAttribute("allow", "fullscreen");
     f.title = /sadovnjak\.html$/.test(pot) ? "3D zasnova gozdnega vrta" : "3D model objekta";
-    f.addEventListener("load", () => { posljiPrikaz(); orodja.modelObjekta(zInstalacijami); posljiInstalacije(); });
+    f.addEventListener("load", () => { posljiPrikaz(); orodja.modelObjekta(zInstalacijami); posljiInstalacije(); posljiPohistvo(); });
     f.srcdoc = html;
     nastaviVrtModela(nacrt);
     window.NGPopravki.umakni(false);
@@ -239,6 +251,8 @@ function obSporocilu(d) {
     else vodnik.osvezi();
   } else if (d.ng === "instalacije") {
     instalacije = { projekt: d.projekt, n: d.n }; posljiInstalacije();
+  } else if (d.ng === "pohistvo") {
+    pohistvo = { projekt: d.projekt, n: d.n }; posljiPohistvo(d.premakni);
   } else if (d.ng === "prikazRastlin") {
     prikaz = { projekt: d.projekt, skrito: d.skrito || [] }; posljiPrikaz(); window.NGPopravki.osveziRastline();
   } else if (d.ng === "rezultat") {
@@ -274,6 +288,7 @@ addEventListener("message", (e) => {
     if (e.data.napaka && instalacijeKlik) orodja.odpri("instalacije");  // razlog je na plošči
     instalacijeKlik = false;
   }
+  if (e.data.ng === "pohistvoStanje") orodja.pohistvoStanje(e.data);
   if (e.data.ng === "instalacijeGumb") { instalacijeKlik = e.data.da === true; orodja.vklopiInstalacije(instalacijeKlik); }
 });
 // naslov strani: osvežitev pokaže isto (izbrano verzijo ali zadnji model projekta)
