@@ -2,8 +2,9 @@
 // ogled.html ta modul vstavi v 3D stran. Ničesar ne potrebuje od Claude: prostore, stene, vrata, okna, opremo in strešine
 // prebere iz prizora (kot js/oprema.js), zato deluje tudi pri že narejenih modelih. Načrt (<script id="nacrt">), če je v strani,
 // da prostorom imena in namen. Trase so najkrajše poti po tlorisni mreži ob stenah, količine pa so preštete iz narisanih tras.
-//   sem:  { ng:'instalacije', n:{ vklop, prosojno, sloji:{…}, ogrevanje, sonce, polnilnica } }   (js/instalacije-nastavitve.js)
-//   nazaj: { ng:'instalacijeStanje', popis:{ sloji, opozorila } } ali { napaka }
+//   sem:  { ng:'instalacije', n:{ vklop, popis, prosojno, sloji:{…}, ogrevanje, sonce, polnilnica } }   (js/instalacije-nastavitve.js;
+//           popis: izračunaj popis, tudi ko napeljave niso prikazane)
+//   nazaj: { ng:'instalacijeStanje', popis:{ sloji, opozorila } } ali { napaka };  { ng:'instalacijeGumb', da } ob kliku na gumb »Instalacije« v pogledu
 // Modula ne sme motiti sprehod (trki), izvoz in zum: vse je v svoji skupini neposredno v prizoru.
 import * as THREE from 'three';
 
@@ -34,12 +35,11 @@ document.addEventListener('click', () => { if (prosojni) setTimeout(() => { pros
 function zbudi() { for (const t of ['pointermove', 'input']) { window.dispatchEvent(new Event(t)); document.dispatchEvent(new Event(t)); } }
 const vidna = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
 
-let zadnjiKljuc = '';
+let zadnjiKljuc = '', popis = null;
 function uveljavi() {
   if (!nast) return;
-  let popis = null;
   try {
-    if (nast.vklop) {
+    if (nast.vklop || nast.popis) {
       if (!stavba) stavba = preberi(prizor);
       const kljuc = JSON.stringify([nast.ogrevanje, nast.sonce, nast.polnilnica]);
       if (kljuc !== zadnjiKljuc || !skupina) {
@@ -51,12 +51,31 @@ function uveljavi() {
     }
     if (skupina) { skupina.visible = !!nast.vklop; for (const g of skupina.children) { g.userData.vklop = nast.sloji[g.userData.sloj] !== false; g.visible = g.userData.vklop; } }
     if (stavba) prosojnost(!!nast.vklop && nast.prosojno !== false);
-    if (popis) parent.postMessage({ ng: 'instalacijeStanje', popis }, '*');
+    if (popis && (nast.vklop || nast.popis)) parent.postMessage({ ng: 'instalacijeStanje', popis }, '*');
+    oznaciGumb(!!nast.vklop);
   } catch (e) {
-    console.warn('instalacije', e);
+    console.warn('instalacije', e); oznaciGumb(false);
     parent.postMessage({ ng: 'instalacijeStanje', napaka: e.zaUporabnika || 'Instalacij za ta model ni bilo mogoče zasnovati.' }, '*');
   }
   zbudi();
+}
+
+// gumb »Instalacije« v desni skupini gumbov (kot »Gozdni vrt« v js/vrt-v-prizoru.js); stoji nad »Izkop«.
+// Izbiro shrani konfigurator v projekt, zato gumb le sporoči klik, stanje pa dobi nazaj s sporočilom »instalacije«.
+const gumb = document.createElement('button');
+function oznaciGumb(da) { gumb.setAttribute('aria-pressed', da); gumb.style.background = da ? '#b35234' : '#6b4f3f'; }
+if (parent !== window && !document.documentElement.classList.contains('tour')) {
+  gumb.type = 'button'; gumb.textContent = 'Instalacije'; gumb.title = 'Vklop ali izklop instalacij v tem projektu';
+  gumb.style.cssText = 'order:3;min-height:36px;padding:0 14px 0 12px;border-radius:999px 0 0 999px;border:0;box-shadow:0 3px 12px rgba(0,0,0,.3);color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer';
+  oznaciGumb(false);
+  gumb.addEventListener('click', () => { const da = gumb.getAttribute('aria-pressed') !== 'true'; oznaciGumb(da); parent.postMessage({ ng: 'instalacijeGumb', da }, '*'); });
+  let g = document.getElementById('ngDesno');
+  if (!g) {
+    g = document.createElement('div'); g.id = 'ngDesno';
+    g.style.cssText = 'position:fixed;right:0;bottom:calc(50% + 82px);z-index:2147483646;display:flex;flex-direction:column;gap:6px;align-items:flex-end;font:13px/1.35 system-ui,sans-serif';
+    document.body.appendChild(g);
+  }
+  g.prepend(gumb);
 }
 
 // hiša postane prosojna, da se vidijo napeljave v stenah in tleh; vsak material dobi po izklopu natanko svoje vrednosti
