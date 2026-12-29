@@ -37,6 +37,9 @@ const jeProsojna = () => !!nast.vklop && nast.prosojno !== false;
 function zbudi() { for (const t of ['pointermove', 'input']) { window.dispatchEvent(new Event(t)); document.dispatchEvent(new Event(t)); } }
 const vidna = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
 
+// prostori, stene, vrata in oprema za js/pohistvo.js; stavba se prebere enkrat za oba
+window.__NG_STAVBA = () => { if (!prizor) throw napaka('3D model se še nalaga.'); return stavba ||= preberi(prizor); };
+
 let zadnjiKljuc = '', popis = null;
 function uveljavi() {
   if (!nast) return;

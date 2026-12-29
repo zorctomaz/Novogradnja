@@ -18,12 +18,14 @@ export interface SmtpSporocilo {
   zadeva: string;
   html: string;
   besedilo: string;
+  odgovorNa?: string;
+  priloga?: { ime: string; vrsta: string; vsebina: string };
 }
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
-const b64 = (s: string) => {
+export const b64 = (s: string) => {
   const bytes = enc.encode(s);
   let bin = "";
   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
@@ -35,7 +37,7 @@ const glava = (s: string) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${b64(s)
 const telo = (s: string) => b64(s).replace(/.{1,76}/g, "$&\r\n");
 
 export async function posljiSmtp(n: SmtpNastavitve, s: SmtpSporocilo): Promise<void> {
-  if (/[\r\n<>]/.test(s.za + s.odEmail)) throw new Error("Neveljaven naslov.");
+  if (/[\r\n<>]/.test(s.za + s.odEmail + (s.odgovorNa ?? ""))) throw new Error("Neveljaven naslov.");
   const conn = n.tls
     ? await Deno.connectTls({ hostname: n.host, port: n.port })
     : await Deno.connect({ hostname: n.host, port: n.port });
@@ -78,15 +80,17 @@ export async function posljiSmtp(n: SmtpNastavitve, s: SmtpSporocilo): Promise<v
     await ukaz(`MAIL FROM:<${s.odEmail}>`, 250);
     await ukaz(`RCPT TO:<${s.za}>`, 250);
     await ukaz("DATA", 354);
-    const meja = "ng-" + crypto.randomUUID();
+    const meja = "ng-" + crypto.randomUUID(), zunanja = "ngp-" + crypto.randomUUID(), p = s.priloga;
     const od = s.odIme ? `${glava(s.odIme)} <${s.odEmail}>` : s.odEmail;
     const msg = [
       `From: ${od}`,
       `To: <${s.za}>`,
+      ...(s.odgovorNa ? [`Reply-To: <${s.odgovorNa}>`] : []),
       `Subject: ${glava(s.zadeva)}`,
       `Date: ${new Date().toUTCString()}`,
       `Message-ID: <${crypto.randomUUID()}@${s.odEmail.split("@")[1]}>`,
       "MIME-Version: 1.0",
+      ...(p ? [`Content-Type: multipart/mixed; boundary="${zunanja}"`, "", `--${zunanja}`] : []),
       `Content-Type: multipart/alternative; boundary="${meja}"`,
       "",
       `--${meja}`,
@@ -100,6 +104,15 @@ export async function posljiSmtp(n: SmtpNastavitve, s: SmtpSporocilo): Promise<v
       "",
       telo(s.html),
       `--${meja}--`,
+      ...(p ? [
+        `--${zunanja}`,
+        `Content-Type: ${p.vrsta}; charset=UTF-8; name="${p.ime}"`,
+        `Content-Disposition: attachment; filename="${p.ime}"`,
+        "Content-Transfer-Encoding: base64",
+        "",
+        telo(p.vsebina),
+        `--${zunanja}--`,
+      ] : []),
       ".",
     ].join("\r\n");
     await ukaz(msg, 250);

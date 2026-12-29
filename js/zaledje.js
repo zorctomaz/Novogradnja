@@ -53,10 +53,10 @@
     })();
     const c = async () => sb || pripravi;
 
-    async function funkcija(ime, telo) {
+    async function funkcija(ime, telo, zeton) {
       const r = await fetch(`${N.supabaseUrl.replace(/\/$/, "")}/functions/v1/${ime}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", apikey: N.supabaseKljuc },
+        headers: { "Content-Type": "application/json", apikey: N.supabaseKljuc, ...(zeton && { Authorization: `Bearer ${zeton}` }) },
         body: JSON.stringify(telo),
       }).catch(() => { throw new Napaka("Strežnik se ne odziva. Preverite povezavo in poskusite znova."); });
       const d = await r.json().catch(() => ({}));
@@ -316,6 +316,17 @@
           vhod.zgradi.objekt = window.NGNamembnost.prikazana({ ...vhod.zgradi, izbrana: ((vhod.zgradi.projekt || {}).objekt || {}).vrsta });
         return data || [];
       },
+      // povpraševanje trgovini za razrez: e-mail pošlje strežniška funkcija v imenu prijavljenega lastnika projekta
+      async posljiPovprasevanje(projektId, povprasevanje) {
+        const { data } = await (await c()).auth.getSession();
+        if (!data.session) throw new Napaka("Najprej se prijavite.");
+        return funkcija("poslji-povprasevanje", { projekt: projektId, ...povprasevanje }, data.session.access_token);
+      },
+      async povprasevanja(projektId) {
+        const { data, error } = await (await c()).from("povprasevanja").select("za,ustvarjeno").eq("projekt_id", projektId).not("poslano", "is", null).order("ustvarjeno", { ascending: false }).limit(5);
+        if (error) throw new Napaka(prevod(error));
+        return data || [];
+      },
       // zadnja uspešna obdelava izbrane vrste za projekt (RLS: samo lastnik)
       async zadnjaObdelava(projektId, vrsta) {
         const { data, error } = await (await c()).from("obdelave").select("id,rezultat,datoteke,konec")
@@ -507,6 +518,8 @@
       async posljiLokalno() { throw new Napaka("V predstavitvenem načinu lokalna gradnja ni na voljo."); },
       async posljiVrt() { throw new Napaka("V predstavitvenem načinu lokalna gradnja ni na voljo."); },
       async posljiPopravek() { throw new Napaka("V predstavitvenem načinu lokalna gradnja ni na voljo."); },
+      async posljiPovprasevanje() { throw new Napaka("V predstavitvenem načinu e-pošta ne odide. Popis lahko prenesete kot CSV."); },
+      async povprasevanja() { return []; },
       async lokalnoOpravilo() { return null; },
       async lokalnaOpravila() { return { zadnje: null, odprta: 0, rezultat: null }; },
       async zahteve() { return []; },

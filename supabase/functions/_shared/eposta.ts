@@ -5,9 +5,13 @@
 //   3. Mailpit (MAILPIT_URL), samo lokalni razvoj: sporočila nikamor ne odidejo.
 // Pošiljatelj: POSILJATELJ, npr. »Zgradimo <projekt@fotra.net>«.
 import { env } from "./okolje.ts";
-import { posljiSmtp } from "./smtp.ts";
+import { b64, posljiSmtp } from "./smtp.ts";
 
-export interface Sporocilo { za: string; zadeva: string; html: string; besedilo: string }
+export interface Sporocilo {
+  za: string; zadeva: string; html: string; besedilo: string;
+  /** Kam gre odgovor (Reply-To) in besedilna priloga; ime priloge samo iz črk ASCII. */
+  odgovorNa?: string; priloga?: { ime: string; vrsta: string; vsebina: string };
+}
 
 export async function poslji(s: Sporocilo): Promise<void> {
   const posiljatelj = env("POSILJATELJ", "Zgradimo <projekt@fotra.net>");
@@ -18,7 +22,7 @@ export async function poslji(s: Sporocilo): Promise<void> {
     await posljiSmtp(
       { host: smtp, port, tls: env("SMTP_TLS", port === 465 ? "da" : "ne") === "da",
         uporabnik: env("SMTP_UPORABNIK") || undefined, geslo: env("SMTP_GESLO").replace(/\s+/g, "") || undefined },
-      { odEmail: m ? m[2] : posiljatelj, odIme: m ? m[1] : undefined, za: s.za, zadeva: s.zadeva, html: s.html, besedilo: s.besedilo },
+      { odEmail: m ? m[2] : posiljatelj, odIme: m ? m[1] : undefined, za: s.za, zadeva: s.zadeva, html: s.html, besedilo: s.besedilo, odgovorNa: s.odgovorNa, priloga: s.priloga },
     );
     return;
   }
@@ -27,7 +31,8 @@ export async function poslji(s: Sporocilo): Promise<void> {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${resend}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: posiljatelj, to: [s.za], subject: s.zadeva, html: s.html, text: s.besedilo }),
+      body: JSON.stringify({ from: posiljatelj, to: [s.za], subject: s.zadeva, html: s.html, text: s.besedilo, reply_to: s.odgovorNa,
+        attachments: s.priloga && [{ filename: s.priloga.ime, content: b64(s.priloga.vsebina) }] }),
     });
     if (!r.ok) throw new Error(`Resend ${r.status}: ${(await r.text()).slice(0, 300)}`);
     return;
@@ -42,6 +47,8 @@ export async function poslji(s: Sporocilo): Promise<void> {
         From: { Email: m ? m[2] : posiljatelj, Name: m ? m[1] : "" },
         To: [{ Email: s.za }],
         Subject: s.zadeva, HTML: s.html, Text: s.besedilo,
+        ReplyTo: s.odgovorNa ? [{ Email: s.odgovorNa }] : undefined,
+        Attachments: s.priloga && [{ Filename: s.priloga.ime, Content: b64(s.priloga.vsebina) }],
       }),
     });
     if (!r.ok) throw new Error(`Mailpit ${r.status}: ${(await r.text()).slice(0, 300)}`);

@@ -1,8 +1,8 @@
 // Konfigurator: vrstica z gumbi nad 3D pogledom (ogled.html) in stranska plošča z nastavitvami projekta.
 // Nastavitve in obdelave so v moj.html; tu jo vdelamo enkrat (?vdelano=1) in ji povemo, katero ploščo
 // naj pokaže. Tako vnosi in tekoče obdelave preživijo preklop med gumbi.
-// Sporočila (samo isti izvor): moj.html → { ng: projekt | rezultat | obdelava | odpri | plosca | zapri | prijava | brezProjekta | iskanje | ime | instalacije },
-// sem → { ng: plosca | skrito | obdelaj | osvezi | preimenuj | rastline | pokaziRastline | modelObjekta | instalacijeStanje | instalacijeVklop }.
+// Sporočila (samo isti izvor): moj.html → { ng: projekt | rezultat | obdelava | odpri | plosca | zapri | prijava | brezProjekta | iskanje | ime | instalacije | pohistvo },
+// sem → { ng: plosca | skrito | obdelaj | osvezi | preimenuj | rastline | pokaziRastline | modelObjekta | instalacijeStanje | instalacijeVklop | pohistvoStanje }.
 (() => {
   // skupine gumbov v vrstici: [ključ, ime]; ime bere bralnik zaslona, na telefonu je naslov v meniju
   const SKUPINE = [["parcela", "Parcela"], ["zasnova", "Zasnova v 3D"], ["dokumenti", "Dokumenti"], ["projekt", "Potek projekta"]];
@@ -12,6 +12,7 @@
     ["opn", "OPN", ["opn"], "Pogoji občinskega prostorskega načrta", "parcela"],
     ["vrt", "Vrt", ["sadovnjak"], "Gozdni vrt: vrste rastlin, gostota zasaditve, zazidljivi del, sloji, jarki in poti", "zasnova"],
     ["instalacije", "Instalacije", ["model3d"], "Elektrika, vodovod, kanalizacija, ogrevanje, prezračevanje in sončna elektrarna v 3D: vklop, sloji in izbire", "zasnova"],
+    ["pohistvo", "Pohištvo", ["model3d"], "Pohištvo po meri: kosi po prostorih, popis za razrez in povpraševanje trgovini", "zasnova"],
     ["popis", "Popis", ["model3d"], "Okviren popis materiala za instalacije, tudi za prenos (CSV)", "dokumenti"],
     ["izvoz", "Izvoz", null, "Izberite in prenesite PDF, slike ter 3D in CAD datoteke", "dokumenti"],
     ["zahteve", "Moje zahteve", null, "Vaše želje in popravki po datumu ter kaj je iz njih nastalo", "projekt"],
@@ -210,7 +211,7 @@
       });
       moznosti.obSporocilu(d);
     });
-    return { vrstica: vr, desno, skupina: (k) => vr.querySelector(`[data-skupina="${k}"]`), vklopiInstalacije: (da) => poslji({ ng: "instalacijeVklop", da }), ime: ime.el, model, odpri, zapri, nalozi, odprta: () => odprta, rastline: (v) => { vrt = v; poslji({ ng: "rastline", vrt }); }, modelObjekta: (ima) => { objekt = ima; poslji({ ng: "modelObjekta", ima }); }, instalacijeStanje: (d) => poslji({ ng: "instalacijeStanje", popis: d.popis, napaka: d.napaka }), pokaziRastline: () => poslji({ ng: "pokaziRastline" }), obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
+    return { vrstica: vr, desno, skupina: (k) => vr.querySelector(`[data-skupina="${k}"]`), vklopiInstalacije: (da) => poslji({ ng: "instalacijeVklop", da }), ime: ime.el, model, odpri, zapri, nalozi, odprta: () => odprta, rastline: (v) => { vrt = v; poslji({ ng: "rastline", vrt }); }, modelObjekta: (ima) => { objekt = ima; poslji({ ng: "modelObjekta", ima }); }, instalacijeStanje: (d) => poslji({ ng: "instalacijeStanje", popis: d.popis, napaka: d.napaka }), pohistvoStanje: (d) => poslji({ ng: "pohistvoStanje", sobe: d.sobe, lege: d.lege, opombe: d.opombe, napaka: d.napaka }), pokaziRastline: () => poslji({ ng: "pokaziRastline" }), obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
   }
   window.NGOrodja = { pripravi };
 })();
