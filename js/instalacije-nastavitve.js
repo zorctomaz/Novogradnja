@@ -1,13 +1,13 @@
 // Plošča »Instalacije« v konfiguratorju (moj.html): kateri sloji so vidni v 3D pogledu, izbire (ogrevanje, sončna elektrarna,
 // polnilnica), ter plošča »Popis« z okvirnim popisom materiala in CSV. Zasnovo izračuna js/instalacije.js v 3D modelu, brez obdelave in brez žetonov.
-// Izbire so v projektu pod nastavitve.instalacije = { vklop, sloji: {ime: false}, prosojno, ogrevanje, sonce, polnilnica }. Vklop velja za
+// Izbire so v projektu pod nastavitve.instalacije = { vklop, sloji: {ime: false}, prosojno, vidno, ogrevanje, sonce, polnilnica }. Vklop velja za
 // projekt: spremeni ga kljukica na plošči ali gumb »Instalacije« v 3D pogledu, ob ponovnem odprtju projekta ostane enak.
 (() => {
   const SLOJI = [["elektrika", "Elektrika", ["#f2c230", "#e8632c", "#c0261f"], "luči, vtičnice, samostojni tokokrogi"], ["vodovod", "Vodovod", ["#2f7fd6", "#d8344a"], "hladna, topla voda"],
     ["kanalizacija", "Kanalizacija", ["#8a5a2b", "#9a8f80"], "odtoki, oddušnik"], ["ogrevanje", "Ogrevanje", ["#d9534a", "#3f74c9"], "dovod, povratek"],
     ["prezracevanje", "Prezračevanje", ["#35a97c", "#b98a3a"], "svež zrak, odpadni zrak"], ["sonce", "Sončna elektrarna", ["#20344f"], "paneli ostanejo na strehi tudi ob izklopu"]];
   const IZBIRE = [["ogrevanje", "Ogrevanje", [["talno", "Talno"], ["radiatorji", "Radiatorji"], ["brez", "Brez"]]], ["sonce", "Sončna elektrarna", [["brez", "Brez"], ["5", "Do 5 kWp"], ["10", "Do 10 kWp"], ["99", "Vsa streha"]]]];
-  const PRIVZETO = { sloji: {}, prosojno: true, ogrevanje: "talno", sonce: "10", polnilnica: false };
+  const PRIVZETO = { sloji: {}, prosojno: true, vidno: true, ogrevanje: "talno", sonce: "10", polnilnica: false };
   const CSS = `
   .inst h3{font-size:16px;margin:20px 0 8px}
   .inst .in-s{display:flex;flex-wrap:wrap;gap:8px}
@@ -47,6 +47,7 @@
       ${model ? '<p class="mut small">Vklopite ali izklopite jih lahko tudi z gumbom »Instalacije« desno v 3D pogledu.</p>' : NI_MODELA}${stanje(n.vklop)}
       <h3>Sloji</h3>${SLOJI.map(([k, naziv, barve, opis]) => `<label><input type="checkbox" name="sloj-${k}" ${n.sloji[k] === false ? "" : "checked"}><span class="in-b" aria-hidden="true">${barve.map((b) => `<i style="background:${b}"></i>`).join("")}</span><span>${naziv} <small class="mut">${opis}</small></span></label>`).join("")}
       <label><input type="checkbox" name="prosojno" ${n.prosojno ? "checked" : ""}><span>Prosojna hiša (napeljave v stenah in tleh se vidijo)</span></label>
+      <label><input type="checkbox" name="vidno" ${n.vidno ? "checked" : ""}><span>Vtičnice, stikala, luči in naprave vidne tudi, ko so instalacije izklopljene</span></label>
       ${IZBIRE.map(([k, naziv, v]) => `<h3 id="in-${k}">${naziv}</h3><div class="in-s" role="group" aria-labelledby="in-${k}">${v.map(([x, t]) => `<button type="button" data-k="${k}" data-v="${x}" aria-pressed="${n[k] === x}">${n[k] === x ? "✓ " : ""}${t}</button>`).join("")}</div>`).join("")}
       <h3>Električni avto</h3><label><input type="checkbox" name="polnilnica" ${n.polnilnica ? "checked" : ""}><span>Priključek za polnilnico</span></label>
       <div class="in-s" style="margin-top:20px"><button type="button" id="inPopis" ${model ? "" : "disabled"}>Odpri popis</button>${GUMB_IZVOZ()}</div>${STANJE_IZVOZA()}${OPOMBA}`);

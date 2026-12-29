@@ -3,7 +3,8 @@
 // prebere iz prizora (kot js/oprema.js), zato deluje tudi pri že narejenih modelih. Načrt (<script id="nacrt">), če je v strani,
 // da prostorom imena in namen. Trase so najkrajše poti po tlorisni mreži ob stenah, količine pa so preštete iz narisanih tras.
 //   sem:  { ng:'instalacije', n:{ vklop, popis, prosojno, sloji:{…}, ogrevanje, sonce, polnilnica } }   (js/instalacije-nastavitve.js;
-//           popis: izračunaj popis, tudi ko napeljave niso prikazane; paneli: sončni paneli ostanejo na strehi tudi brez vklopa)
+//           popis: izračunaj popis, tudi ko napeljave niso prikazane; paneli: sončni paneli in naprave ostanejo vidni tudi brez vklopa;
+//           vidno: brez vklopa ostanejo na stenah in stropu vtičnice, stikala in luči v naravnem videzu, hiša je polna)
 //   nazaj: { ng:'instalacijeStanje', popis:{ sloji, opozorila } } ali { napaka };  { ng:'instalacijeGumb', da } ob kliku na gumb »Instalacije« v pogledu
 // Izvoz (js/izvoz.js, js/izvoz-instalacije.js) isto zasnovo prebere kot risbo: window.__NG_INST.nacrt(n, prizor) → tlorisi, znaki, cevi, tokokrogi, prostori.
 // Modula ne sme motiti sprehod (trki), izvoz in zum: vse je v svoji skupini neposredno v prizoru.
@@ -46,17 +47,23 @@ function uveljavi() {
   if (!nast) return;
   try {
     const paneli = !!nast.paneli && nast.sonce !== 'brez' && nast.sloji.sonce !== false;
-    if (nast.vklop || nast.popis || paneli) {
+    if (nast.vklop || nast.popis || nast.vidno || paneli) {
       if (!stavba) stavba = preberi(prizor);
-      const kljuc = JSON.stringify([nast.ogrevanje, nast.sonce, nast.polnilnica]);
-      if (kljuc !== zadnjiKljuc || !skupina) {
+      // za same vtičnice, stikala in luči tras ne iščemo (to je počasni del), da se model odpre hitro
+      const samoVidno = !nast.vklop && !nast.popis && !nast.paneli, izbire = JSON.stringify([nast.ogrevanje, nast.sonce, nast.polnilnica]), kljuc = (samoVidno ? 'vidno' : '') + izbire;
+      if (!skupina || (kljuc !== zadnjiKljuc && !(samoVidno && zadnjiKljuc === izbire))) {
         if (skupina) { prizor.remove(skupina); skupina.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
-        const Z = zasnuj(stavba, nast);
+        const Z = zasnuj(stavba, nast, samoVidno);
         skupina = narisi3D(Z, stavba); prizor.add(skupina); skupina.updateMatrixWorld(true);
-        zadnjiKljuc = kljuc; window.__NG_INSTALACIJE = popis = Z.popis;
+        zadnjiKljuc = kljuc; popis = samoVidno ? null : Z.popis; if (popis) window.__NG_INSTALACIJE = popis;
       }
     }
-    if (skupina) { skupina.visible = !!nast.vklop || paneli; for (const g of skupina.children) { g.userData.vklop = nast.sloji[g.userData.sloj] !== false && (!!nast.vklop || g.userData.paneli === true); g.visible = g.userData.vklop; } }
+    if (skupina) {
+      skupina.visible = !!nast.vklop || !!nast.vidno || paneli;
+      // naravni videz (vidno: 1 vtičnice, stikala in luči, 2 naprave) nadomesti barvne znake, ko instalacije niso vklopljene
+      const kaze = (u) => u.vidno ? !nast.vklop && !!nast.vidno && (u.vidno === 1 || !!nast.paneli) : !!nast.vklop || (u.paneli === true && !!nast.paneli);
+      for (const g of skupina.children) { g.userData.vklop = nast.sloji[g.userData.sloj] !== false && kaze(g.userData); g.visible = g.userData.vklop; }
+    }
     if (stavba) prosojnost(jeProsojna());
     if (popis && (nast.vklop || nast.popis)) parent.postMessage({ ng: 'instalacijeStanje', popis }, '*');
     oznaciGumb(!!nast.vklop);
@@ -374,13 +381,13 @@ const dolzina = (p) => p.reduce((s, a, i) => i ? s + Math.hypot(a[0] - p[i - 1][
 const f1 = (x) => (Math.round(x * 10) / 10).toLocaleString('sl-SI'), f0 = (x) => Math.round(x).toLocaleString('sl-SI'), m5 = (x) => Math.max(5, Math.ceil(x / 5) * 5);
 
 // ================================================================ zasnova
-function zasnuj(S, n) {
+function zasnuj(S, n, samoVidno) {
   for (const s of S.sobe) s.zank = s.rad = 0;
   const { M, etaze: ET, sobe } = S, Z = { cevi: [], znaki: [], napisi: [], ploskve: [], tokokrogi: [], zrak: [], vertikale: [], popis: { sloji: {}, opozorila: [] } };
   const pozor = (t) => { if (!Z.popis.opozorila.includes(t)) Z.popis.opozorila.push(t); };
   const cev = (sloj, E, vrsta, p, r, pod) => { if (p.length > 1) Z.cevi.push({ sloj, e: E ? E.i : -1, vrsta, p, r, pod }); return dolzina(p); };
   // znak: škatla v lokalnih oseh s smerjo od stene (nx, nz); t (vrsta simbola), o (oznaka) in tk (tokokrog) so za risbe v izvozu
-  const znak = (sloj, E, vrsta, x, y, z, w, h, g, nx = 0, nz = 1, pod) => { const q = { sloj, e: E ? E.i : -1, vrsta, x: x + nx * g / 2, y, z: z + nz * g / 2, w: nx ? g : w, h, d: nx ? w : g, pod }; Z.znaki.push(q); return q; };
+  const znak = (sloj, E, vrsta, x, y, z, w, h, g, nx = 0, nz = 1, pod) => { const q = { sloj, e: E ? E.i : -1, vrsta, x: x + nx * g / 2, y, z: z + nz * g / 2, w: nx ? g : w, h, d: nx ? w : g, pod, nx, nz }; Z.znaki.push(q); return q; };
   const napis = (sloj, E, t, x, y, z) => Z.napisi.push({ sloj, e: E ? E.i : -1, t, x, y, z });
   const popis = (sloj, ime) => { const v = []; Z.popis.sloji[sloj] = { ime, vrstice: v }; return (a, b) => v.push([a, b]); };
 
@@ -441,7 +448,8 @@ function zasnuj(S, n) {
   }, 14);
   const obrisna = (E) => { const v = []; for (let c = M.nx; c < M.n - M.nx; c += 1) if (!E.notri[c] && (E.notri[c + 1] || E.notri[c - 1] || E.notri[c + M.nx] || E.notri[c - M.nx])) v.push(c); return v; };
 
-  elektrika(); const izh = voda(); kanalizacija(); ogrevanje(izh); prezracevanje(); sonce();
+  elektrika(); if (samoVidno) return Z;
+  const izh = voda(); kanalizacija(); ogrevanje(izh); prezracevanje(); sonce();
   Z.jasek = M.xz(J); Z.prik = prik.map((p) => ({ tip: p.tip, s: p.s })); Z.popis.prostori = sobe.map((s) => ({ ime: s.ime, a: Math.round(s.a * 10) / 10 }));
   return Z;
 
@@ -461,7 +469,7 @@ function zasnuj(S, n) {
         const obst = s.kosi.filter((k) => JE.luc.test(k.ime) && k.b.max.y > E.f + 1.9), nL = Math.max(1, Math.ceil(s.a / 16));
         const luci = obst.length ? obst.map((k) => [k.x, k.z]) : mreza(s, nL); st.luci += luci.length;
         const sf = (x, z) => Math.min(s.h, (E.strop[M.c(x, z)] < 90 ? E.strop[M.c(x, z)] - E.f : s.h)) - 0.05;
-        luci.forEach(([x, z]) => { const k = znak(sl, E, 'razsvetljava', x, E.f + sf(x, z), z, 0.22, 0.05, 0.22, 0, 0); k.t = 'luc'; L.push({ x, z, y: E.f + sf(x, z), s, k, luc: true }); });
+        luci.forEach(([x, z]) => { const k = znak(sl, E, 'razsvetljava', x, E.f + sf(x, z), z, 0.22, 0.05, 0.22, 0, 0); k.t = 'luc'; k.obst = !!obst.length; L.push({ x, z, y: E.f + sf(x, z), s, k, luc: true }); });
         // stikala ob vratih, na strani kljuke
         const vr = E.vrata.filter((q) => q.sobe.includes(s.i)).slice(0, s.a > 20 ? 3 : 2);
         for (const q of vr) {
@@ -494,6 +502,7 @@ function zasnuj(S, n) {
         if (s === tehnika) { poseben('toplotna črpalka in hranilnik tople vode', naprava.x, naprava.z, 1.6, '5 × 2,5 mm²'); poseben('prezračevalna enota', naprava.x + naprava.nz * 0.3, naprava.z + naprava.nx * 0.3, 1.9, '3 × 1,5 mm²'); }
         if (n.polnilnica && s === (sobe.find((q) => q.tip === 'garaza') || (vhod || {}).s)) { const q = s.tip === 'garaza' ? obSteni(s, ...s.sred) : R; poseben('polnilnica za avto', q.x, q.z, 1.2, '5 × 6 mm²'); }
       }
+      if (samoVidno) continue;
       for (const vrsta of Object.keys(tocke)) {
         const T = tocke[vrsta]; if (!T.length) continue;
         const Dr = D[vrsta] = new Drevo(M, E, kan, RC), y = yv(E, visina[vrsta]), dz = zamik[vrsta];
@@ -799,12 +808,72 @@ function narisi3D(Z, S) {
     primerki(g, kocka, osnova(new THREE.MeshStandardMaterial({ color: '#16263d', roughness: 0.25, metalness: 0.4 })), Z.ploskve.map((p) => { const m = lega(p, 0.97), n = vec(p.n).multiplyScalar(0.004); return m.setPosition(p.x + n.x, p.y + n.y, p.z + n.z); }));
     primerki(g, kocka, osnova(new THREE.MeshStandardMaterial({ color: '#c9ced4', roughness: 0.4, metalness: 0.6 })), Z.ploskve.map((p) => lega(p, 1)));
   }
+  naravni(Z, S, G, osnova);
   for (const q of Z.napisi) {
     const c = document.createElement('canvas'), x = c.getContext('2d'); c.height = 64; x.font = '600 34px system-ui,sans-serif'; const w = c.width = Math.ceil(x.measureText(q.t).width) + 36;
     x.font = '600 34px system-ui,sans-serif'; x.fillStyle = 'rgba(74,47,34,.92)'; x.beginPath(); x.roundRect(1, 1, w - 2, 62, 20); x.fill(); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(q.t, 18, 34);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(0.3 * w / 64, 0.3, 1); s.position.set(q.x, q.y, q.z); s.renderOrder = 20; del(q.sloj, q.e).add(s);
   }
   return G;
+}
+
+// vidni deli instalacij, kot so v dokončani hiši: bele vtičnice in stikala na steni, svetila in šobe na stropu, naprave
+function naravni(Z, S, G, osnova) {
+  const deli = new Map(), ray = new THREE.Raycaster(), W = S.glavni.matrixWorld, m = new THREE.Matrix4(), gor = new THREE.Vector3(0, 1, 0), naprej = new THREE.Vector3(0, 0, 1);
+  const barva = (c, sij = 0) => osnova(new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, emissive: c, emissiveIntensity: sij }));
+  const M = { bela: barva('#f7f6f2', 0.12), okvir: barva('#cfcac0'), temna: barva('#55524d'), naprava: barva('#e3e5e6'), sij: barva('#ffe9bd', 0.9) };
+  const O = { kvader: new THREE.BoxGeometry(1, 1, 1), krog: new THREE.CylinderGeometry(1, 1, 1, 24).rotateX(Math.PI / 2), krogla: new THREE.SphereGeometry(1, 20, 12) };
+  // prva ploskev stavbe (stena, strop) od točke p v smeri v (lokalne osi)
+  const zadetek = (p, v, dalec) => {
+    const c = p.clone().addScaledVector(v, dalec), b = new THREE.Box3().setFromPoints([p, c]).expandByScalar(0.01);
+    ray.set(p.clone().applyMatrix4(W), v.clone().transformDirection(W)); ray.far = dalec;
+    const h = ray.intersectObjects(S.deli.filter((d) => !d.steklo && d.b.intersectsBox(b)).map((d) => d.o), false)[0]; if (!h) return null;
+    const n = h.face.normal.clone().transformDirection(h.object.matrixWorld).transformDirection(S.inv); return { d: h.distance, n: n.dot(v) > 0 ? n.negate() : n };
+  };
+  // kos (w × h × d, m) na točki p: os z gleda v smeri n, premik je v oseh kosa
+  const kos = (q, vidno, obl, mat, p, n, [w, h, d], [dx, dy, dz] = [0, 0, 0]) => {
+    const e = q.e < 0 ? S.etaze[0] : S.etaze[q.e], k = [q.sloj, q.e, vidno].join(), kk = obl + mat;
+    if (!deli.has(k)) { const g = new THREE.Group(); g.userData = { sloj: q.sloj, vklop: true, vidno, vzorec: e.vzorec, T: new Map() }; deli.set(k, g); G.add(g); }
+    const T = deli.get(k).userData.T, r = new THREE.Quaternion().setFromUnitVectors(naprej, n);
+    if (!T.has(kk)) T.set(kk, { obl, mat, v: [] });
+    T.get(kk).v.push(m.clone().compose(new THREE.Vector3(dx, dy, dz).applyQuaternion(r).add(p), r, new THREE.Vector3(w, h, d)));
+  };
+  const ima = (re) => S.kosi.some((k) => re.test(k.ime));
+  for (const q of Z.znaki) {
+    if (q.pod || !q.t) continue;
+    const n = new THREE.Vector3(Math.round(q.nx), 0, Math.round(q.nz)), g = q.nx ? q.w : q.d, sir = q.nx ? q.d : q.w, p = new THREE.Vector3(q.x, q.y, q.z);
+    if (['vticnica', 'stikalo', 'razdelilnik', 'radiator'].includes(q.t)) {
+      if (!q.nx && !q.nz) continue;
+      // mreža tlorisa ima celice po 5 cm: točno lego površine da žarek proti steni
+      p.addScaledVector(n, 0.12); const z = zadetek(p, n.clone().negate(), 0.4); if (z) p.addScaledVector(n, -z.d); else if (q.t === 'vticnica' || q.t === 'stikalo') continue; else p.addScaledVector(n, -0.12 - g / 2);
+    }
+    if (q.t === 'vticnica') {
+      kos(q, 1, 'kvader', 'okvir', p, n, [0.162, 0.086, 0.008], [0, 0, 0.004]); kos(q, 1, 'kvader', 'bela', p, n, [0.152, 0.076, 0.012], [0, 0, 0.006]);
+      for (const x of [-0.037, 0.037]) { kos(q, 1, 'krog', 'okvir', p, n, [0.026, 0.026, 0.002], [x, 0, 0.0125]); for (const l of [-0.0095, 0.0095]) kos(q, 1, 'krog', 'temna', p, n, [0.004, 0.004, 0.002], [x + l, 0, 0.0135]); }
+    } else if (q.t === 'stikalo') {
+      kos(q, 1, 'kvader', 'okvir', p, n, [0.086, 0.086, 0.008], [0, 0, 0.004]); kos(q, 1, 'kvader', 'bela', p, n, [0.076, 0.076, 0.012], [0, 0, 0.006]); kos(q, 1, 'kvader', 'okvir', p, n, [0.056, 0.056, 0.002], [0, 0, 0.012]); kos(q, 1, 'kvader', 'bela', p, n, [0.052, 0.052, 0.006], [0, 0, 0.012]);
+    } else if (q.t === 'luc' || (q.t === 'soba' && q.w < 0.2)) {
+      if (q.obst) continue;  // svetilka je že v modelu
+      p.y -= 0.1; const z = zadetek(p, gor, 5); if (!z) continue; p.y += z.d;
+      if (q.t === 'soba') { kos(q, 2, 'krog', 'okvir', p, z.n, [0.08, 0.08, 0.012], [0, 0, 0.006]); kos(q, 2, 'krog', 'bela', p, z.n, [0.055, 0.055, 0.02], [0, 0, 0.01]); }
+      else if (z.d < 0.45) { kos(q, 1, 'krog', 'okvir', p, z.n, [0.15, 0.15, 0.03], [0, 0, 0.015]); kos(q, 1, 'krog', 'sij', p, z.n, [0.135, 0.135, 0.045], [0, 0, 0.0225]); }
+      else { const l = z.d - 0.1, dol = new THREE.Vector3(0, -1, 0); kos(q, 1, 'krog', 'okvir', p, dol, [0.05, 0.05, 0.03], [0, 0, 0.015]); kos(q, 1, 'krog', 'temna', p, dol, [0.004, 0.004, l], [0, 0, l / 2]); kos(q, 1, 'krogla', 'sij', p, dol, [0.13, 0.13, 0.13], [0, 0, l + 0.1]); }
+    } else if (q.t === 'razdelilnik') {
+      kos(q, 2, 'kvader', 'okvir', p, n, [sir, q.h, 0.03], [0, 0, 0.015]); kos(q, 2, 'kvader', 'bela', p, n, [sir - 0.03, q.h - 0.03, 0.04], [0, 0, 0.02]);
+    } else if (q.t === 'radiator') {
+      kos(q, 2, 'kvader', 'bela', p, n, [sir, q.h, 0.07], [0, 0, 0.065]); for (let x = -sir / 2 + 0.06; x < sir / 2 - 0.03; x += 0.06) kos(q, 2, 'kvader', 'okvir', p, n, [0.006, q.h - 0.06, 0.002], [x, 0, 0.1005]);
+    } else if (q.t === 'naprava') {
+      if ((q.o === 'Hranilnik tople vode' && ima(/bojler|hranilnik/i)) || (q.o === 'Toplotna črpalka' && ima(/toplotn\S* črpal/i))) continue;
+      const v = q.o === 'Hranilnik tople vode';
+      if (v) { kos(q, 2, 'krog', 'naprava', p, gor, [q.w / 2, q.d / 2, q.h]); continue; }
+      kos(q, 2, 'kvader', 'naprava', p, naprej, [q.w, q.h, q.d]);
+      if (q.o === 'Toplotna črpalka') for (const k of [1, -1]) { const s = q.w > q.d ? new THREE.Vector3(0, 0, k) : new THREE.Vector3(k, 0, 0); kos(q, 2, 'krog', 'temna', p, s, [0.33, 0.33, 0.01], [0, 0, Math.min(q.w, q.d) / 2]); }
+    } else if (q.t === 'soba') kos(q, 2, 'kvader', 'okvir', p, naprej, [q.w, q.h, q.d]);
+  }
+  for (const g of deli.values()) {
+    for (const { obl, mat, v } of g.userData.T.values()) { const im = new THREE.InstancedMesh(O[obl], M[mat], v.length); v.forEach((t, i) => im.setMatrixAt(i, t)); im.frustumCulled = false; g.add(im); }
+    delete g.userData.T;
+  }
 }
 
 // ================================================================ risbe za izvoz
@@ -852,5 +921,5 @@ function risba(S, Z) {
 window.__NG_INST = {
   nacrt(n, scene) { prizor = scene; stavba ||= preberi(scene); return risba(stavba, zasnuj(stavba, n)); },
   // za sliko v izvozu: napeljave v prizoru, vrne njihov obseg; pokazi(null) jih umakne
-  pokazi(n) { nast = n ? { ...n, vklop: true, sloji: n.sloji || {} } : { ...nast, vklop: false, paneli: false }; uveljavi(); return skupina && skupina.visible ? new THREE.Box3().setFromObject(skupina) : null; },
+  pokazi(n) { nast = n ? { ...n, vklop: true, sloji: n.sloji || {} } : { ...nast, vklop: false, paneli: false, vidno: false }; uveljavi(); return skupina && skupina.visible ? new THREE.Box3().setFromObject(skupina) : null; },
 };
