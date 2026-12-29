@@ -1,7 +1,7 @@
 // Konfigurator: vrstica z gumbi nad 3D pogledom (ogled.html) in stranska plošča z nastavitvami projekta.
 // Nastavitve in obdelave so v moj.html; tu jo vdelamo enkrat (?vdelano=1) in ji povemo, katero ploščo
 // naj pokaže. Tako vnosi in tekoče obdelave preživijo preklop med gumbi.
-// Sporočila (samo isti izvor): moj.html → { ng: projekt | rezultat | obdelava | odpri | plosca | zapri | prijava | brezProjekta | iskanje | ime | instalacije | pohistvo },
+// Sporočila (samo isti izvor): moj.html → { ng: projekt | rezultat | obdelava | odpri | plosca | zapri | prijava | brezProjekta | iskanje | ime | instalacije | pohistvo | pohistvoNacrt },
 // sem → { ng: plosca | skrito | obdelaj | osvezi | preimenuj | rastline | pokaziRastline | modelObjekta | instalacijeStanje | instalacijeVklop | pohistvoStanje }.
 (() => {
   // skupine gumbov v vrstici: [ključ, ime]; ime bere bralnik zaslona, na telefonu je naslov v meniju

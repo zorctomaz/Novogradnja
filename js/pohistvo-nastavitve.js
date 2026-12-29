@@ -49,7 +49,7 @@
     const d = P.TIPI[k.tip], polje = (ime, napis, v, min, max) => `<label class="p-v">${napis}<input type="number" inputmode="numeric" name="${ime}" value="${v}" min="${min}" max="${max}" step="1"></label>`;
     const opozorila = P.sestavi(k).opozorila, op = opombe[k.id];
     return `<details class="p-k" data-kos="${k.id}" ${odprti.has(k.id) ? "open" : ""}><summary><span>${esc(k.oznaka)}<small>${esc(k.sobaIme)}, ${k.mere.map(cm).join(" × ")} cm</small></span></summary>
-      ${slika(k)}<div class="p-m">${P.MERE.map((m, i) => polje("mera" + i, `${m[0].toUpperCase() + m.slice(1)} (mm)`, k.mere[i], d.min[i], d.max[i])).join("")}</div>
+      ${slika(k)}<button class="btn p w" type="button" data-nacrt>Podroben 3D načrt</button><div class="p-m">${P.MERE.map((m, i) => polje("mera" + i, `${m[0].toUpperCase() + m.slice(1)} (mm)`, k.mere[i], d.min[i], d.max[i])).join("")}</div>
       ${k.police !== undefined || k.predali !== undefined ? `<div class="p-m">${k.police !== undefined ? polje("police", "Police na razdelek", k.police, 0, 12) : ""}${k.predali !== undefined ? polje("predali", "Predali v višino", k.predali, 1, 10) : ""}</div>` : ""}
       ${k.vrata !== undefined ? `<label><input type="checkbox" name="vrata" ${k.vrata ? "checked" : ""}>Vrata</label>` : ""}
       ${k.obesalnik !== undefined ? `<label><input type="checkbox" name="obesalnik" ${k.obesalnik ? "checked" : ""} ${k.mere[2] < 500 ? "disabled" : ""}><span>Drog za obešanje${k.mere[2] < 500 ? ' <small class="mut">od globine 500 mm</small>' : ""}</span></label>` : ""}
@@ -66,7 +66,7 @@
   function izrisi() {
     if (!el) return;
     const a = el.contains(document.activeElement) ? document.activeElement : null, kd = a && a.closest("[data-kos]");
-    const fokus = a && ((kd ? `[data-kos="${kd.dataset.kos}"] ` : "") + (a.name ? `[name="${a.name}"]` : a.id ? "#" + a.id : a.dataset.premik ? `[data-premik="${a.dataset.premik}"]` : a.tagName === "SUMMARY" ? "summary" : ""));
+    const fokus = a && ((kd ? `[data-kos="${kd.dataset.kos}"] ` : "") + (a.name ? `[name="${a.name}"]` : a.id ? "#" + a.id : a.dataset.premik ? `[data-premik="${a.dataset.premik}"]` : "nacrt" in a.dataset ? "[data-nacrt]" : a.tagName === "SUMMARY" ? "summary" : ""));
     if (obseg && !imena().includes(obseg)) obseg = "";
     const s = (sobe || []).find((q) => q.k === soba), vir = s ? s.kosi.filter((q) => !n.kosi.some((k) => k.soba === s.k && k.zamenja && k.zamenja.ime === q.ime && Math.hypot(k.zamenja.x - q.x, k.zamenja.z - q.z) < 0.05)) : [];
     const izbrani = vObsegu(), p = izbrani.length ? P.popis(izbrani, n.material) : null, email = ob.email();
@@ -127,7 +127,7 @@
     posiljam = false; izrisi();
   }
 
-  // ob: { spremembi(), poslji(stanje, premakni), ime(), email(), samoOgled(), poslano(povprasevanje), prejsnja() }
+  // ob: { spremembi(), poslji(stanje, premakni), nacrt(kos, material), ime(), email(), samoOgled(), poslano(povprasevanje), prejsnja() }
   function pripravi(element, vrednost, o) {
     if (!el) {
       document.head.append(Object.assign(document.createElement("style"), { textContent: CSS }));
@@ -137,6 +137,7 @@
         else if (b.dataset.vir) { const s = sobe.find((q) => q.k === soba), v = s.kosi.filter((q) => !n.kosi.some((x) => x.soba === s.k && x.zamenja && x.zamenja.ime === q.ime && Math.hypot(x.zamenja.x - q.x, x.zamenja.z - q.z) < 0.05))[Number(b.dataset.vir)]; if (v) dodaj(v.tip, v); }
         else if (b.dataset.premik) spremenjeno({ id: k.id, kam: b.dataset.premik });
         else if ("odstrani" in b.dataset) { n.kosi = n.kosi.filter((q) => q !== k); delete opombe[k.id]; spremenjeno(); }
+        else if ("nacrt" in b.dataset) ob.nacrt(k, n.material);
         else if ("builds" in b.dataset) kopiraj(k, b);
         else if (b.id === "phCsv") prenesiCsv(); else if (b.id === "phPoslji") vprasaj(); else if (b.id === "phDa") poslji(); else if (b.id === "phNe") el.querySelector("#phPotrdi").close();
       });
