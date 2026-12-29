@@ -3,7 +3,7 @@
 // prebere iz prizora (kot js/oprema.js), zato deluje tudi pri že narejenih modelih. Načrt (<script id="nacrt">), če je v strani,
 // da prostorom imena in namen. Trase so najkrajše poti po tlorisni mreži ob stenah, količine pa so preštete iz narisanih tras.
 //   sem:  { ng:'instalacije', n:{ vklop, popis, prosojno, sloji:{…}, ogrevanje, sonce, polnilnica } }   (js/instalacije-nastavitve.js;
-//           popis: izračunaj popis, tudi ko napeljave niso prikazane)
+//           popis: izračunaj popis, tudi ko napeljave niso prikazane; paneli: sončni paneli ostanejo na strehi tudi brez vklopa)
 //   nazaj: { ng:'instalacijeStanje', popis:{ sloji, opozorila } } ali { napaka };  { ng:'instalacijeGumb', da } ob kliku na gumb »Instalacije« v pogledu
 // Modula ne sme motiti sprehod (trki), izvoz in zum: vse je v svoji skupini neposredno v prizoru.
 import * as THREE from 'three';
@@ -31,7 +31,9 @@ addEventListener('message', (e) => {
   nast = e.data.n; if (prizor) uveljavi(); else zbudi();
 });
 // stran zamenja materiale (kritina) ali jih skrije: prosojnost uskladimo po vsakem kliku
-document.addEventListener('click', () => { if (prosojni) setTimeout(() => { prosojnost(true); zbudi(); }, 0); });
+// (izklop lahko pride pred časovnikom, zato ta upošteva trenutno izbiro)
+document.addEventListener('click', () => { if (prosojni) setTimeout(() => { prosojnost(jeProsojna()); zbudi(); }, 0); });
+const jeProsojna = () => !!nast.vklop && nast.prosojno !== false;
 function zbudi() { for (const t of ['pointermove', 'input']) { window.dispatchEvent(new Event(t)); document.dispatchEvent(new Event(t)); } }
 const vidna = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
 
@@ -39,7 +41,8 @@ let zadnjiKljuc = '', popis = null;
 function uveljavi() {
   if (!nast) return;
   try {
-    if (nast.vklop || nast.popis) {
+    const paneli = !!nast.paneli && nast.sonce !== 'brez' && nast.sloji.sonce !== false;
+    if (nast.vklop || nast.popis || paneli) {
       if (!stavba) stavba = preberi(prizor);
       const kljuc = JSON.stringify([nast.ogrevanje, nast.sonce, nast.polnilnica]);
       if (kljuc !== zadnjiKljuc || !skupina) {
@@ -49,13 +52,13 @@ function uveljavi() {
         zadnjiKljuc = kljuc; window.__NG_INSTALACIJE = popis = Z.popis;
       }
     }
-    if (skupina) { skupina.visible = !!nast.vklop; for (const g of skupina.children) { g.userData.vklop = nast.sloji[g.userData.sloj] !== false; g.visible = g.userData.vklop; } }
-    if (stavba) prosojnost(!!nast.vklop && nast.prosojno !== false);
+    if (skupina) { skupina.visible = !!nast.vklop || paneli; for (const g of skupina.children) { g.userData.vklop = nast.sloji[g.userData.sloj] !== false && (!!nast.vklop || g.userData.paneli === true); g.visible = g.userData.vklop; } }
+    if (stavba) prosojnost(jeProsojna());
     if (popis && (nast.vklop || nast.popis)) parent.postMessage({ ng: 'instalacijeStanje', popis }, '*');
     oznaciGumb(!!nast.vklop);
   } catch (e) {
     console.warn('instalacije', e); oznaciGumb(false);
-    parent.postMessage({ ng: 'instalacijeStanje', napaka: e.zaUporabnika || 'Instalacij za ta model ni bilo mogoče zasnovati.' }, '*');
+    if (nast.vklop || nast.popis) parent.postMessage({ ng: 'instalacijeStanje', napaka: e.zaUporabnika || 'Instalacij za ta model ni bilo mogoče zasnovati.' }, '*');
   }
   zbudi();
 }
@@ -78,20 +81,28 @@ if (parent !== window && !document.documentElement.classList.contains('tour')) {
   g.prepend(gumb);
 }
 
-// hiša postane prosojna, da se vidijo napeljave v stenah in tleh; vsak material dobi po izklopu natanko svoje vrednosti
+// hiša postane prosojna, da se vidijo napeljave v stenah in tleh; vsak material dobi po izklopu svoje vrednosti.
+// Izvirne vrednosti so v materialu samem, zato jih imajo tudi kopije, ki jih stran medtem naredi (clone), in se tudi te vrnejo.
+const naMaterialih = (f) => { for (const k of stavba.koreni) k.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m) f(m); }); };
 function prosojnost(da) {
-  if (!da) {
-    if (prosojni) for (const [m, s] of prosojni) { Object.assign(m, s); m.needsUpdate = true; }
-    prosojni = null; return;
-  }
-  prosojni ||= new Map();
-  for (const k of stavba.koreni) k.traverse((o) => {
-    if (!o.isMesh || o.isSprite) return;
-    for (const m of [].concat(o.material)) if (m && !prosojni.has(m)) {
-      prosojni.set(m, { transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite });
-      m.opacity = Math.min(m.opacity, 0.2); m.transparent = true; m.depthWrite = false; m.needsUpdate = true;
-    }
+  if (!da) { if (prosojni) { prosojni.forEach(povrni); naMaterialih(povrni); } prosojni = null; return; }
+  prosojni ||= new Set();
+  naMaterialih((m) => {
+    const s = m.userData.ngProsojno;
+    if (s && m.opacity === s.nasa && m.transparent && !m.depthWrite) { prosojni.add(m); return; }
+    povrni(m);  // stran je material medtem spremenila: velja njena nova vrednost
+    const nasa = Math.min(m.opacity, 0.2);
+    m.userData.ngProsojno = { transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, nasa };
+    m.opacity = nasa; m.transparent = true; m.depthWrite = false; m.needsUpdate = true; prosojni.add(m);
   });
+}
+function povrni(m) {
+  const s = m.userData.ngProsojno; if (!s) return;
+  delete m.userData.ngProsojno; m.needsUpdate = true;
+  if (m.opacity === s.nasa) { m.opacity = s.opacity; m.transparent = s.transparent; m.depthWrite = s.depthWrite; return; }
+  // prosojnost je medtem nastavila stran (npr. izbira etaže)
+  const bila = s.opacity < 1;
+  if (m.opacity < 1) { m.transparent = true; m.depthWrite = s.depthWrite; } else { m.transparent = !bila && s.transparent; m.depthWrite = bila || s.depthWrite; }
 }
 
 // ================================================================ branje stavbe
@@ -405,7 +416,7 @@ function zasnuj(S, n) {
     .sort((a, b) => ocenaVhoda(b) - ocenaVhoda(a))[0];
   function ocenaVhoda(q) { return ({ hodnik: 5, dnevna: 3, kuhinja: 2, kabinet: 2, drugo: 1 }[q.s.tip] || 0) - (q.v.prehod ? 2 : 0) + (jeStekloVrata(q.v) ? -2.5 : 0); }
   function jeStekloVrata(v) { let da = false; v.o.traverse((o) => { if (o.isMesh && jeStekloPrej(o)) da = true; }); return da; }
-  function jeStekloPrej(o) { return [].concat(o.material).some((m) => { const p = prosojni && prosojni.get(m); return m && (m.transmission > 0 || (p ? p.transparent && p.opacity < 0.7 : m.transparent && m.opacity < 0.7)); }); }
+  function jeStekloPrej(o) { return [].concat(o.material).some((m) => { const p = m && m.userData.ngProsojno; return m && (m.transmission > 0 || (p ? p.transparent && p.opacity < 0.7 : m.transparent && m.opacity < 0.7)); }); }
   const red = ['tehnika', 'klet', 'shramba', 'garaza', 'kopalnica', 'hodnik', 'wc', 'drugo', 'dnevna', 'kuhinja', 'soba', 'spalnica', 'kabinet'];
   const mokri = prik.length ? [prik.reduce((s, p) => s + p.x, 0) / prik.length, prik.reduce((s, p) => s + p.z, 0) / prik.length] : ET[0].sobe[0].sred;
   const tehnika = [...sobe].filter((s) => s.stene.length > 20).sort((a, b) => red.indexOf(a.tip) + 3 * a.E.i - red.indexOf(b.tip) - 3 * b.E.i || Math.hypot(a.sred[0] - mokri[0], a.sred[1] - mokri[1]) - Math.hypot(b.sred[0] - mokri[0], b.sred[1] - mokri[1]))[0] || sobe[0];
@@ -774,7 +785,7 @@ function narisi3D(Z, S) {
   }
   for (const [, v] of skupi(Z.znaki, (c) => [c.sloj, c.e, c.vrsta, !!c.pod].join())) primerki(del(v[0].sloj, v[0].e), kocka, mat(v[0].vrsta, v[0].pod), v.map((z) => new THREE.Matrix4().compose(new THREE.Vector3(z.x, z.y, z.z), I, new THREE.Vector3(z.w, z.h, z.d))), v[0].pod);
   if (Z.ploskve.length) {
-    const g = del('sonce', STREHA);
+    const g = new THREE.Group(); g.userData = { sloj: 'sonce', vklop: true, vzorec: S.streha, paneli: true }; G.add(g);  // del strehe: vidni tudi brez napeljav
     const lega = (p, k) => new THREE.Matrix4().makeBasis(vec(p.u).multiplyScalar(p.pw * k), vec(p.n).multiplyScalar(0.035), vec(p.v).multiplyScalar(p.ph * k)).setPosition(p.x, p.y, p.z);
     primerki(g, kocka, osnova(new THREE.MeshStandardMaterial({ color: '#16263d', roughness: 0.25, metalness: 0.4 })), Z.ploskve.map((p) => { const m = lega(p, 0.97), n = vec(p.n).multiplyScalar(0.004); return m.setPosition(p.x + n.x, p.y + n.y, p.z + n.z); }));
     primerki(g, kocka, osnova(new THREE.MeshStandardMaterial({ color: '#c9ced4', roughness: 0.4, metalness: 0.6 })), Z.ploskve.map((p) => lega(p, 1)));
