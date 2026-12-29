@@ -451,7 +451,7 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
   </div>
 
   <div class="dash">
-    <div class="dash-t"><h3>Pregledna plošča projekta: zidanica Korita</h3><p>Vse na enem mestu: teren, pogoji, odločitve z roki in vprašanja za vsakega sodelujočega. Plošča raste skupaj z gradnjo.</p></div>
+    <div class="dash-t"><h3>Primer v številkah: zidanica Korita</h3><p>Teren, pogoji in odločitve, ki jih je dobro sprejeti pravočasno.</p></div>
     <div class="dash-g">
       <div class="dk"><span>Izkop iz 3D modela</span><b>≈ 290 m³</b><small>nasip ≈ 75 m³, največ 5,2 m</small></div>
       <div class="dk"><span>Padec čez tloris</span><b>4,15 m</b><small>klet vkopana, vhod v etažo z vzhoda</small></div>
@@ -459,7 +459,7 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
       <div class="dk"><span>Pogoji OPN</span><b>6 / 6</b><small>izpolnjeni v idejni zasnovi</small></div>
     </div>
     <div class="scroll"><table class="dt"><thead><tr><th>Odločitev</th><th>Rok</th><th>Zakaj je pomembno</th></tr></thead><tbody id="dt"></tbody></table></div>
-    <p class="note" style="color:#e6d5c0">Primer plošče za zidanico iz 3D modela zgoraj. Zneski in roki so ocene.</p>
+    <p class="note" style="color:#e6d5c0">Primer za zidanico iz 3D modela zgoraj. Zneski in roki so ocene.</p>
   </div>
 </div></section>
 
@@ -677,7 +677,7 @@ function fsLabel(){const el=document.fullscreenElement||document.webkitFullscree
 document.addEventListener('fullscreenchange',fsLabel);document.addEventListener('webkitfullscreenchange',fsLabel);
 
 const wt='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="#fff"/><path d="m6 11.5 3.2 3L16 7.5" stroke="#b35234" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const pk=[['Neomejene spremembe objekta','postavitev, velikost, etaže, streha in razpored prostorov'],['Popravki z glasom','brez vprašalnika in pisanja: želje poveste v mikrofon, iz fotelja'],['Preveritev parcele','meja, LiDAR teren, naklon in lega'],['Skladnost z OPN','namenska raba, odmiki, višine, tabela pogojev'],['3D model z notranjostjo','etaže, prerez, sprehod, sonce skozi leto'],['Preverba zasnove pred 3D modelom','dovoz do garaže, dostop do vsakega prostora, stopnice, podpora etaž in streha'],['Gozdni sadovnjak in rože ob hiši','zasaditev po pasovih v treh gostotah, ob hiši vsak mesec druga cvetoča vrsta'],['Potreben izkop','izkop in nasip v m³, največja globina in odvoz, prikazano v 3D'],['Izvoz v programe za arhitekturo','SketchUp (.dae, .skp), AutoCAD (DXF), Revit in drugi (.obj, .glb, .ifc), PDF in slike'],['Iskalnik parcel','vpišete občino in lego, sistem vrne vse stavbne parcele, ki so trenutno nepozidane, z naklonom in razdaljo do ceste'],['Vodnik skozi gradnjo','etape, vsi stroški od A do Ž, Eko sklad in pasti, v razumljivem jeziku'],['Pregledna plošča projekta','odločitve z roki, opozorila za vašo parcelo, ocena stroškov in vprašanja za vsakega sodelujočega'],['Dostop do modela na spletu','povezava, ki jo delite z družino, projektantom ali izvajalcem']];
+const pk=[['Neomejene spremembe objekta','postavitev, velikost, etaže, streha in razpored prostorov'],['Popravki z glasom','brez vprašalnika in pisanja: želje poveste v mikrofon, iz fotelja'],['Preveritev parcele','meja, LiDAR teren, naklon in lega'],['Skladnost z OPN','namenska raba, odmiki, višine, tabela pogojev'],['3D model z notranjostjo','etaže, prerez, sprehod, sonce skozi leto'],['Preverba zasnove pred 3D modelom','dovoz do garaže, dostop do vsakega prostora, stopnice, podpora etaž in streha'],['Gozdni sadovnjak in rože ob hiši','zasaditev po pasovih v treh gostotah, ob hiši vsak mesec druga cvetoča vrsta'],['Potreben izkop','izkop in nasip v m³, največja globina in odvoz, prikazano v 3D'],['Izvoz v programe za arhitekturo','SketchUp (.dae, .skp), AutoCAD (DXF), Revit in drugi (.obj, .glb, .ifc), PDF in slike'],['Iskalnik parcel','vpišete občino in lego, sistem vrne vse stavbne parcele, ki so trenutno nepozidane, z naklonom in razdaljo do ceste'],['Vodnik skozi gradnjo','etape, vsi stroški od A do Ž, Eko sklad in pasti, v razumljivem jeziku']];
 document.getElementById('pk').innerHTML=pk.map(x=>`<li>${wt}<div><b>${x[0]}</b><small>${x[1]}</small></div></li>`).join('');
 }
 
