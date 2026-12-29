@@ -341,8 +341,8 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/iskalnik.js?v=20261228a"></script>
 <script src="js/vrt-nastavitve.js?v=20261228f"></script>
 <script src="js/instalacije-nastavitve.js?v=20261229f"></script>
-<script src="js/pohistvo-izracun.js?v=20261229a"></script>
-<script src="js/pohistvo-nastavitve.js?v=20261229a"></script>
+<script src="js/pohistvo-izracun.js?v=20261229b"></script>
+<script src="js/pohistvo-nastavitve.js?v=20261229b"></script>
 <script src="js/potrdi-obdelavo.js?v=20261228a"></script>
 <script>
 (async () => {
@@ -749,7 +749,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     NGVrt.pripravi($("#vrtNast"), n.sadovnjak, () => { obvesti($("#vrtNapaka"), ""); oznaciSpremembo(); });
     NGInstalacije.pripravi($("#instNast"), $("#instPopis"), n.instalacije, { odpri: (pl) => javi("plosca", { plosca: pl }), izvozi: izvoziInstalacije, spremembi: oznaciSpremembo, ime: () => "Popis instalacij " + (izbran ? izbran.naziv : ""),
       poslji: (s) => javi("instalacije", { projekt: izbran && izbran.id, n: s }) });
-    NGPohistvo.pripravi($("#pohNast"), n.pohistvo, { spremembi: oznaciSpremembo, poslji: (s, premakni) => javi("pohistvo", { projekt: izbran && izbran.id, n: s, premakni }),
+    NGPohistvo.pripravi($("#pohNast"), n.pohistvo, { spremembi: oznaciSpremembo, poslji: (s, premakni) => javi("pohistvo", { projekt: izbran && izbran.id, n: s, premakni }), nacrt: (kos, material) => javi("pohistvoNacrt", { kos, material }),
       ime: () => (izbran ? izbran.naziv : ""), email: () => (uporabnik ? uporabnik.email : ""), samoOgled: () => samoOgled,
       poslano: (q) => NG.posljiPovprasevanje(izbran.id, q), prejsnja: () => (izbran && !izbran.nov ? NG.povprasevanja(izbran.id) : Promise.resolve([])) });
     if ($("#f-parcela-ko")) NGKo.pripni($("#f-parcela-ko"), (nova, prej) => {

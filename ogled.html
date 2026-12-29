@@ -34,6 +34,7 @@
   #pgGlava{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-16px;background:#fffaf1;padding:4px 0 8px;margin-top:-4px}
   #pgZapri{border:0;background:#4a2f22;color:#fff;border-radius:8px;padding:6px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
 <div id="prazno"></div>
@@ -45,6 +46,8 @@
 <script src="js/verzije.js?v=20261228a"></script>
 <script src="js/popravki.js?v=20261228c"></script>
 <script src="js/orodja3d.js?v=20261229c"></script>
+<script src="js/pohistvo-izracun.js?v=20261229b"></script>
+<script src="js/pohistvo-nacrt.js?v=20261229a"></script>
 <script src="js/telefon.js?v=20261229b"></script>
 <script src="js/namembnost.js?v=20261223x"></script>
 <script src="js/potrdi-obdelavo.js?v=20261228a"></script>
@@ -169,7 +172,7 @@ async function prikazi(pot, vrt) {
     // pohištvo po meri: izračun plošč je skupen s ploščo »Pohištvo«, prostore prebere js/instalacije.js
     if (zInstalacijami) {
       try {
-        const [izracun, k] = await Promise.all(["js/pohistvo-izracun.js?v=20261229a", "js/pohistvo.js?v=20261229a"].map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error(); return r.text(); })));
+        const [izracun, k] = await Promise.all(["js/pohistvo-izracun.js?v=20261229b", "js/pohistvo.js?v=20261229a"].map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error(); return r.text(); })));
         html = vstavi(html, `<script>${izracun.replace(/<\/script/gi, "<\\/script")}<\/script><script type="module">${k.replace(/<\/script/gi, "<\\/script")}<\/script>`);
       } catch { /* brez prikaza pohištva */ }
     }
@@ -253,6 +256,8 @@ function obSporocilu(d) {
     instalacije = { projekt: d.projekt, n: d.n }; posljiInstalacije();
   } else if (d.ng === "pohistvo") {
     pohistvo = { projekt: d.projekt, n: d.n }; posljiPohistvo(d.premakni);
+  } else if (d.ng === "pohistvoNacrt") {
+    window.NGPohistvoNacrt.odpri(d.kos, d.material);
   } else if (d.ng === "prikazRastlin") {
     prikaz = { projekt: d.projekt, skrito: d.skrito || [] }; posljiPrikaz(); window.NGPopravki.osveziRastline();
   } else if (d.ng === "rezultat") {

@@ -75,7 +75,7 @@
       const y0 = PODNOZJE + T, h = vr - y0;
       for (let i = 1; i < n; i++) del("Vmesna stena", sred(i) - T / 2, y0, z0, T, h, d, 1, [1, 0]);
       const yh = nizka ? vr : V - 1; del("Hrbtišče", 1, PODNOZJE, 0, S - 2, yh - PODNOZJE, HRBET, 1, [0, 0], "hrbet");
-      vijaki(naSpoj * (4 + 4 * (n - 1)) + 4); ok("Žebljiček 1,4 × 25 mm za hrbtišče", Math.ceil(2 * (S + V) / 120)); ok("Drsnik za nogo", 4 + 2 * (n - 1));
+      vijaki(naSpoj * (4 + 2 * (n - 1)) + 4); ok("Žebljiček 1,4 × 25 mm za hrbtišče", Math.ceil(2 * (S + V) / 120)); ok("Drsnik za nogo", 4 + 2 * (n - 1));
       if (V >= 600) ok("Kotnik za pritrditev v steno (proti prevrnitvi)", Math.max(2, n + 1));
 
       const razdelki = [...Array(n)].map((_, i) => { const a = i ? sred(i) + T / 2 : T, b = i < n - 1 ? sred(i + 1) - T / 2 : S - T; return { x: a, w: b - a }; });

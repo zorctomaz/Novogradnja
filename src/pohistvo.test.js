@@ -1,5 +1,5 @@
 // Preverba izračuna pohištva: node src/pohistvo.test.js
-const P = require("../js/pohistvo-izracun.js"), assert = require("assert");
+const P = require("../js/pohistvo-izracun.js"), N = require("../js/pohistvo-nacrt.js"), assert = require("assert");
 let n = 0;
 const presek = (a, b) => [0, 1, 2].every((i) => Math.min(a[i] + a[i + 3], b[i] + b[i + 3]) - Math.max(a[i], b[i]) > 0.01);
 function preveri(k) {
@@ -10,6 +10,12 @@ function preveri(k) {
     if (q.mat !== "drog") assert(q.dol > 20 && q.sir > 20, `${ime}: ${q.ime} ${q.dol} × ${q.sir}`);
   }
   r.deli.forEach((a, i) => r.deli.slice(i + 1).forEach((b) => assert(!presek(a.b, b.b), `${ime}: ${a.ime} in ${b.ime} se prekrivata ${a.b} / ${b.b}`)));
+  // podroben 3D načrt: narisano okovje se po številu ujema s popisom, seznam delov pa z deli
+  const ok = N.okovje(r), ids = {};
+  for (const o of ok) { assert(r.deli[o.del] && o.b.every(Number.isFinite) && o.b.slice(3).every((x) => x > 0), `${ime}: ${o.ime}`); (ids[o.ime] ||= new Set()).add(o.id); }
+  for (const [i, s] of Object.entries(ids)) assert.strictEqual(s.size, (r.okovje.find((o) => o.ime === i) || {}).n, `${ime}: ${i} v načrtu in popisu`);
+  assert.strictEqual(N.skupine(r).reduce((a, s) => a + s.deli.length, 0), r.deli.length);
+  assert(N.mere(r, 100).every((m) => m.mm > 0), ime);
   n++; return r;
 }
 for (const [tip, d] of Object.entries(P.TIPI)) {
