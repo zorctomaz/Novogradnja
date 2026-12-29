@@ -5,7 +5,7 @@
 (() => {
   const SLOJI = [["elektrika", "Elektrika", ["#f2c230", "#e8632c", "#c0261f"], "luči, vtičnice, samostojni tokokrogi"], ["vodovod", "Vodovod", ["#2f7fd6", "#d8344a"], "hladna, topla voda"],
     ["kanalizacija", "Kanalizacija", ["#8a5a2b", "#9a8f80"], "odtoki, oddušnik"], ["ogrevanje", "Ogrevanje", ["#d9534a", "#3f74c9"], "dovod, povratek"],
-    ["prezracevanje", "Prezračevanje", ["#35a97c", "#b98a3a"], "svež zrak, odpadni zrak"], ["sonce", "Sončna elektrarna", ["#20344f"], "paneli in razsmernik"]];
+    ["prezracevanje", "Prezračevanje", ["#35a97c", "#b98a3a"], "svež zrak, odpadni zrak"], ["sonce", "Sončna elektrarna", ["#20344f"], "paneli ostanejo na strehi tudi ob izklopu"]];
   const IZBIRE = [["ogrevanje", "Ogrevanje", [["talno", "Talno"], ["radiatorji", "Radiatorji"], ["brez", "Brez"]]], ["sonce", "Sončna elektrarna", [["brez", "Brez"], ["5", "Do 5 kWp"], ["10", "Do 10 kWp"], ["99", "Vsa streha"]]]];
   const PRIVZETO = { sloji: {}, prosojno: true, ogrevanje: "talno", sonce: "10", polnilnica: false };
   const CSS = `
@@ -27,7 +27,7 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let el = null, elP = null, shranjeno = null, n = { ...PRIVZETO }, popis = false, model = false, izid = null, obSpremembi = () => {}, poslji = () => {}, ime = () => "instalacije", odprti = new Set();
 
-  const poslji3d = () => poslji({ ...n, vklop: !!n.vklop, popis });
+  const poslji3d = () => poslji({ ...n, vklop: !!n.vklop, popis, paneli: n.vklop !== undefined });
   function spremenjeno() { shranjeno = { ...n, sloji: { ...n.sloji } }; obSpremembi(); poslji3d(); izrisi(); }
   // izris ohrani fokus na istem polju ali gumbu
   function zFokusom(e, html) {
