@@ -328,10 +328,11 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/zaledje.js?v=20261229a"></script>
 <script src="js/glas.js?v=20261222a"></script>
 <script src="js/vodnik.js?v=20261223a"></script>
-<script src="js/izvoz.js?v=20261228f"></script>
+<script src="js/izvoz.js?v=20261229f"></script>
 <script src="js/izvoz-cad.js?v=20261225a"></script>
-<script src="js/izvoz-pdf.js?v=20261225a"></script>
-<script src="js/izvoz-izbira.js?v=20261225c"></script>
+<script src="js/izvoz-pdf.js?v=20261229f"></script>
+<script src="js/izvoz-instalacije.js?v=20261229f"></script>
+<script src="js/izvoz-izbira.js?v=20261229f"></script>
 <script src="js/katastrske-obcine-seznam.js?v=20261225a"></script>
 <script src="js/katastrske-obcine.js?v=20261225a"></script>
 <script src="js/verzije.js?v=20261228a"></script>
@@ -339,7 +340,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
 <script src="js/namembnost.js?v=20261223x"></script>
 <script src="js/iskalnik.js?v=20261228a"></script>
 <script src="js/vrt-nastavitve.js?v=20261228f"></script>
-<script src="js/instalacije-nastavitve.js?v=20261229c"></script>
+<script src="js/instalacije-nastavitve.js?v=20261229f"></script>
 <script src="js/pohistvo-izracun.js?v=20261229a"></script>
 <script src="js/pohistvo-nastavitve.js?v=20261229a"></script>
 <script src="js/potrdi-obdelavo.js?v=20261228a"></script>
@@ -746,7 +747,7 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     izrisiZelje(n.zelje || []); izrisiVzore(n.vzori || []);
     NGVrt.obPrikazu((skrito) => javi("prikazRastlin", { projekt: izbran && izbran.id, skrito }));
     NGVrt.pripravi($("#vrtNast"), n.sadovnjak, () => { obvesti($("#vrtNapaka"), ""); oznaciSpremembo(); });
-    NGInstalacije.pripravi($("#instNast"), $("#instPopis"), n.instalacije, { odpri: (pl) => javi("plosca", { plosca: pl }), spremembi: oznaciSpremembo, ime: () => "Popis instalacij " + (izbran ? izbran.naziv : ""),
+    NGInstalacije.pripravi($("#instNast"), $("#instPopis"), n.instalacije, { odpri: (pl) => javi("plosca", { plosca: pl }), izvozi: izvoziInstalacije, spremembi: oznaciSpremembo, ime: () => "Popis instalacij " + (izbran ? izbran.naziv : ""),
       poslji: (s) => javi("instalacije", { projekt: izbran && izbran.id, n: s }) });
     NGPohistvo.pripravi($("#pohNast"), n.pohistvo, { spremembi: oznaciSpremembo, poslji: (s, premakni) => javi("pohistvo", { projekt: izbran && izbran.id, n: s, premakni }),
       ime: () => (izbran ? izbran.naziv : ""), email: () => (uporabnik ? uporabnik.email : ""), samoOgled: () => samoOgled,
@@ -1287,17 +1288,27 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
     if (el.dataset.projekt !== p.id) { el.dataset.projekt = p.id; el.innerHTML = '<p class="mut small" style="margin-top:12px">Nalagam vsebino projekta …</p>'; b.disabled = true; }
     const [v, opn] = await Promise.all([izvozViri(p).catch(() => ({ html: null, plan: null })), izvozOpn(p).catch(() => null)]);
     if (izbran !== p) return;
-    NGIzbira.izrisi(el, { html: v.html, opn: !!opn, vrt: !!v.plan });
+    NGIzbira.izrisi(el, { html: v.html, opn: !!opn, vrt: !!v.plan, instalacije: !!(NGInstalacije.preberi() || {}).vklop });
     b.disabled = izvozTece;
   }
   let izvozTece = false;
+  // samo načrt instalacij: gumb na ploščah »Instalacije« in »Popis«
+  function izvoziInstalacije() {
+    if (izvozTece) return NGInstalacije.izvoz({ napaka: "En izvoz že teče. Počakajte, da se konča." });
+    let napaka = ""; const pokazi = (tece, stanje) => NGInstalacije.izvoz({ tece, stanje, napaka });
+    return izvedi({ zelja: {}, izbraneSlike: false, oblike: [], deli: { instalacije: true }, zip: true, pripona: "-instalacije" }, (t) => pokazi(izvozTece, t), (t) => { napaka = t; }).finally(() => { if (napaka) pokazi(false, ""); else NGInstalacije.izvoz({ stanje: izvozZadnje }); });
+  }
+  let izvozZadnje = "";
   async function izvoziProjekt() {
-    const b = $("#bIzvoz"), st = $("#izvozStanje"), stanje = (t) => { st.textContent = t; };
-    obvesti($("#izvozNapaka"), ""); stanje("");
+    const st = $("#izvozStanje"), stanje = (t) => { st.textContent = t; }, napaka = (t) => obvesti($("#izvozNapaka"), t);
+    napaka(""); stanje("");
     const i = NGIzbira.preberi($("#izvozIzbira"));
-    if (!i.oblike.length) { obvesti($("#izvozNapaka"), "Označite vsaj eno datoteko."); return; }
-    if (!i.izbraneSlike && i.oblike.every((o) => o === "jpg" || o === "png")) { obvesti($("#izvozNapaka"), "Za slike označite vsaj en pogled."); return; }
-    b.disabled = izvozTece = true;
+    if (!i.oblike.length && !i.deli.instalacije) { obvesti($("#izvozNapaka"), "Označite vsaj eno datoteko."); return; }
+    if (!i.izbraneSlike && !i.deli.instalacije && i.oblike.every((o) => o === "jpg" || o === "png")) { obvesti($("#izvozNapaka"), "Za slike označite vsaj en pogled."); return; }
+    await izvedi(i, stanje, napaka);
+  }
+  async function izvedi(i, stanje, obNapaki) {
+    const b = $("#bIzvoz"); b.disabled = izvozTece = true; izvozZadnje = "";
     const p = izbran, demo = NG.nacin === "demo";
     try {
       const napakaShr = await shraniVnos();
@@ -1306,17 +1317,20 @@ if (window.VDELANO) document.documentElement.classList.add("vd");
       const z3d0 = zadnji3d, vrt0 = zadnjiVrt, [v, opn] = await Promise.all([izvozViri(p), izvozOpn(p)]);
       const html3d = v.html ? await NGIzvoz.zOpremo(await NGIzvoz.sClovekom(v.html)) : null;
       const vrtPrizor = v.model && v.plan && !demo ? { plants: v.plan.plants, guild: v.plan.guild, swales: v.plan.swales, paths: v.plan.paths, stats: v.plan.stats, vrt: v.plan.vrt, obmocje: v.plan.obmocje, igrisce: v.plan.igrisce, pas: v.plan.pas, skrito: v.plan.skrito } : null;
-      const z = html3d && (i.zelja.slike || i.zelja.modeli) ? await NGIzvoz.zajemi3d(html3d, i.zelja.slike ? vrtPrizor : null, i.zelja, stanje) : { slike: [], paket: null };
-      const podatki = { projekt: p, opn, z3d: demo ? (v.model ? {} : null) : z3d0, vrt: v.plan ? { rezultat: demo ? null : vrt0, plan: z.vrt ? { ...v.plan, ...z.vrt } : v.plan } : null, slike: z.slike, deli: i.deli, primer: demo };
-      const ime = NGIzvoz.imeDatoteke(p.naziv);
+      i.zelja.instalacije = i.deli.instalacije ? NGInstalacije.zaNacrt() : null;
+      const z = html3d && (i.zelja.slike || i.zelja.modeli || i.zelja.instalacije) ? await NGIzvoz.zajemi3d(html3d, i.zelja.slike ? vrtPrizor : null, i.zelja, stanje) : { slike: [], paket: null };
+      const podatki = { projekt: p, opn, z3d: demo ? (v.model ? {} : null) : z3d0, vrt: v.plan ? { rezultat: demo ? null : vrt0, plan: z.vrt ? { ...v.plan, ...z.vrt } : v.plan } : null, slike: z.slike.filter((s) => s.vrsta !== "instalacije"), deli: i.deli, primer: demo };
+      const ime = NGIzvoz.imeDatoteke(p.naziv), nast = p.nastavitve || {};
       const { dat, napake } = await NGIzbira.datoteke({ ime, naslov: p.naziv, oblike: i.oblike, slike: z.slike, paket: z.paket, napakaModela: z.napaka, obStanju: stanje,
-        pdf: () => NGIzvozPdf.sestavi(podatki), html: () => NGIzvoz.dokument({ ...podatki, modelHtml: html3d }) });
+        pdf: () => NGIzvozPdf.sestavi(podatki), html: () => NGIzvoz.dokument({ ...podatki, modelHtml: html3d }),
+        instalacije: i.deli.instalacije ? { nacrt: z.instalacije, napaka: html3d ? z.napakaInst : "3D model še ni izdelan",
+          pdf: () => NGIzvozInst.pdf(z.instalacije, { naslov: p.naziv, kje: NGIzvoz.kjeJe(nast.parcela || {}, opn && opn.parcela), slika: z.slike.find((s) => s.vrsta === "instalacije"), izbire: NGInstalacije.izbire(), primer: demo }) } : null });
       if (i.zelja.slike && !z.slike.length) napake.unshift("Slik 3D pogledov ni bilo mogoče narediti");
       if (!dat.length) throw new Error(napake.join("; ") || "Izvoz ni uspel.");
-      const vel = await NGIzbira.prenesi(dat, ime, i.zip);
-      stanje(`Preneseno: ${dat.length === 1 ? dat[0].ime.split("/").pop() : i.zip ? `${ime}.zip, datotek: ${dat.length}` : `datotek: ${dat.length}`} (${(vel / 1048576).toLocaleString("sl-SI", { maximumFractionDigits: 1 })} MB).`);
-      if (napake.length) obvesti($("#izvozNapaka"), napake.join("; ") + ".");
-    } catch (e) { stanje(""); obvesti($("#izvozNapaka"), (e && e.message) || "Izvoz ni uspel."); }
+      const vel = await NGIzbira.prenesi(dat, ime + (i.pripona || ""), i.zip);
+      stanje(izvozZadnje = `Preneseno: ${dat.length === 1 ? dat[0].ime.split("/").pop() : i.zip ? `${ime + (i.pripona || "")}.zip, datotek: ${dat.length}` : `datotek: ${dat.length}`} (${(vel / 1048576).toLocaleString("sl-SI", { maximumFractionDigits: 1 })} MB).`);
+      if (napake.length) obNapaki(napake.join("; ") + ".");
+    } catch (e) { stanje(""); obNapaki((e && e.message) || "Izvoz ni uspel."); }
     finally { izvozTece = false; b.disabled = false; }
   }
 

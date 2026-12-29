@@ -1,5 +1,5 @@
 // Izbira izvoza (plošča »Izvoz« v moj.html): kaj naj bo v izvozu in v katerih datotekah, nato zapis datotek.
-//   NGIzbira.izrisi(el, {html, opn, vrt})  → kljukice glede na to, kar projekt ima (html = 3D stran ali null)
+//   NGIzbira.izrisi(el, {html, opn, vrt, instalacije})  → kljukice glede na to, kar projekt ima (html = 3D stran ali null)
 //   NGIzbira.preberi(el)                   → {zelja, deli, oblike, zip}
 //   NGIzbira.datoteke({...})               → [{ime, data}] iz slik, paketa 3D modela, PDF in HTML
 //   NGIzbira.prenesi(datoteke, ime, zip)   → sproži prenos (ena datoteka, .zip ali vsaka posebej)
@@ -25,7 +25,7 @@
 .iz-s input:disabled+span{opacity:.55}.iz-d{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px}`;
   const kljukica = (sk, k, napis, da, opis = "", ne = false) => `<label class="chk"><input type="checkbox" data-iz="${sk}" value="${esc(k)}"${da && !ne ? " checked" : ""}${ne ? " disabled" : ""}><span>${esc(napis)}${opis ? `<small>${esc(opis)}</small>` : ""}</span></label>`;
 
-  function izrisi(el, { html, opn, vrt }) {
+  function izrisi(el, { html, opn, vrt, instalacije = false }) {
     if (!document.getElementById("izSlog")) { const s = document.createElement("style"); s.id = "izSlog"; s.textContent = css; document.head.append(s); }
     const p = html ? window.NGIzvoz.pogledi(html) : null, brez = !p || !p.modeli;
     // že izbrano ostane izbrano, tudi ko se projekt osveži
@@ -33,7 +33,7 @@
     el.innerHTML = `<fieldset class="iz-s"><legend>Kaj naj bo v izvozu</legend><div class="iz-m">
       ${p ? p.pogledi.map(([k, n]) => kljukica("pogled", k, n, true)).join("") + (p.etaze.length ? kljukica("del", "etaze", "Tlorisi", true, p.etaze.join(", ")) : "")
         + (p.prostori ? kljukica("del", "prostori", "Notranjost", true, "slika vsakega prostora") : "") + (p.prerez ? kljukica("del", "prerez", "Prerez", true) : "") + (p.izkop ? kljukica("del", "izkop", "Izkop in nasip", false) : "") : ""}
-      ${kljukica("del", "parcela", "Podatki o parceli", true)}${opn ? kljukica("del", "opn", "Skladnost z OPN", true) : ""}${vrt ? kljukica("del", "vrt", "Gozdni vrt", true, "rastline s cenami") : ""}</div></fieldset>
+      ${kljukica("del", "parcela", "Podatki o parceli", true)}${opn ? kljukica("del", "opn", "Skladnost z OPN", true) : ""}${vrt ? kljukica("del", "vrt", "Gozdni vrt", true, "rastline s cenami") : ""}${brez ? "" : kljukica("del", "instalacije", "Načrt instalacij", instalacije, "risbe po sistemih, tokokrogi in popis (PDF, DXF, CSV)")}</div></fieldset>
       <fieldset class="iz-s iz-o"><legend>Katere datoteke želite</legend><div class="iz-m">
       ${OBLIKE.map(([k, n, o, cad]) => kljukica("oblika", k, n, k === "pdf" || k === "jpg", o, cad ? brez : !p && (k === "jpg" || k === "png"))).join("")}
       ${kljukica("oblika", "skp", ".skp", false, "Ob naročilu. SketchUp odpre tudi .dae.", true)}</div>
@@ -51,7 +51,7 @@
     const izbraneSlike = zelja.pogledi.length > 0 || zelja.etaze || zelja.prostori || zelja.prerez || zelja.izkop;
     zelja.slike = izbraneSlike && oblike.some((o) => ["pdf", "jpg", "png", "html"].includes(o));
     zelja.modeli = oblike.some((o) => CAD.includes(o)) ? { teren: m.includes("teren"), oprema: m.includes("oprema") } : null;
-    return { zelja, izbraneSlike, oblike, deli: { parcela: del.includes("parcela"), opn: del.includes("opn"), vrt: del.includes("vrt") }, zip: v("nacin").includes("zip") };
+    return { zelja, izbraneSlike, oblike, deli: { parcela: del.includes("parcela"), opn: del.includes("opn"), vrt: del.includes("vrt"), instalacije: del.includes("instalacije") }, zip: v("nacin").includes("zip") };
   }
 
   // ------------------------------------------------ zip (brez stiskanja, kot ga piše izvoz v 3D strani)
@@ -86,11 +86,19 @@
 
   const izSlike = (src) => Uint8Array.from(atob(src.slice(src.indexOf(",") + 1)), (c) => c.charCodeAt(0));
   // vrne {dat, napake}: če ena datoteka ne uspe, ostale vseeno dobimo
-  async function datoteke({ ime, naslov, oblike, slike, paket, napakaModela, pdf, html, obStanju }) {
+  async function datoteke({ ime, naslov, oblike, slike, paket, napakaModela, pdf, html, instalacije, obStanju }) {
     const dat = [], napake = [], poskusi = async (kaj, fn) => { obStanju(`Pripravljam ${kaj} …`); await new Promise((ok) => setTimeout(ok, 20)); try { await fn(); } catch (e) { console.warn(kaj, e); napake.push(`${kaj}: ${(e && e.message) || "ni uspelo"}`); } };
     if (oblike.includes("pdf")) await poskusi("PDF", async () => dat.push({ ime: `${ime}.pdf`, data: await pdf() }));
     if (oblike.includes("html")) await poskusi("spletni dokument", async () => dat.push({ ime: `${ime}.html`, data: await html() }));
     for (const k of ["jpg", "png"]) if (oblike.includes(k)) slike.forEach((s, i) => { const src = k === "jpg" ? s.src : s.png; if (src) dat.push({ ime: `slike/${ime}-${String(i + 1).padStart(2, "0")}-${window.NGIzvoz.imeDatoteke(s.naslov)}.${k}`, data: izSlike(src) }); });
+    // načrt instalacij: { nacrt, napaka, pdf() } – vedno vse tri datoteke
+    if (instalacije && !instalacije.nacrt) napake.push(`Načrt instalacij: ${instalacije.napaka || "ni uspel"}`);
+    else if (instalacije) {
+      const I = window.NGIzvozInst, D = instalacije.nacrt, m = `instalacije/${ime}-instalacije`;
+      await poskusi("načrt instalacij (PDF)", async () => dat.push({ ime: m + ".pdf", data: await instalacije.pdf() }));
+      await poskusi("načrt instalacij (DXF)", async () => dat.push({ ime: m + ".dxf", data: I.dxf(D, naslov) }));
+      await poskusi("popis instalacij", async () => dat.push({ ime: m + "-popis.csv", data: I.csv(D.popis, D.tokokrogi) }));
+    }
     if (oblike.some((o) => CAD.includes(o))) {
       if (!paket) napake.push("3D formati: " + (napakaModela || "modela ni bilo mogoče izvoziti"));
       else await poskusi("3D model", async () => {

@@ -25,7 +25,7 @@
   @media(max-width:480px){.inst dl{grid-template-columns:1fr;gap:2px}.inst dd{margin-bottom:8px}}`;
   const OPOMBA = '<p class="mut small" style="margin-top:16px">Idejna zasnova po splošnih pravilih stroke. Trase, premeri in moči so ocene, lega priključkov na javno omrežje pa predpostavka. Za gradnjo jih določi pooblaščeni projektant elektro in strojnih instalacij.</p>';
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  let el = null, elP = null, shranjeno = null, n = { ...PRIVZETO }, popis = false, model = false, izid = null, obSpremembi = () => {}, poslji = () => {}, ime = () => "instalacije", odprti = new Set();
+  let el = null, elP = null, shranjeno = null, n = { ...PRIVZETO }, popis = false, model = false, izid = null, obSpremembi = () => {}, poslji = () => {}, ime = () => "instalacije", odprti = new Set(), izvozi = {};
 
   const poslji3d = () => poslji({ ...n, vklop: !!n.vklop, popis, paneli: n.vklop !== undefined });
   function spremenjeno() { shranjeno = { ...n, sloji: { ...n.sloji } }; obSpremembi(); poslji3d(); izrisi(); }
@@ -36,6 +36,10 @@
     const f = fokus && e.querySelector(fokus); if (f) f.focus({ preventScroll: true });
   }
   const stanje = (caka) => `<div role="status">${izid && izid.napaka ? `<p class="obv err" style="margin-top:14px">${esc(izid.napaka)}</p>` : caka && model && !izid ? '<p class="mut small" style="margin-top:14px">Računam trase …</p>' : ""}</div>`;
+  // načrt za izvoz: { tece, stanje, napaka }; pripravi ga moj.html (NGInstalacije.izvoz sporoča potek)
+  const GUMB_IZVOZ = () => `<button type="button" data-izvozi ${model && !izvozi.tece ? "" : "disabled"}>${izvozi.tece ? "Pripravljam načrt …" : "Izvozi načrt (PDF, DXF)"}</button>`;
+  const STANJE_IZVOZA = () => `<div role="status">${izvozi.napaka ? `<p class="obv err" style="margin-top:10px">${esc(izvozi.napaka)}</p>` : izvozi.stanje ? `<p class="mut small" style="margin-top:10px">${esc(izvozi.stanje)}</p>` : ""}</div>`;
+  function izvoz(s) { izvozi = s; izrisi(); }
   const NI_MODELA = '<p class="mut small">Na voljo, ko je 3D model odprt.</p>';
   function izrisi() {
     if (!el) return;
@@ -45,35 +49,34 @@
       <label><input type="checkbox" name="prosojno" ${n.prosojno ? "checked" : ""}><span>Prosojna hiša (napeljave v stenah in tleh se vidijo)</span></label>
       ${IZBIRE.map(([k, naziv, v]) => `<h3 id="in-${k}">${naziv}</h3><div class="in-s" role="group" aria-labelledby="in-${k}">${v.map(([x, t]) => `<button type="button" data-k="${k}" data-v="${x}" aria-pressed="${n[k] === x}">${n[k] === x ? "✓ " : ""}${t}</button>`).join("")}</div>`).join("")}
       <h3>Električni avto</h3><label><input type="checkbox" name="polnilnica" ${n.polnilnica ? "checked" : ""}><span>Priključek za polnilnico</span></label>
-      <div class="in-s" style="margin-top:20px"><button type="button" id="inPopis" ${model ? "" : "disabled"}>Odpri popis</button></div>${OPOMBA}`);
+      <div class="in-s" style="margin-top:20px"><button type="button" id="inPopis" ${model ? "" : "disabled"}>Odpri popis</button>${GUMB_IZVOZ()}</div>${STANJE_IZVOZA()}${OPOMBA}`);
     const p = izid && izid.popis;
-    const izbire = IZBIRE.map(([k, naziv, v]) => `${naziv.toLowerCase()}: ${v.find(([x]) => x === n[k])[1].toLowerCase().replace("kwp", "kWp")}`).join(", ") + (n.polnilnica ? ", polnilnica za avto" : "");
-    zFokusom(elP, `${model ? `<p class="mut small">Izbrano: ${esc(izbire)}.</p>` : NI_MODELA}
-      <div class="in-s" style="margin:12px 0 4px"><button type="button" id="inCsv" ${p ? "" : "disabled"}>Prenesi popis (CSV)</button><button type="button" id="inUredi">Spremeni izbire</button></div>${stanje(true)}
+    zFokusom(elP, `${model ? `<p class="mut small">Izbrano: ${esc(izbire())}.</p>` : NI_MODELA}
+      <div class="in-s" style="margin:12px 0 4px"><button type="button" id="inCsv" ${p ? "" : "disabled"}>Prenesi popis (CSV)</button>${GUMB_IZVOZ()}<button type="button" id="inUredi">Spremeni izbire</button></div>${STANJE_IZVOZA()}${stanje(true)}
       ${p ? `${Object.entries(p.sloji).map(([k, s]) => `<details data-s="${esc(k)}" ${odprti.has(k) ? "open" : ""}><summary>${esc(s.ime)}</summary><dl>${s.vrstice.map(([x, y]) => `<dt>${esc(x)}</dt><dd>${esc(y)}</dd>`).join("")}</dl></details>`).join("")}
       ${p.opozorila.length ? `<h3>Na kaj paziti</h3><ul class="in-o">${p.opozorila.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}` : ""}${OPOMBA}`);
   }
+  const izbire = () => IZBIRE.map(([k, naziv, v]) => `${naziv.toLowerCase()}: ${v.find(([x]) => x === n[k])[1].toLowerCase().replace("kwp", "kWp")}`).join(", ") + (n.polnilnica ? ", polnilnica za avto" : "");
   function csv() {
-    const c = (x) => '"' + String(x).replace(/"/g, '""') + '"', v = [["Sistem", "Postavka", "Količina"], ...Object.values(izid.popis.sloji).flatMap((s) => s.vrstice.map((r) => [s.ime, ...r])), ...izid.popis.opozorila.map((o) => ["Opozorilo", o, ""])];
-    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob(["\ufeff" + v.map((r) => r.map(c).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" })), download: ime().replace(/[\\/:*?"<>|]+/g, "-") + ".csv" });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([window.NGIzvozInst.csv(izid.popis)], { type: "text/csv;charset=utf-8" })), download: ime().replace(/[\\/:*?"<>|]+/g, "-") + ".csv" });
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
-  // element: plošča »Instalacije«, elPopis: plošča »Popis«; ob: { spremembi(), poslji(stanje), ime(), odpri(plosca) }
+  // element: plošča »Instalacije«, elPopis: plošča »Popis«; ob: { spremembi(), poslji(stanje), ime(), odpri(plosca), izvozi() }
   function pripravi(element, elPopis, vrednost, ob) {
     if (!el) {
       document.head.append(Object.assign(document.createElement("style"), { textContent: CSS }));
       element.addEventListener("submit", (e) => e.preventDefault());
-      element.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.id === "inPopis") return ob.odpri("popis"); if (n[b.dataset.k] === b.dataset.v) return; n[b.dataset.k] = b.dataset.v; izid = null; spremenjeno(); });
+      element.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if ("izvozi" in b.dataset) return ob.izvozi(); if (b.id === "inPopis") return ob.odpri("popis"); if (n[b.dataset.k] === b.dataset.v) return; n[b.dataset.k] = b.dataset.v; izid = null; spremenjeno(); });
       element.addEventListener("change", (e) => {
         const { name, checked } = e.target;
         if (name.startsWith("sloj-")) { if (checked) delete n.sloji[name.slice(5)]; else n.sloji[name.slice(5)] = false; } else { n[name] = checked; if (name === "polnilnica") izid = null; }
         spremenjeno();
       });
-      elPopis.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.id === "inCsv") csv(); else ob.odpri("instalacije"); });
+      elPopis.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if ("izvozi" in b.dataset) return ob.izvozi(); if (b.id === "inCsv") csv(); else ob.odpri("instalacije"); });
       elPopis.addEventListener("toggle", (e) => { const k = e.target.dataset.s; if (k) odprti[e.target.open ? "add" : "delete"](k); }, true);
     }
     el = element; elP = elPopis; obSpremembi = ob.spremembi; poslji = ob.poslji; ime = ob.ime; shranjeno = vrednost ? JSON.parse(JSON.stringify(vrednost)) : null;
-    n = { ...PRIVZETO, ...shranjeno, sloji: { ...(shranjeno || {}).sloji } }; izid = null;
+    n = { ...PRIVZETO, ...shranjeno, sloji: { ...(shranjeno || {}).sloji } }; izid = null; if (!izvozi.tece) izvozi = {};
     izrisi(); poslji3d();
   }
   // prvo odprtje plošče instalacije v projektu vklopi; potem velja uporabnikova izbira
@@ -84,5 +87,5 @@
   // v pogledu je odprt (drug) model objekta ali ga ni
   function vPogledu(ima) { model = ima; izid = null; izrisi(); if (ima) poslji3d(); }
   function rezultat(r) { izid = r; izrisi(); }
-  window.NGInstalacije = { pripravi, preberi: () => shranjeno, odpri, odpriPopis, vklopi, vPogledu, rezultat };
+  window.NGInstalacije = { pripravi, preberi: () => shranjeno, odpri, odpriPopis, vklopi, vPogledu, rezultat, izvoz, izbire, zaNacrt: () => ({ ...n, sloji: {} }) };
 })();

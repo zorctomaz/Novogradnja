@@ -126,6 +126,18 @@ window.__NG_ZAJEM = async (zelja, napredek, poslji) => {
   }
   if (zelja.prerez && klik(el('#bCut'))) { await umiri(); posnemi('prerez', 'prerez', 'Prerez'); klik(el('#bCut')); await umiri(); }
   if (zelja.izkop && klik(el('#bDig'))) { await umiri(); posnemi('izkop', 'izkop', 'Izkop (rdeče) in nasip (modro)'); klik(el('#bDig')); await umiri(); }
+  if (zelja.instalacije) {  // prosojna hiša z napeljavami, kamera na obseg napeljav
+    try {
+      const o = window.__NG_INST.pokazi(zelja.instalacije);
+      if (o && !o.isEmpty()) {
+        const t = o.getCenter(new THREE.Vector3()), smer = c.position.clone().sub(cilj()).setY(0).normalize().setY(0.62).normalize(), pos = c.position.clone(), q = c.quaternion.clone();
+        c.position.copy(t).addScaledVector(smer, o.getSize(new THREE.Vector3()).length() / 2 / Math.sin(c.fov * Math.PI / 360) * 0.8); c.lookAt(t); c.updateMatrixWorld();
+        await cakaj(300); c.lookAt(t); c.updateMatrixWorld(); posnemi('inst', 'instalacije', 'Instalacije');
+        c.position.copy(pos); c.quaternion.copy(q); c.updateMatrixWorld();
+      }
+    } catch (e) { console.warn('instalacije', e); }
+    window.__NG_INST.pokazi(null);
+  }
   if (zelja.prostori && klik(el('#bIn'))) {
     await umiri();
     const n = Math.min(14, document.querySelectorAll('#rooms button').length);
@@ -151,7 +163,13 @@ window.addEventListener('message', async (e) => {
   const zelja = e.data.zelja || {}, napredek = (t) => parent.postMessage({ ng: 'napredek', t }, '*');
   const poslji = (slika) => parent.postMessage({ ng: 'slika', slika }, '*');
   const utrip = setInterval(() => napredek(''), 5000);
-  let paket = null, napaka = '';
+  let paket = null, napaka = '', instalacije = null, napakaInst = '';
+  if (zelja.instalacije) {
+    napredek('načrt instalacij');
+    try { instalacije = JSON.parse(JSON.stringify(window.__NG_INST.nacrt(zelja.instalacije, await window.__NG_PRIZOR()))); }
+    catch (x) { console.warn('instalacije', x); napakaInst = x && x.zaUporabnika ? x.message : 'za ta model jih ni bilo mogoče zasnovati'; zelja.instalacije = null; }
+    if (instalacije && !zelja.slike) { try { await window.__NG_ZAJEM({ instalacije: zelja.instalacije }, napredek, poslji); } catch (x) { console.warn('zajem', x); } }
+  }
   if (zelja.slike) {
     let n = 0;
     try { n = window.__NG_ZAJEM ? await window.__NG_ZAJEM(zelja, napredek, poslji) : 0; } catch (x) { console.warn('zajem', x); n = 1; }
@@ -171,7 +189,7 @@ window.addEventListener('message', async (e) => {
     }
   }
   clearInterval(utrip);
-  parent.postMessage({ ng: 'konec', paket, napaka }, '*', paket instanceof ArrayBuffer ? [paket] : []);
+  parent.postMessage({ ng: 'konec', paket, napaka, instalacije, napakaInst }, '*', paket instanceof ArrayBuffer ? [paket] : []);
 });
 for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { window.dispatchEvent(new Event(t)); document.dispatchEvent(new Event(t)); } catch {} }, 300);
 })();`;
@@ -218,7 +236,7 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
   }
 
   // html: 3D stran; vrt: {plants, guild, swales, stats} za vrt v prizoru objekta (ali null);
-  // zelja: {slike, png, pogledi: [id], etaze, prostori, prerez, izkop, modeli: {teren, oprema} | null}
+  // zelja: {slike, png, pogledi: [id], etaze, prostori, prerez, izkop, modeli: {teren, oprema} | null, instalacije: izbire ali null}
   async function zajemi3d(html, vrt, zelja, obStanju) {
     let stran = vstaviNaZacetek(html, `<script>${OHRANI}<\/script>`);
     let kos = `<script type="module">${brezKonca(ZAJEM)}<\/script>`;  // pred vrtom, da vrt ohrani naš prestreznik
@@ -227,6 +245,12 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
         const r = await fetch("js/izvoz-prizor.js?v=20261225a");
         if (r.ok) kos += `<script type="module">${brezKonca(await r.text())}<\/script>`;
       } catch { /* ostane izvoz strani */ }
+    }
+    if (zelja.instalacije) {
+      try {
+        const r = await fetch("js/instalacije.js?v=20261229f");
+        if (r.ok) kos += `<script type="module">${brezKonca(await r.text())}<\/script>`;
+      } catch { /* sporočilo o napaki pride iz okvirja */ }
     }
     if (vrt) {
       try {
@@ -251,7 +275,7 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
     try {
       return await new Promise((ok) => {
         let konec = false, t = 0, vrtP = null; const slike = [];
-        const zakljuci = (paket, napaka) => { if (konec) return; konec = true; window.removeEventListener("message", sp); clearTimeout(t); ok({ slike, paket, napaka, vrt: vrtP }); };
+        const zakljuci = (paket, napaka, inst = null, napakaInst = "3D model se ni odzval") => { if (konec) return; konec = true; window.removeEventListener("message", sp); clearTimeout(t); ok({ slike, paket, napaka, vrt: vrtP, instalacije: inst, napakaInst }); };
         // brez odziva 90 s: nadaljujemo s slikami, ki jih že imamo
         const straza = () => { clearTimeout(t); t = setTimeout(() => zakljuci(null, "3D model se ni odzval."), 90000); };
         const sp = (e) => {
@@ -263,7 +287,7 @@ for (const t of ['pointermove', 'input', 'resize']) setTimeout(() => { try { win
             const count = {}; for (const p of d.plants) count[p.k] = (count[p.k] || 0) + 1;
             vrtP = { plants: d.plants, guild: d.guild, stats: { ...vrt.stats, guild: d.guild.length, count: { ...(vrt.stats || {}).count, ...count } }, pasVkljucen: true };
           }
-          if (d.ng === "konec") zakljuci(d.paket && typeof d.paket === "object" ? d.paket : null, String(d.napaka || ""));
+          if (d.ng === "konec") zakljuci(d.paket && typeof d.paket === "object" ? d.paket : null, String(d.napaka || ""), d.instalacije && Array.isArray(d.instalacije.etaze) ? d.instalacije : null, String(d.napakaInst || ""));
         };
         window.addEventListener("message", sp);
         straza();

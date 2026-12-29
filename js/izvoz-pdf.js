@@ -142,5 +142,6 @@
     for (let i = 2; i <= st; i++) { doc.setPage(i); doc.setDrawColor(LINE); doc.setLineWidth(0.3); doc.line(X0, 284, X0 + SIR, 284); pis(N, 8, MUT); doc.text(vrstice(`${naziv} · idejna zasnova · novogradnja.fotra.net`, 150)[0], X0, 289); doc.text(`${i} / ${st}`, X0 + SIR, 289, { align: "right" }); }
     return new Uint8Array(doc.output("arraybuffer"));
   }
-  window.NGIzvozPdf = { sestavi };
+  // knjižnica, pisave in čiščenje besedila tudi za načrt instalacij (js/izvoz-instalacije.js)
+  window.NGIzvozPdf = { sestavi, osnova: async () => ({ pisave: await nalozi(), cisto }) };
 })();
