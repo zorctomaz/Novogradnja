@@ -9,7 +9,7 @@
 <meta property="og:title" content="Zgradimo">
 <meta property="og:description" content="Gradnja, preverjena še pred prvim izkopom: teren, OPN in 3D zasnova iz številke parcele.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Cstyle%3E.w%7Bstroke:%234a2f22%7D@media(prefers-color-scheme:dark)%7B.w%7Bstroke:%23fff%7D%7D%3C/style%3E%3Cg%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M6%2058V27L32%206%2058%2027V58M18%2058V33.5L32%2022%2046%2033.5V58%27%20class=%27w%27%20stroke-width=%276%27/%3E%3Cpath%20d=%27M27%2061V41.5L32%2037.5%2037%2041.5V61Z%27%20fill=%27%23b35234%27%20stroke=%27%23b35234%27%20stroke-width=%272%27/%3E%3C/g%3E%3C/svg%3E">
-<meta name="claude:search" content="Vstopna stran za novogradnjo: kratek voden 3D ogled, kaj je možno (parcela in teren, zasnova zidanice skladna z OPN, notranjost, izkop, gozdni sadovnjak, izvoz za projektanta), trije ključni poudarki, cena paketa in povezave do podrobnosti. Podrobnosti so na drugi strani.">
+<meta name="claude:search" content="Vstopna stran za novogradnjo: kratek voden 3D ogled, kaj je možno (parcela in teren, zasnova zidanice skladna z OPN, notranjost, izkop, gozdni sadovnjak, izvoz za projektanta), štirje ključni poudarki, cena paketa in povezave do podrobnosti. Podrobnosti so na drugi strani.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -64,8 +64,8 @@ nav .lk{white-space:nowrap}
 .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--brick);width:0}
 .ld{position:absolute;inset:0;display:grid;place-items:center;color:#6b4f3f;font-weight:600;pointer-events:none}
 
-/* trije poudarki */
-.pts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.4vw,32px)}
+/* štirje poudarki */
+.pts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(16px,2.4vw,32px)}
 .pt{display:grid;gap:8px;align-content:start}
 .pt i{width:48px;height:48px;border-radius:14px;background:var(--soft);display:grid;place-items:center;color:var(--brick)}
 .pt h3{font-size:21px}
@@ -93,7 +93,7 @@ footer{background:#3a2419;color:#dcc6ae;font-size:14px}
 footer .in{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}
 footer b{color:#fff;font-family:Archivo,sans-serif}
 </style>
-<link rel="stylesheet" href="css/desktop.css?v=20261222" media="(min-width: 901px)">
+<link rel="stylesheet" href="css/desktop.css?v=20261228" media="(min-width: 901px)">
 <link rel="stylesheet" href="css/mobile.css?v=20261222" media="(max-width: 900px)">
 <script src="js/meni.js?v=20261221" defer></script>
 </head>
@@ -136,13 +136,14 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
 <section class="band" aria-label="Zakaj tako" style="padding-top:clamp(20px,3vw,40px)"><div class="in pts">
   <div class="pt"><i aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i><h3>Povejte, ne pišite</h3><p>Brez vprašalnika. Želje in popravke poveste v mikrofon, iz fotelja.</p></div>
   <div class="pt"><i aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></i><h3>Preverjeno z občino</h3><p>Pravi teren iz LiDAR in pogoji občinskega načrta, preden plačate projekt.</p></div>
+  <div class="pt"><i aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9H3zM8 20v-6h8v6"/></svg></i><h3>Zasnova brez nesmislov</h3><p>Garaža le tam, kamor pride avto, vrata nikoli v prazno. Preverimo, preden nastane 3D model.</p></div>
   <div class="pt"><i aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg></i><h3>Za vašega projektanta</h3><p>Model odprete v SketchUpu, AutoCADu ali Revitu.</p></div>
 </div></section>
 
 <section class="band" aria-label="Cena" style="padding-top:0"><div class="in">
   <div class="price">
     <div class="v">39,99 €<small>za projekt na eni parceli</small></div>
-    <ul><li>3D zasnova z notranjostjo</li><li>skladnost z OPN in izkop</li><li>neomejeni popravki z glasom</li></ul>
+    <ul><li>3D zasnova z notranjostjo</li><li>skladnost z OPN, izkop in dovoz</li><li>gozdni sadovnjak in rože ob hiši</li><li>neomejeni popravki z glasom</li></ul>
     <div class="acts"><a class="btn p" href="narocilo.html?izdelek=paket">Naročite</a><a class="btn g" href="podrobnosti.html#paket">Kaj vse dobim</a></div>
   </div>
 </div></section>
@@ -154,7 +155,8 @@ footer b{color:#fff;font-family:Archivo,sans-serif}
     <a href="podrobnosti.html#postopek"><b>Postopek</b><span>od parcele do izvedbe v treh korakih</span></a>
     <a href="podrobnosti.html#vodnik"><b>Vodnik in stroški</b><span>etape, vsi stroški, pasti</span></a>
     <a href="podrobnosti.html#primer"><b>Primer zidanice</b><span>parcela, teren in tabela OPN</span></a>
-    <a href="podrobnosti.html#sadovnjak"><b>Gozdni sadovnjak</b><span>zasaditev po pasovih, 20 €</span></a>
+    <a href="podrobnosti.html#preverba"><b>Preverba zasnove</b><span>dovoz, garaža, vrata in stopnice</span></a>
+    <a href="podrobnosti.html#sadovnjak"><b>Gozdni sadovnjak</b><span>zasaditev in rože ob hiši, 20 €</span></a>
     <a href="podrobnosti.html#iskalnik"><b>Iskalnik parcel</b><span>proste stavbne parcele v občini, 10 €</span></a>
     <a href="podrobnosti.html#izvoz"><b>Izvoz</b><span>formati za programe za arhitekturo</span></a>
     <a href="podrobnosti.html#instalacije"><b>Instalacije v 3D</b><span>elektrika, voda, ogrevanje in popis</span></a>
