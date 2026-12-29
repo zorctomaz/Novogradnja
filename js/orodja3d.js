@@ -1,14 +1,15 @@
 // Konfigurator: vrstica z gumbi nad 3D pogledom (ogled.html) in stranska plošča z nastavitvami projekta.
 // Nastavitve in obdelave so v moj.html; tu jo vdelamo enkrat (?vdelano=1) in ji povemo, katero ploščo
 // naj pokaže. Tako vnosi in tekoče obdelave preživijo preklop med gumbi.
-// Sporočila (samo isti izvor): moj.html → { ng: projekt | rezultat | obdelava | odpri | plosca | zapri | prijava | brezProjekta | iskanje | ime },
-// sem → { ng: plosca | skrito | obdelaj | osvezi | preimenuj | rastline | pokaziRastline }.
+// Sporočila (samo isti izvor): moj.html → { ng: projekt | rezultat | obdelava | odpri | plosca | zapri | prijava | brezProjekta | iskanje | ime | instalacije },
+// sem → { ng: plosca | skrito | obdelaj | osvezi | preimenuj | rastline | pokaziRastline | modelObjekta | instalacijeStanje }.
 (() => {
   // [ključ, napis, funkcije projekta (ena zadošča), razlaga]
   const PLOSCE = [
     ["iskalnik", "Iskalnik parcel", ["iskalnik"], "Iskanje nepozidanih zemljišč v izbrani občini"],
     ["opn", "OPN", ["opn"], "Pogoji občinskega prostorskega načrta"],
     ["vrt", "Vrt", ["sadovnjak"], "Gozdni vrt: vrste rastlin, gostota zasaditve, zazidljivi del, sloji, jarki in poti"],
+    ["instalacije", "Instalacije", ["model3d"], "Elektrika, vodovod, kanalizacija, ogrevanje, prezračevanje in sončna elektrarna v 3D, z okvirnim popisom"],
     ["zahteve", "Moje zahteve", null, "Vaše želje in popravki po datumu ter kaj je iz njih nastalo"],
     ["verzije", "Verzije", null, "Vse obdelave; klik odpre verzijo. Tudi izbira projekta in zgodovina sprememb"],
     ["izvoz", "Izvoz", null, "Izberite in prenesite PDF, slike ter 3D in CAD datoteke"],
@@ -116,7 +117,7 @@
     pas.id = "orPas"; pas.setAttribute("aria-labelledby", "orNaslov");
     pas.innerHTML = '<header><h2 id="orNaslov"></h2><button type="button">Zapri</button></header>';
     document.body.append(vr, pas);
-    let okvir = null, odprta = "", nalozen = false, vrt = null;  // vrt: rastline v 3D pogledu za ploščo »Vrt«
+    let okvir = null, odprta = "", nalozen = false, vrt = null, objekt = false;  // vrt: rastline v 3D pogledu za ploščo »Vrt«
     let prvi = true;  // projekt še nima obdelave: »Parcela in želje« gre po korakih na sredini (dokler ne vemo, velja da)
     function sredina() {
       const da = prvi && odprta === "parcela";
@@ -141,7 +142,7 @@
       const q = new URLSearchParams({ vdelano: "1", plosca: pl || "verzije" });
       if (moznosti.projekt) q.set("projekt", moznosti.projekt);
       if (moznosti.opn) q.set("opn", moznosti.opn);
-      okvir.addEventListener("load", () => { nalozen = true; poslji({ ng: "rastline", vrt }); if (odprta) poslji({ ng: "plosca", plosca: odprta }); });
+      okvir.addEventListener("load", () => { nalozen = true; poslji({ ng: "rastline", vrt }); poslji({ ng: "modelObjekta", ima: objekt }); if (odprta) poslji({ ng: "plosca", plosca: odprta }); });
       // GitHub Pages dovoli brskalniku 10 minut stare strani; osvežitev konfiguratorja okvirja ne preveri znova,
       // zato bi po objavi še kazal prejšnjo različico. Vsako odprtje ima svoj naslov.
       q.set("t", Date.now());
@@ -199,7 +200,7 @@
       });
       moznosti.obSporocilu(d);
     });
-    return { vrstica: vr, desno, ime: ime.el, model, odpri, zapri, nalozi, odprta: () => odprta, rastline: (v) => { vrt = v; poslji({ ng: "rastline", vrt }); }, pokaziRastline: () => poslji({ ng: "pokaziRastline" }), obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
+    return { vrstica: vr, desno, ime: ime.el, model, odpri, zapri, nalozi, odprta: () => odprta, rastline: (v) => { vrt = v; poslji({ ng: "rastline", vrt }); }, modelObjekta: (ima) => { objekt = ima; poslji({ ng: "modelObjekta", ima }); }, instalacijeStanje: (d) => poslji({ ng: "instalacijeStanje", popis: d.popis, napaka: d.napaka }), pokaziRastline: () => poslji({ ng: "pokaziRastline" }), obdelaj: (potrjeno) => poslji({ ng: "obdelaj", potrjeno }), osvezi: () => { if (okvir) poslji({ ng: "osvezi" }); else nalozi(); } };
   }
   window.NGOrodja = { pripravi };
 })();
